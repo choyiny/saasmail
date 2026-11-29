@@ -23,6 +23,7 @@ const DraftSchema = z.object({
   fromAddress: z.string().nullable(),
   toAddress: z.string().nullable(),
   cc: z.array(CcEntrySchema).nullable(),
+  bcc: z.array(CcEntrySchema).nullable(),
   subject: z.string().nullable(),
   bodyHtml: z.string().nullable(),
   bodyText: z.string().nullable(),
@@ -32,22 +33,26 @@ const DraftSchema = z.object({
 
 type DraftRow = typeof drafts.$inferSelect;
 
-function toDraft(row: DraftRow): z.infer<typeof DraftSchema> {
-  let cc: z.infer<typeof CcEntrySchema>[] | null = null;
-  if (row.cc) {
-    try {
-      const parsed = JSON.parse(row.cc);
-      if (Array.isArray(parsed)) cc = parsed;
-    } catch {
-      cc = null;
-    }
+function parseEntries(
+  raw: string | null,
+): z.infer<typeof CcEntrySchema>[] | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
   }
+}
+
+function toDraft(row: DraftRow): z.infer<typeof DraftSchema> {
   return {
     id: row.id,
     contextKey: row.contextKey,
     fromAddress: row.fromAddress,
     toAddress: row.toAddress,
-    cc,
+    cc: parseEntries(row.cc),
+    bcc: parseEntries(row.bcc),
     subject: row.subject,
     bodyHtml: row.bodyHtml,
     bodyText: row.bodyText,
@@ -97,6 +102,7 @@ const SaveDraftBody = z.object({
   // so it is deliberately NOT validated as an email here.
   to: z.string().max(320).optional(),
   cc: z.array(CcEntrySchema).max(50).optional(),
+  bcc: z.array(CcEntrySchema).max(50).optional(),
   subject: z.string().max(2000).optional(),
   bodyHtml: z.string().optional(),
   bodyText: z.string().optional(),
@@ -126,6 +132,7 @@ draftsRouter.openapi(saveDraftRoute, async (c) => {
   const body = c.req.valid("json");
   const now = Math.floor(Date.now() / 1000);
   const cc = body.cc ? JSON.stringify(body.cc) : null;
+  const bcc = body.bcc && body.bcc.length > 0 ? JSON.stringify(body.bcc) : null;
 
   await db
     .insert(drafts)
@@ -136,6 +143,7 @@ draftsRouter.openapi(saveDraftRoute, async (c) => {
       fromAddress: body.fromAddress ?? null,
       toAddress: body.to ?? null,
       cc,
+      bcc,
       subject: body.subject ?? null,
       bodyHtml: body.bodyHtml ?? null,
       bodyText: body.bodyText ?? null,
@@ -149,6 +157,7 @@ draftsRouter.openapi(saveDraftRoute, async (c) => {
         fromAddress: body.fromAddress ?? null,
         toAddress: body.to ?? null,
         cc,
+        bcc,
         subject: body.subject ?? null,
         bodyHtml: body.bodyHtml ?? null,
         bodyText: body.bodyText ?? null,

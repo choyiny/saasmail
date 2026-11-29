@@ -28,6 +28,8 @@ export type ReplyMode = "reply" | "replyAll";
 export interface ReplyInitial {
   fromAddress: string;
   cc: CcEntry[];
+  /** Optional so a snapshot from before BCC existed still restores. */
+  bcc?: CcEntry[];
   bodyHtml: string;
   bodyText: string;
   files: File[];
@@ -96,6 +98,9 @@ export default function InlineReply({
     initial?.fromAddress ?? ownInbox ?? "",
   );
   const [cc, setCc] = useState<CcEntry[]>(initial?.cc ?? []);
+  const [bcc, setBcc] = useState<CcEntry[]>(initial?.bcc ?? []);
+  const [bccOpen, setBccOpen] = useState(false);
+  const showBcc = bccOpen || bcc.length > 0;
   const [bodyHtml, setBodyHtml] = useState(initial?.bodyHtml ?? "");
   const [bodyText, setBodyText] = useState(initial?.bodyText ?? "");
   const [files, setFiles] = useState<File[]>(initial?.files ?? []);
@@ -141,12 +146,20 @@ export default function InlineReply({
     enabled: true,
     isEmpty: bodyIsEmpty,
     restore: !initial,
-    values: { fromAddress, cc, bodyHtml, bodyText, replyToEmailId: email.id },
+    values: {
+      fromAddress,
+      cc,
+      bcc,
+      bodyHtml,
+      bodyText,
+      replyToEmailId: email.id,
+    },
     onRestore: (d) => {
       restored.current = true;
       if (d.bodyHtml) setBodyHtml(d.bodyHtml);
       if (d.bodyText) setBodyText(d.bodyText);
       if (d.cc) setCc(d.cc);
+      if (d.bcc) setBcc(d.bcc);
       if (d.fromAddress) setFromAddress(d.fromAddress);
     },
   });
@@ -166,6 +179,7 @@ export default function InlineReply({
     const snapshot: ReplyInitial = {
       fromAddress,
       cc,
+      bcc,
       bodyHtml,
       bodyText,
       files,
@@ -176,6 +190,7 @@ export default function InlineReply({
       ...(bodyText.trim() ? { bodyText } : {}),
       fromAddress,
       ...(cc.length ? { cc } : {}),
+      ...(bcc.length ? { bcc } : {}),
       ...(files.length ? { files: files.map((file) => ({ file })) } : {}),
     };
     // Close at once; the draft is kept (saved on close) until it really goes.
@@ -260,7 +275,31 @@ export default function InlineReply({
             testId="ol-reply-cc"
           />
         </div>
+        {!showBcc && (
+          <button
+            type="button"
+            className="ol-link px-2 text-[13px]"
+            onClick={() => setBccOpen(true)}
+            data-testid="ol-reply-bcc-toggle"
+          >
+            Bcc
+          </button>
+        )}
       </div>
+      {showBcc && (
+        <div className="ol-field">
+          <span className="ol-field-label ol-field-btn">Bcc</span>
+          <div className="min-w-0 flex-1">
+            <CcInput
+              value={bcc}
+              onChange={setBcc}
+              internalDomains={internalDomains}
+              testId="ol-reply-bcc"
+              placeholder="Add BCC — Enter to confirm"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 

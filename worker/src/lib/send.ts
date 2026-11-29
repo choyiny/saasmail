@@ -28,6 +28,8 @@ export interface SendInput {
   from: SendEmailParams["from"];
   to: string;
   cc?: CcRecipient[];
+  /** Same shape as `cc`; delivered without appearing in any header. */
+  bcc?: CcRecipient[];
   subject: string;
   html?: string;
   text?: string;
@@ -130,6 +132,7 @@ export async function sendWithSuppressionCheck(
     from,
     to,
     cc,
+    bcc,
     subject,
     html,
     text,
@@ -143,11 +146,13 @@ export async function sendWithSuppressionCheck(
   // bypass the suppression list entirely.
   let primaryTo: string | null;
   const deliveredCc: CcRecipient[] = [];
+  const deliveredBcc: CcRecipient[] = [];
   const suppressed: string[] = [];
 
   if (transactional === true) {
     primaryTo = to;
     if (cc && cc.length > 0) deliveredCc.push(...cc);
+    if (bcc && bcc.length > 0) deliveredBcc.push(...bcc);
   } else {
     primaryTo = (await isSuppressed(db, to)) ? null : to;
     if (primaryTo === null) suppressed.push(to);
@@ -161,6 +166,15 @@ export async function sendWithSuppressionCheck(
         }
       }
     }
+    if (bcc) {
+      for (const entry of bcc) {
+        if (await isSuppressed(db, entry.email)) {
+          suppressed.push(entry.email);
+        } else {
+          deliveredBcc.push(entry);
+        }
+      }
+    }
   }
 
   // Nothing to send if every recipient was suppressed.
@@ -169,7 +183,11 @@ export async function sendWithSuppressionCheck(
   }
 
   let lastResult: SendEmailResult | undefined;
-  let delivered: string[] = [primaryTo, ...deliveredCc.map((c) => c.email)];
+  let delivered: string[] = [
+    primaryTo,
+    ...deliveredCc.map((c) => c.email),
+    ...deliveredBcc.map((c) => c.email),
+  ];
   let renderedHtml: string | undefined;
   let renderedText: string | undefined;
 
@@ -180,11 +198,16 @@ export async function sendWithSuppressionCheck(
       deliveredCc.length > 0
         ? deliveredCc.map(formatCcForTransport)
         : undefined;
+    const bccArg =
+      deliveredBcc.length > 0
+        ? deliveredBcc.map(formatCcForTransport)
+        : undefined;
 
     lastResult = await sender.send({
       from,
       to: primaryTo,
       ...(ccArg ? { cc: ccArg } : {}),
+      ...(bccArg ? { bcc: bccArg } : {}),
       subject,
       html: html ?? "",
       ...(text !== undefined ? { text } : {}),
@@ -202,7 +225,11 @@ export async function sendWithSuppressionCheck(
     // (nothing is going out). A partial refusal stays "failed" — the call as
     // a whole didn't go — but the dead addresses are still recorded.
     const refused = await recordUndeliverable(db, sender, [lastResult]);
-    const callRecipients = [primaryTo, ...deliveredCc.map((c) => c.email)];
+    const callRecipients = [
+      primaryTo,
+      ...deliveredCc.map((c) => c.email),
+      ...deliveredBcc.map((c) => c.email),
+    ];
     if (
       refused.size > 0 &&
       callRecipients.every((r) => refused.has(r.toLowerCase()))
@@ -218,9 +245,12 @@ export async function sendWithSuppressionCheck(
     // own per-recipient unsubscribe token + headers + body interpolation.
     // Every recipient sees themselves as the sole `to` (no cc list), so
     // clicking the unsubscribe link suppresses them — not somebody else.
+    // A BCC recipient is sent the same way: their own copy, addressed only
+    // to them, so no other recipient ever sees their address.
     const allDelivered: Array<{ email: string; cc?: CcRecipient }> = [
       { email: primaryTo },
       ...deliveredCc.map((c) => ({ email: c.email, cc: c })),
+      ...deliveredBcc.map((c) => ({ email: c.email, cc: c })),
     ];
 
     const results = await Promise.all(

@@ -385,6 +385,13 @@ export function buildMcpServer(ctx: McpContext): McpServer {
     .max(50)
     .optional()
     .describe("CC recipients.");
+  const bccSchema = z
+    .array(z.object({ email: z.email(), name: z.string().max(200).optional() }))
+    .max(50)
+    .optional()
+    .describe(
+      "BCC recipients. Delivered without appearing in any header the To/Cc recipients see.",
+    );
 
   server.registerTool(
     "send_email",
@@ -406,6 +413,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
             "Plain-text alternative. Strongly recommended — messages without one are downranked by some providers.",
           ),
         cc: ccSchema,
+        bcc: bccSchema,
         replyTo: z
           .email()
           .optional()
@@ -426,6 +434,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
           bodyHtml: input.bodyHtml,
           bodyText: input.bodyText,
           cc: input.cc,
+          bcc: input.bcc,
           replyTo: input.replyTo,
         },
         allowed,
@@ -462,6 +471,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
             "Values for the template's placeholders. May be nested arrays/objects for {{#section}} bodies.",
           ),
         cc: ccSchema,
+        bcc: bccSchema,
         replyTo: z
           .email()
           .optional()
@@ -489,6 +499,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
           templateSlug: input.templateSlug,
           variables: input.variables,
           cc: input.cc,
+          bcc: input.bcc,
           replyTo: input.replyTo,
         },
         allowed,

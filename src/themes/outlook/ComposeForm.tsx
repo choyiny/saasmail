@@ -50,6 +50,8 @@ export default function ComposeForm({
   const [to, setTo] = useState(prefill?.to ?? "");
   const [cc, setCc] = useState<CcEntry[]>(prefill?.cc ?? []);
   const [showCc, setShowCc] = useState((prefill?.cc?.length ?? 0) > 0);
+  const [bcc, setBcc] = useState<CcEntry[]>(prefill?.bcc ?? []);
+  const [showBcc, setShowBcc] = useState((prefill?.bcc?.length ?? 0) > 0);
   const [subject, setSubject] = useState(prefill?.subject ?? "");
   const [bodyHtml, setBodyHtml] = useState(prefill?.bodyHtml ?? "");
   const [bodyText, setBodyText] = useState("");
@@ -84,19 +86,27 @@ export default function ComposeForm({
   const isEmpty = !to.trim() && !subject.trim() && bodyIsEmpty;
   const hasPrefill = !!(
     prefill &&
-    (prefill.to || prefill.subject || prefill.bodyHtml || prefill.cc?.length)
+    (prefill.to ||
+      prefill.subject ||
+      prefill.bodyHtml ||
+      prefill.cc?.length ||
+      prefill.bcc?.length)
   );
   const { clear: clearDraft } = useDraftAutosave({
     contextKey: "compose",
     enabled: true,
     isEmpty,
     restore: !hasPrefill,
-    values: { fromAddress, to, cc, subject, bodyHtml, bodyText },
+    values: { fromAddress, to, cc, bcc, subject, bodyHtml, bodyText },
     onRestore: (d) => {
       if (d.toAddress) setTo(d.toAddress);
       if (d.cc?.length) {
         setCc(d.cc);
         setShowCc(true);
+      }
+      if (d.bcc?.length) {
+        setBcc(d.bcc);
+        setShowBcc(true);
       }
       if (d.subject) setSubject(d.subject);
       if (d.bodyHtml) setBodyHtml(d.bodyHtml);
@@ -123,6 +133,7 @@ export default function ComposeForm({
       from: fromAddress,
       to: to.trim(),
       cc,
+      bcc,
       subject,
       bodyHtml,
     };
@@ -131,6 +142,7 @@ export default function ComposeForm({
       to: to.trim(),
       fromAddress,
       ...(cc.length ? { cc } : {}),
+      ...(bcc.length ? { bcc } : {}),
       subject,
       bodyHtml: finalBody,
       ...(bodyText.trim() ? { bodyText } : {}),
@@ -216,6 +228,16 @@ export default function ComposeForm({
             Cc
           </button>
         )}
+        {!showBcc && (
+          <button
+            type="button"
+            className="ol-link px-2 text-[13px]"
+            onClick={() => setShowBcc(true)}
+            data-testid="ol-compose-bcc-toggle"
+          >
+            Bcc
+          </button>
+        )}
       </div>
       {showCc && (
         <div className="ol-field">
@@ -226,6 +248,20 @@ export default function ComposeForm({
               onChange={setCc}
               internalDomains={internalDomains}
               testId="ol-compose-cc"
+            />
+          </div>
+        </div>
+      )}
+      {showBcc && (
+        <div className="ol-field">
+          <span className="ol-field-label ol-field-btn">Bcc</span>
+          <div className="min-w-0 flex-1">
+            <CcInput
+              value={bcc}
+              onChange={setBcc}
+              internalDomains={internalDomains}
+              testId="ol-compose-bcc"
+              placeholder="Add BCC — Enter to confirm"
             />
           </div>
         </div>

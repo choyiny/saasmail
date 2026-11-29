@@ -42,6 +42,7 @@ export type SendEmailPayload = {
   to: string;
   fromAddress: string;
   cc?: SendCcEntry[];
+  bcc?: SendCcEntry[];
   subject: string;
   bodyHtml: string;
   bodyText?: string;
@@ -80,6 +81,7 @@ export type ReplyEmailPayload = {
   bodyHtml?: string;
   bodyText?: string;
   cc?: SendCcEntry[];
+  bcc?: SendCcEntry[];
   templateSlug?: string;
   variables?: TemplateVariables;
   replyTo?: string;
@@ -238,6 +240,10 @@ export async function sendEmail(
     email: c.email.trim().toLowerCase(),
     name: c.name ?? null,
   }));
+  const bcc = raw.bcc?.map((c) => ({
+    email: c.email.trim().toLowerCase(),
+    name: c.name ?? null,
+  }));
   const { subject, bodyHtml, bodyText, transactional, listUnsubscribeUrl } =
     raw;
   const replyTo = raw.replyTo?.trim().toLowerCase();
@@ -266,6 +272,7 @@ export async function sendEmail(
     from: formattedFrom,
     to,
     cc,
+    bcc,
     subject,
     html: bodyHtml,
     text: bodyText,
@@ -369,6 +376,7 @@ export async function sendEmail(
     resendId: sendResult.result?.id ?? null,
     status: outcome,
     cc: cc && cc.length > 0 ? JSON.stringify(cc) : null,
+    bcc: bcc && bcc.length > 0 ? JSON.stringify(bcc) : null,
     conversationId,
     sentAt: now,
     createdAt: now,
@@ -409,6 +417,10 @@ export async function replyToEmail(
   // rows match the lowercased conversation_id.
   const fromAddress = raw.fromAddress.trim().toLowerCase();
   const cc = raw.cc?.map((c) => ({
+    email: c.email.trim().toLowerCase(),
+    name: c.name ?? null,
+  }));
+  const bcc = raw.bcc?.map((c) => ({
     email: c.email.trim().toLowerCase(),
     name: c.name ?? null,
   }));
@@ -641,6 +653,7 @@ export async function replyToEmail(
       from: formattedFrom,
       to: toAddress,
       cc,
+      bcc,
       subject: finalSubject,
       html: finalBodyHtml,
       ...(bodyText !== undefined ? { text: bodyText } : {}),
@@ -689,6 +702,7 @@ export async function replyToEmail(
       from: formattedFrom,
       to: toAddress,
       cc,
+      bcc,
       subject: finalSubject,
       html: finalBodyHtml,
       ...(bodyText !== undefined ? { text: bodyText } : {}),
@@ -750,6 +764,7 @@ export async function replyToEmail(
         : null,
     status: outcome,
     cc: cc && cc.length > 0 ? JSON.stringify(cc) : null,
+    bcc: bcc && bcc.length > 0 ? JSON.stringify(bcc) : null,
     conversationId: conversationIdReply,
     sentAt: now,
     createdAt: now,

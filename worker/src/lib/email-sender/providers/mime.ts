@@ -9,7 +9,21 @@ import { inlineDataImages } from "../inline-images";
  * Headers from `params.headers` — Message-ID, In-Reply-To, References — are
  * written as given, which is what threads the reply and what lets the
  * provider's Sent copy be recognised as saasmail's own.
+ *
+ * BCC travels as a `Bcc:` header. That is the submission format both
+ * consumers expect: Gmail's `messages.send` delivers to every Bcc address and
+ * strips the header from the copies it delivers, and Graph's MIME `sendMail`
+ * reads its recipients from the To/Cc/Bcc headers the same way. Never pass
+ * this output straight to an SMTP-style relay that delivers headers verbatim
+ * (the Cloudflare binding builds its own message for that reason).
  */
+function toMailbox(entry: string): { name?: string; addr: string } {
+  const parsed = parseFrom(entry);
+  return parsed.name
+    ? { name: parsed.name, addr: parsed.address }
+    : { addr: parsed.address };
+}
+
 export function buildMimeMessage(input: SendEmailParams): string {
   const params = inlineDataImages(input);
   const { name, address } = parseFrom(params.from);
@@ -17,14 +31,10 @@ export function buildMimeMessage(input: SendEmailParams): string {
   msg.setSender(name ? { name, addr: address } : { addr: address });
   msg.setRecipient(params.to);
   if (params.cc && params.cc.length > 0) {
-    msg.setCc(
-      params.cc.map((c) => {
-        const parsed = parseFrom(c);
-        return parsed.name
-          ? { name: parsed.name, addr: parsed.address }
-          : { addr: parsed.address };
-      }),
-    );
+    msg.setCc(params.cc.map(toMailbox));
+  }
+  if (params.bcc && params.bcc.length > 0) {
+    msg.setBcc(params.bcc.map(toMailbox));
   }
   msg.setSubject(params.subject);
   if (params.text) {

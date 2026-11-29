@@ -68,7 +68,22 @@ export class CloudflareSender implements EmailSender {
           }
         }
       }
-      const message = new EmailMessage(address, params.to, msg.asRaw());
+      // The raw message never carries a Bcc header: `EmailMessage` hands it
+      // over as-is, so a header here would reach every To/Cc recipient.
+      // Each BCC address instead gets the same raw message in an envelope of
+      // its own — what an SMTP relay does with an extra RCPT TO.
+      //
+      // BCC envelopes go first. If one fails, the error below sends the whole
+      // message back to the outbox for a retry, and a retry after the primary
+      // had already gone out would hand the customer a second copy. Going
+      // first, the worst a retry repeats is a BCC copy.
+      const raw = msg.asRaw();
+      for (const b of params.bcc ?? []) {
+        await this.binding.send(
+          new EmailMessage(address, parseFrom(b).address, raw),
+        );
+      }
+      const message = new EmailMessage(address, params.to, raw);
       const result = await this.binding.send(message);
       return { id: result?.messageId ?? null, error: null };
     } catch (e) {

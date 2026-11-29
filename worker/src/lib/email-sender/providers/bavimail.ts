@@ -55,6 +55,10 @@ export class BavimailSender implements EmailSender {
       if (ccAddresses.length > 0) {
         payload.cc_emails = ccAddresses;
       }
+      const bccAddresses = (params.bcc ?? []).map((c) => parseFrom(c).address);
+      if (bccAddresses.length > 0) {
+        payload.bcc_emails = bccAddresses;
+      }
       const inReplyTo = params.headers?.["In-Reply-To"];
       if (inReplyTo) {
         payload.in_reply_to = inReplyTo;
