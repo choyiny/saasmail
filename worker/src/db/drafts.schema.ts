@@ -32,6 +32,8 @@ export const drafts = sqliteTable(
     toAddress: text("to_address"),
     /** JSON-encoded array of { email, name? }. */
     cc: text("cc"),
+    /** JSON-encoded array of { email, name? }, same shape as `cc`. */
+    bcc: text("bcc"),
     subject: text("subject"),
     bodyHtml: text("body_html"),
     bodyText: text("body_text"),

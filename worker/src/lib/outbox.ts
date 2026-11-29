@@ -55,6 +55,7 @@ export interface OutboxSendParams {
   from: string;
   to: string;
   cc?: CcRecipient[];
+  bcc?: CcRecipient[];
   subject: string;
   html?: string;
   text?: string;
@@ -87,6 +88,7 @@ export async function sendViaOutbox(
     from,
     to,
     cc,
+    bcc,
     subject,
     html,
     text,
@@ -104,6 +106,7 @@ export async function sendViaOutbox(
     fromAddress,
     toAddress: to,
     cc: cc && cc.length > 0 ? JSON.stringify(cc) : null,
+    bcc: bcc && bcc.length > 0 ? JSON.stringify(bcc) : null,
     subject,
     bodyHtml: html ?? null,
     bodyText: text ?? null,
@@ -135,6 +138,7 @@ export async function sendViaOutbox(
       from,
       to,
       cc,
+      bcc,
       subject,
       html,
       text,
@@ -278,6 +282,7 @@ export async function attemptOutboxRow(
     from,
     to: row.toAddress,
     cc: row.cc ? (JSON.parse(row.cc) as CcRecipient[]) : undefined,
+    bcc: row.bcc ? (JSON.parse(row.bcc) as CcRecipient[]) : undefined,
     subject: row.subject,
     html: row.bodyHtml ?? undefined,
     text: row.bodyText ?? undefined,

@@ -18,6 +18,8 @@ export class ResendSender implements EmailSender {
       from: params.from,
       to: params.to,
       ...(params.cc && params.cc.length > 0 ? { cc: params.cc } : {}),
+      // Resend's `bcc` field is envelope-only: no Bcc header is written.
+      ...(params.bcc && params.bcc.length > 0 ? { bcc: params.bcc } : {}),
       subject: params.subject,
       html: params.html,
       text: params.text,

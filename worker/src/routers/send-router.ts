@@ -63,6 +63,13 @@ export const SendEmailSchema = z
       .openapi({
         description: `CC recipients. Maximum ${MAX_CC_ENTRIES} entries.`,
       }),
+    bcc: z
+      .array(CcEntrySchema)
+      .max(MAX_CC_ENTRIES)
+      .optional()
+      .openapi({
+        description: `BCC recipients, delivered without appearing in any header the To/Cc recipients see. Maximum ${MAX_CC_ENTRIES} entries.`,
+      }),
     subject: z
       .string()
       .openapi({
@@ -206,6 +213,13 @@ export const ReplyEmailSchema = z
       .optional()
       .openapi({
         description: `CC recipients. Maximum ${MAX_CC_ENTRIES} entries.`,
+      }),
+    bcc: z
+      .array(CcEntrySchema)
+      .max(MAX_CC_ENTRIES)
+      .optional()
+      .openapi({
+        description: `BCC recipients, delivered without appearing in any header the To/Cc recipients see. Maximum ${MAX_CC_ENTRIES} entries.`,
       }),
     templateSlug: z.string().optional().openapi({
       description:

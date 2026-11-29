@@ -14,6 +14,7 @@ export interface DraftValues {
   fromAddress?: string;
   to?: string;
   cc?: CcEntry[];
+  bcc?: CcEntry[];
   subject?: string;
   bodyHtml?: string;
   bodyText?: string;
@@ -130,6 +131,7 @@ export function useDraftAutosave({
     values.fromAddress,
     values.to,
     JSON.stringify(values.cc),
+    JSON.stringify(values.bcc),
     values.subject,
     values.bodyHtml,
     values.bodyText,
