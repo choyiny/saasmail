@@ -365,6 +365,13 @@
       "when": 1793111695674,
       "tag": "0051_better_auth_1_7",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "6",
+      "when": 1795977134348,
+      "tag": "0052_bcc",
+      "breakpoints": true
     }
   ]
 }

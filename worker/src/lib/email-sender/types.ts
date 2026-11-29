@@ -15,6 +15,12 @@ export interface SendEmailParams {
   to: string;
   /** Optional CC list — each entry can be a bare address or "Name <addr>". */
   cc?: string[];
+  /**
+   * Optional BCC list, same format as `cc`. Each provider delivers to these
+   * addresses without exposing them to the To/Cc recipients — see the
+   * provider files for how each one does that.
+   */
+  bcc?: string[];
   subject: string;
   html: string;
   text?: string;

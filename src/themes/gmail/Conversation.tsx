@@ -1154,6 +1154,7 @@ export default function Conversation({
                         from: inboxOf(target) ?? undefined,
                         to: cur.to || undefined,
                         cc: cur.cc,
+                        bcc: cur.bcc,
                         subject: `Fwd: ${cleanSubject(target.subject ?? subject)}`,
                         bodyHtml: cur.bodyHtml,
                       });

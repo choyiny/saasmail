@@ -26,6 +26,12 @@ export const sentEmails = sqliteTable(
      */
     cc: text("cc"),
     /**
+     * JSON-encoded array of {"email","name"} for outbound BCC recipients,
+     * same shape as `cc`. NULL = no BCC. Only ever set on mail saasmail
+     * sent: BCC never appears on received mail, so `emails` has no twin.
+     */
+    bcc: text("bcc"),
+    /**
      * Group-thread identity. Mirrors `emails.conversation_id`. See
      * migration 0022 for the algorithm + rationale.
      */

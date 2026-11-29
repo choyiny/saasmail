@@ -3,6 +3,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Check, PenSquare, Send, X } from "lucide-react";
 import TiptapEditor from "@/components/TiptapEditor";
 import CcInput from "@/components/CcInput";
+import BccToggle from "@/components/BccToggle";
 import {
   TrayMaximizeButton,
   TrayMetaRow,
@@ -44,6 +45,7 @@ export interface ComposePrefill {
   from?: string;
   to?: string;
   cc?: CcEntry[];
+  bcc?: CcEntry[];
   subject?: string;
   bodyHtml?: string;
   /** Plain-text part to go with bodyHtml (an undone send reopens with it). */
@@ -83,6 +85,11 @@ export default function ComposeModal({
   const [to, setTo] = useState("");
   const [fromAddress, setFromAddress] = useState("");
   const [cc, setCc] = useState<CcEntry[]>([]);
+  const [bcc, setBcc] = useState<CcEntry[]>([]);
+  // The Bcc row is hidden behind the "Bcc" toggle on the Cc row until it is
+  // asked for; it also shows whenever there is BCC to show.
+  const [bccOpen, setBccOpen] = useState(false);
+  const showBcc = bccOpen || bcc.length > 0;
   const [recipients, setRecipients] = useState<string[]>([]);
   const [senderIdentities, setSenderIdentities] = useState<
     Array<{
@@ -161,6 +168,8 @@ export default function ComposeModal({
       // specify stay empty — same as a fresh "Compose" click.
       setTo(prefill?.to ?? "");
       setCc(prefill?.cc ?? []);
+      setBcc(prefill?.bcc ?? []);
+      setBccOpen(false);
       setSubject(prefill?.subject ?? "");
       setBodyHtml(prefill?.bodyHtml ?? "");
       setBodyText(prefill?.bodyText ?? "");
@@ -169,6 +178,8 @@ export default function ComposeModal({
     } else {
       setTo("");
       setCc([]);
+      setBcc([]);
+      setBccOpen(false);
       setSubject("");
       setBodyHtml("");
       setBodyText("");
@@ -205,17 +216,19 @@ export default function ComposeModal({
     (prefill.to ||
       prefill.subject ||
       prefill.bodyHtml ||
-      (prefill.cc && prefill.cc.length > 0))
+      (prefill.cc && prefill.cc.length > 0) ||
+      (prefill.bcc && prefill.bcc.length > 0))
   );
   const { clear: clearDraft, status: draftStatus } = useDraftAutosave({
     contextKey: "compose",
     enabled: open,
     isEmpty: composeIsEmpty,
     restore: open && !hasPrefill,
-    values: { fromAddress, to, cc, subject, bodyHtml, bodyText },
+    values: { fromAddress, to, cc, bcc, subject, bodyHtml, bodyText },
     onRestore: (draft) => {
       if (draft.toAddress) setTo(draft.toAddress);
       if (draft.cc) setCc(draft.cc);
+      if (draft.bcc) setBcc(draft.bcc);
       if (draft.subject) setSubject(draft.subject);
       if (draft.bodyHtml) setBodyHtml(draft.bodyHtml);
       if (draft.bodyText) setBodyText(draft.bodyText);
@@ -238,6 +251,7 @@ export default function ComposeModal({
       to,
       fromAddress,
       ...(cc.length > 0 ? { cc } : {}),
+      ...(bcc.length > 0 ? { bcc } : {}),
       subject,
       bodyHtml: finalBody,
       ...(bodyText.trim() ? { bodyText } : {}),
@@ -248,6 +262,7 @@ export default function ComposeModal({
       from: fromAddress,
       to,
       cc,
+      bcc,
       subject,
       bodyHtml,
       bodyText,
@@ -380,13 +395,45 @@ export default function ComposeModal({
               />
             </TrayMetaRow>
             <TrayMetaRow label="Cc">
-              <CcInput
-                value={cc}
-                onChange={setCc}
-                internalDomains={internalDomains}
-                testId="compose-cc-input"
-              />
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1">
+                  <CcInput
+                    value={cc}
+                    onChange={setCc}
+                    internalDomains={internalDomains}
+                    testId="compose-cc-input"
+                    variant="inline"
+                  />
+                </div>
+                {!showBcc && (
+                  <BccToggle
+                    testId="compose-bcc-toggle"
+                    onClick={() => {
+                      setBccOpen(true);
+                      window.setTimeout(() => {
+                        document
+                          .querySelector<HTMLInputElement>(
+                            '[data-testid="compose-bcc-input"]',
+                          )
+                          ?.focus();
+                      }, 0);
+                    }}
+                  />
+                )}
+              </div>
             </TrayMetaRow>
+            {showBcc && (
+              <TrayMetaRow label="Bcc">
+                <CcInput
+                  value={bcc}
+                  onChange={setBcc}
+                  internalDomains={internalDomains}
+                  testId="compose-bcc-input"
+                  variant="inline"
+                  placeholder="Add BCC — Enter to confirm"
+                />
+              </TrayMetaRow>
+            )}
             <TrayMetaRow label="Subject" htmlFor="compose-subject">
               <input
                 id="compose-subject"

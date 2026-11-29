@@ -592,6 +592,7 @@ export async function sendEmail(data: {
   to: string;
   fromAddress: string;
   cc?: CcEntry[];
+  bcc?: CcEntry[];
   subject: string;
   bodyHtml: string;
   bodyText?: string;
@@ -617,6 +618,7 @@ export async function replyToEmail(
     bodyText?: string;
     fromAddress: string;
     cc?: CcEntry[];
+    bcc?: CcEntry[];
     templateSlug?: string;
     variables?: Record<string, string>;
     files?: AttachedFile[];
@@ -696,6 +698,8 @@ export interface Draft {
   fromAddress: string | null;
   toAddress: string | null;
   cc: CcEntry[] | null;
+  /** Absent from servers older than the BCC migration. */
+  bcc?: CcEntry[] | null;
   subject: string | null;
   bodyHtml: string | null;
   bodyText: string | null;
@@ -708,6 +712,7 @@ export interface DraftInput {
   fromAddress?: string;
   to?: string;
   cc?: CcEntry[];
+  bcc?: CcEntry[];
   subject?: string;
   bodyHtml?: string;
   bodyText?: string;
