@@ -12,6 +12,8 @@ export interface AttachmentPickerProps {
   buttonLabel?: ReactNode;
   /** Wrap a region (compose form, reply form) as a drag-drop target. */
   children?: ReactNode;
+  /** Extra classes for the drag-drop wrapper (e.g. to let it fill a flex column). */
+  wrapperClassName?: string;
 }
 
 export default function AttachmentPicker({
@@ -20,6 +22,7 @@ export default function AttachmentPicker({
   buttonClassName,
   buttonLabel,
   children,
+  wrapperClassName,
 }: AttachmentPickerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -53,7 +56,7 @@ export default function AttachmentPicker({
       onDragEnter={preventDefault}
       onDragOver={preventDefault}
       onDrop={handleDrop}
-      className="relative"
+      className={wrapperClassName ? `relative ${wrapperClassName}` : "relative"}
     >
       {children}
     </div>
