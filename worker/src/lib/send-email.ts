@@ -42,6 +42,8 @@ export type SendEmailPayload = {
   bodyText?: string;
   replyTo?: string;
   transactional?: boolean;
+  /** Caller-owned RFC 8058 one-click target; transactional sends only. */
+  listUnsubscribeUrl?: string;
 };
 
 export type SendEmailParams = {
@@ -231,7 +233,8 @@ export async function sendEmail(
     email: c.email.trim().toLowerCase(),
     name: c.name ?? null,
   }));
-  const { subject, bodyHtml, bodyText, transactional } = raw;
+  const { subject, bodyHtml, bodyText, transactional, listUnsubscribeUrl } =
+    raw;
   const replyTo = raw.replyTo?.trim().toLowerCase();
   assertInboxAllowed(allowed, fromAddress);
   const now = Math.floor(Date.now() / 1000);
@@ -264,6 +267,12 @@ export async function sendEmail(
     headers: {
       "Message-ID": messageId,
       ...(replyTo ? { "Reply-To": replyTo } : {}),
+      ...(listUnsubscribeUrl
+        ? {
+            "List-Unsubscribe": `<${listUnsubscribeUrl}>`,
+            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+          }
+        : {}),
     },
     attachments: attachmentList,
     transactional,
