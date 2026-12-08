@@ -90,6 +90,28 @@ export const SendEmailSchema = z
       description:
         "When true, bypasses the suppression list (for transactional mail like password resets, OTPs, and receipts). Defaults to false, which respects the suppression list.",
     }),
+    // The caller's own one-click unsubscribe endpoint, for apps that keep
+    // per-feature email preferences instead of the instance-wide suppression
+    // list. Only https, and no characters that could end the `<…>` header
+    // value or inject another header.
+    listUnsubscribeUrl: z
+      .string()
+      .url()
+      .max(2000)
+      .refine((u) => u.startsWith("https://") && !/[\s<>,"]/.test(u), {
+        message:
+          "must be an https URL with no whitespace, <, >, comma or quote",
+      })
+      .optional()
+      .openapi({
+        description:
+          "Transactional sends only. Adds `List-Unsubscribe: <url>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058) pointing at your own endpoint, which must accept a POST and opt the recipient out with no confirmation page. Marketing sends (transactional false) already carry the instance's own unsubscribe headers and reject this field.",
+        example: "https://app.example.com/api/unsubscribe/digest?token=abc123",
+      }),
+  })
+  .refine((p) => !p.listUnsubscribeUrl || p.transactional === true, {
+    message: "listUnsubscribeUrl requires transactional: true",
+    path: ["listUnsubscribeUrl"],
   })
   .openapi("SendEmailSchema");
 

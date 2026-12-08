@@ -453,6 +453,90 @@ describe("send router", () => {
     });
   });
 
+  describe("POST /api/send with listUnsubscribeUrl", () => {
+    const url = "https://app.example.com/api/unsubscribe/digest?token=abc.def";
+
+    // The outbox keeps a failed send with the exact headers it would have
+    // sent, so a NoopSender run shows what reaches the provider.
+    async function sendWithoutProvider(payload: Record<string, unknown>) {
+      (env as any).DEMO_MODE = "0";
+      const savedKey = (env as any).RESEND_API_KEY;
+      const savedEmail = (env as any).EMAIL;
+      (env as any).RESEND_API_KEY = undefined;
+      (env as any).EMAIL = undefined;
+      try {
+        const res = await authFetch("/api/send", {
+          apiKey,
+          method: "POST",
+          body: buildSendForm(payload),
+        });
+        expect(res.status).toBe(201);
+        const outbox = await getDb().select().from(outboxEmails);
+        expect(outbox).toHaveLength(1);
+        return JSON.parse(outbox[0].headers ?? "{}") as Record<string, string>;
+      } finally {
+        (env as any).RESEND_API_KEY = savedKey;
+        (env as any).EMAIL = savedEmail;
+      }
+    }
+
+    it("adds RFC 8058 one-click headers to a transactional send", async () => {
+      const headers = await sendWithoutProvider({
+        to: "reader@example.com",
+        fromAddress: "me@saasmail.test",
+        subject: "Your weekly digest",
+        bodyHtml: "<p>hi</p>",
+        transactional: true,
+        listUnsubscribeUrl: url,
+      });
+      expect(headers["List-Unsubscribe"]).toBe(`<${url}>`);
+      expect(headers["List-Unsubscribe-Post"]).toBe(
+        "List-Unsubscribe=One-Click",
+      );
+    });
+
+    it("adds no unsubscribe headers to a transactional send without it", async () => {
+      const headers = await sendWithoutProvider({
+        to: "reader@example.com",
+        fromAddress: "me@saasmail.test",
+        subject: "Your sign-in code",
+        bodyHtml: "<p>123456</p>",
+        transactional: true,
+      });
+      expect(headers["List-Unsubscribe"]).toBeUndefined();
+      expect(headers["List-Unsubscribe-Post"]).toBeUndefined();
+    });
+
+    it.each([
+      ["a marketing send", { listUnsubscribeUrl: url }],
+      [
+        "an http URL",
+        { transactional: true, listUnsubscribeUrl: "http://app.example.com/u" },
+      ],
+      [
+        "a URL that could end the header value",
+        {
+          transactional: true,
+          listUnsubscribeUrl: "https://a.example.com/u>,<mailto:x@y.z",
+        },
+      ],
+    ])("rejects %s", async (_label, extra) => {
+      const res = await authFetch("/api/send", {
+        apiKey,
+        method: "POST",
+        body: buildSendForm({
+          to: "reader@example.com",
+          fromAddress: "me@saasmail.test",
+          subject: "Hi",
+          bodyHtml: "<p>hi</p>",
+          ...extra,
+        }),
+      });
+      expect(res.status).toBe(400);
+      expect(await getDb().select().from(outboxEmails)).toHaveLength(0);
+    });
+  });
+
   describe("POST /api/send with suppressions", () => {
     async function insertSuppression(email: string) {
       await getDb()
