@@ -24,6 +24,16 @@ const ConfigResponse = z.object({
 });
 const ErrorSchema = z.object({ error: z.string() });
 
+/** Scheme + host + port, for comparing destinations. Falls back to the raw URL. */
+function originOf(url: string): string {
+  try {
+    const origin = new URL(url).origin;
+    return origin === "null" ? url : origin;
+  } catch {
+    return url;
+  }
+}
+
 /** Public view of the config: secret and header value are never returned. */
 function toResponse(cfg: WebhookConfig | null) {
   return {
@@ -62,7 +72,7 @@ const putRoute = createRoute({
   path: "/",
   tags: ["Webhook"],
   description:
-    "Set the global outbound webhook. Blank `url` disables it. Omit `secret` to keep the existing one; pass null or '' to clear it. `headerName` / `headerValue` add one custom request header (e.g. `Authorization: Bearer <key>`): omit either to keep the stored one, pass null or '' as `headerName` to remove the header. Admin only.",
+    "Set the global outbound webhook. Blank `url` disables it. Omit `secret` to keep the existing one; pass null or '' to clear it. `headerName` / `headerValue` add one custom request header (e.g. `Authorization: Bearer <key>`): omit either to keep the stored one (the value must be sent again when the URL's host changes), pass null or '' as `headerName` to remove the header. Admin only.",
   request: {
     body: { content: { "application/json": { schema: PutBody } } },
   },
@@ -107,10 +117,10 @@ webhooksRouter.openapi(putRoute, async (c) => {
     body.headerName === undefined
       ? (existing?.header?.name ?? "")
       : (body.headerName ?? "").trim();
-  const headerValue =
-    body.headerValue === undefined
-      ? (existing?.header?.value ?? "")
-      : (body.headerValue ?? "");
+  const keepStoredValue = body.headerValue === undefined;
+  const headerValue = keepStoredValue
+    ? (existing?.header?.value ?? "")
+    : (body.headerValue ?? "").trim();
   let header: WebhookHeader | null = null;
   if (headerName) {
     const nameError = validateWebhookHeaderName(headerName);
@@ -123,8 +133,22 @@ webhooksRouter.openapi(putRoute, async (c) => {
     }
     const valueError = validateWebhookHeaderValue(headerValue);
     if (valueError) return c.json({ error: valueError }, 400);
+    // The stored value is a credential; never carry it to a different host.
+    if (
+      keepStoredValue &&
+      existing &&
+      originOf(existing.url) !== originOf(url)
+    ) {
+      return c.json(
+        {
+          error:
+            "Re-enter the header value when changing the webhook's host, or remove the header.",
+        },
+        400,
+      );
+    }
     header = { name: headerName, value: headerValue };
-  } else if (body.headerValue) {
+  } else if (headerValue && !keepStoredValue) {
     return c.json(
       { error: "A header name is required when a header value is set." },
       400,

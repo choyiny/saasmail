@@ -19,16 +19,24 @@ export interface WebhookConfig {
 // RFC 9110 token characters.
 const HEADER_NAME_RE = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 
-// Headers the webhook sets itself, or that the runtime owns. A custom header
-// may not replace them, so the signature and body framing stay trustworthy.
+// Headers the webhook sets itself, or that control body framing and the
+// connection. A custom header may not replace them, so the signature and the
+// body stay trustworthy.
 const RESERVED_HEADER_NAMES = new Set([
   "content-type",
   "content-length",
+  "content-encoding",
   "user-agent",
   "host",
   "connection",
+  "keep-alive",
   "transfer-encoding",
+  "te",
+  "trailer",
+  "upgrade",
+  "expect",
 ]);
+const RESERVED_HEADER_PREFIXES = ["x-saasmail-", "proxy-"];
 
 /** Returns an error message for an invalid header name, or null when valid. */
 export function validateWebhookHeaderName(name: string): string | null {
@@ -36,16 +44,24 @@ export function validateWebhookHeaderName(name: string): string | null {
     return "Header name may only contain letters, digits and !#$%&'*+.^_`|~-.";
   }
   const lower = name.toLowerCase();
-  if (RESERVED_HEADER_NAMES.has(lower) || lower.startsWith("x-saasmail-")) {
+  if (
+    RESERVED_HEADER_NAMES.has(lower) ||
+    RESERVED_HEADER_PREFIXES.some((p) => lower.startsWith(p))
+  ) {
     return `Header "${name}" is set by the webhook itself and can't be overridden.`;
   }
   return null;
 }
 
-/** Returns an error message for an invalid header value, or null when valid. */
+/**
+ * Returns an error message for an invalid header value, or null when valid.
+ * Expects a trimmed value. Only printable ASCII, space and tab are allowed: the
+ * value is write-only, so a stray character pasted from a document (a smart
+ * quote, a zero-width space) would otherwise break every delivery unseen.
+ */
 export function validateWebhookHeaderValue(value: string): string | null {
-  if (/[\r\n\0]/.test(value)) {
-    return "Header value may not contain line breaks or NUL characters.";
+  if (!/^[\t\x20-\x7e]*$/.test(value)) {
+    return "Header value may only contain printable ASCII characters (no line breaks or special characters).";
   }
   return null;
 }

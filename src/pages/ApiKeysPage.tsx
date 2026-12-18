@@ -244,7 +244,9 @@ function WebhookSection() {
   const [url, setUrl] = useState("");
   const [hasSecret, setHasSecret] = useState(false);
   const [secret, setSecret] = useState(""); // blank = unchanged on save
+  const [savedUrl, setSavedUrl] = useState(""); // last URL the server returned
   const [headerName, setHeaderName] = useState("");
+  const [savedHeaderName, setSavedHeaderName] = useState("");
   const [hasHeaderValue, setHasHeaderValue] = useState(false);
   const [headerValue, setHeaderValue] = useState(""); // blank = unchanged on save
   const [busy, setBusy] = useState(false);
@@ -261,12 +263,7 @@ function WebhookSection() {
 
   useEffect(() => {
     fetchWebhookConfig()
-      .then((cfg) => {
-        setUrl(cfg.url);
-        setHasSecret(cfg.hasSecret);
-        setHeaderName(cfg.headerName);
-        setHasHeaderValue(cfg.hasHeaderValue);
-      })
+      .then(applyConfig)
       .catch(() => {});
   }, []);
 
@@ -278,14 +275,18 @@ function WebhookSection() {
     try {
       // Omit `secret` when the field is left blank so we don't clobber an
       // existing secret; send it only when the admin typed something.
-      // The header name is always sent (blank removes the header); its value
-      // follows the secret's rule and is only sent when typed.
+      // The header name is sent only when edited (blank removes the header),
+      // so a failed initial load can't wipe a stored header. Its value follows
+      // the secret's rule and is only sent when typed.
       const body: {
         url: string;
         secret?: string;
-        headerName: string;
+        headerName?: string;
         headerValue?: string;
-      } = { url: url.trim(), headerName: headerName.trim() };
+      } = { url: url.trim() };
+      if (headerName.trim() !== savedHeaderName) {
+        body.headerName = headerName.trim();
+      }
       if (secret.length > 0) body.secret = secret;
       if (headerValue.length > 0) body.headerValue = headerValue;
       const cfg = await saveWebhookConfig(body);
@@ -309,8 +310,9 @@ function WebhookSection() {
     setError(null);
     setSuccess(null);
     try {
-      const cfg = await saveWebhookConfig({ url: url.trim(), secret: null });
-      setHasSecret(cfg.hasSecret);
+      // Use the saved URL so an unsaved edit in the URL field isn't applied.
+      const cfg = await saveWebhookConfig({ url: savedUrl, secret: null });
+      applyConfig(cfg);
       setSecret("");
       setSuccess("Signing secret cleared.");
     } catch {
@@ -325,12 +327,8 @@ function WebhookSection() {
     setError(null);
     setSuccess(null);
     try {
-      const cfg = await saveWebhookConfig({
-        url: url.trim(),
-        headerName: null,
-      });
-      setHeaderName(cfg.headerName);
-      setHasHeaderValue(cfg.hasHeaderValue);
+      const cfg = await saveWebhookConfig({ url: savedUrl, headerName: null });
+      applyConfig(cfg);
       setHeaderValue("");
       setSuccess("Custom header removed.");
     } catch {
@@ -342,8 +340,10 @@ function WebhookSection() {
 
   function applyConfig(cfg: WebhookConfigInfo) {
     setUrl(cfg.url);
+    setSavedUrl(cfg.url);
     setHasSecret(cfg.hasSecret);
     setHeaderName(cfg.headerName);
+    setSavedHeaderName(cfg.headerName);
     setHasHeaderValue(cfg.hasHeaderValue);
   }
 
