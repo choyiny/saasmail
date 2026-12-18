@@ -119,14 +119,29 @@ describe("webhook header validation", () => {
       "X-SaaSMail-Signature",
       "x-saasmail-event",
       "X-SaaSMail-Anything",
+      "Content-Encoding",
+      "Transfer-Encoding",
+      "TE",
+      "Upgrade",
+      "Expect",
+      "Proxy-Authorization",
     ]) {
       expect(validateWebhookHeaderName(name)).not.toBeNull();
     }
   });
 
-  it("rejects CR, LF and NUL in values", () => {
+  it("rejects control and non-ASCII characters in values", () => {
     expect(validateWebhookHeaderValue("Bearer abc")).toBeNull();
-    for (const value of ["a\rb", "a\nb", "a\r\nX-Evil: 1", "a\0b"]) {
+    expect(validateWebhookHeaderValue("a\tb")).toBeNull();
+    for (const value of [
+      "a\rb",
+      "a\nb",
+      "a\r\nX-Evil: 1",
+      "a\0b",
+      "a\u200bb",
+      "caf\u00e9",
+      "a\x7fb",
+    ]) {
       expect(validateWebhookHeaderValue(value)).not.toBeNull();
     }
   });

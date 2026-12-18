@@ -139,4 +139,42 @@ describe("sendWebhook", () => {
     const headers = new Headers(fetchImpl.mock.calls[0][1]?.headers);
     expect(headers.get("Content-Type")).toBe("application/json");
   });
+
+  it("doesn't follow redirects when a custom header is set", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 200 }));
+    await sendWebhook(
+      {
+        url: "https://hook.d.com",
+        secret: null,
+        header: { name: "X-Api-Key", value: "test-key" },
+      },
+      payload,
+      fetchImpl,
+    );
+    await sendWebhook(
+      { url: "https://hook.d.com", secret: null },
+      payload,
+      fetchImpl,
+    );
+    expect(fetchImpl.mock.calls[0][1]?.redirect).toBe("manual");
+    expect(fetchImpl.mock.calls[1][1]?.redirect).toBe("follow");
+  });
+
+  it("never echoes a stored header value it can't send", async () => {
+    const fetchImpl = vi.fn<typeof fetch>();
+    const result = await sendWebhook(
+      {
+        url: "https://hook.d.com",
+        secret: null,
+        header: { name: "X-Api-Key", value: "secret\nkey" },
+      },
+      payload,
+      fetchImpl,
+    );
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(result.ok).toBe(false);
+    expect(result.error).not.toContain("secret");
+  });
 });

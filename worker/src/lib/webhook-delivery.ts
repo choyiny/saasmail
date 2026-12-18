@@ -72,12 +72,10 @@ export async function sendWebhook(
   if (config.header) {
     try {
       headers.set(config.header.name, config.header.value);
-    } catch (err) {
-      // Only reachable if the stored config bypassed validation.
-      return {
-        ok: false,
-        error: err instanceof Error ? err.message : String(err),
-      };
+    } catch {
+      // Only reachable if the stored config bypassed validation. The runtime's
+      // message can quote the value, so don't pass it on.
+      return { ok: false, error: "Stored custom header is invalid." };
     }
   }
   headers.set("Content-Type", "application/json");
@@ -96,6 +94,9 @@ export async function sendWebhook(
       method: "POST",
       headers,
       body,
+      // A custom header usually carries a key. Don't let a redirect hand it
+      // to another host (fetch only strips Authorization cross-origin).
+      redirect: config.header ? "manual" : "follow",
       signal: controller.signal,
     });
     return { ok: res.ok, status: res.status };

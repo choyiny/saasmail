@@ -23,7 +23,8 @@ Set a header name and value under **Webhook → Custom header** on the API keys 
 
 - `GET /api/webhook` returns `headerName` and `hasHeaderValue`, never the value itself.
 - Omit `headerName` or `headerValue` to keep the stored one (so you can rename the header, or rotate the key, without resending the other). Pass `headerName: null` or `""` to remove the header. A blank `url` disables the webhook and removes the header with it.
-- The name must be a valid HTTP header name. Headers the webhook sets itself are refused: `Content-Type`, `Content-Length`, `User-Agent`, `Host`, `Connection`, `Transfer-Encoding` and anything starting with `X-SaaSMail-`. The value may not contain line breaks.
+- The value is a credential, so it is never carried to a new host: changing the URL's scheme, host or port requires sending `headerValue` again (or removing the header). A path change on the same host keeps it. Deliveries with a custom header also don't follow redirects; a `3xx` is reported as a failed delivery.
+- The name must be a valid HTTP header name. Headers the webhook sets itself, or that control the body or connection, are refused: `Content-Type`, `Content-Length`, `Content-Encoding`, `User-Agent`, `Host`, `Connection`, `Keep-Alive`, `Transfer-Encoding`, `TE`, `Trailer`, `Upgrade`, `Expect`, and anything starting with `X-SaaSMail-` or `Proxy-`. The value is trimmed and may only contain printable ASCII, so a smart quote or invisible character pasted from a document is caught when you save rather than breaking every delivery.
 - **Send test** includes the header, so you can check the endpoint accepts it.
 
 ## Payload
