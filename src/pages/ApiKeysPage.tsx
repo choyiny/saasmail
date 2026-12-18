@@ -14,7 +14,7 @@ import {
   saveWebhookConfig,
   testWebhook,
 } from "@/lib/api";
-import type { ApiKeyInfo } from "@/lib/api";
+import type { ApiKeyInfo, WebhookConfigInfo } from "@/lib/api";
 import { useSession } from "@/lib/auth-client";
 import PageHeader, { PageContainer } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -244,6 +244,9 @@ function WebhookSection() {
   const [url, setUrl] = useState("");
   const [hasSecret, setHasSecret] = useState(false);
   const [secret, setSecret] = useState(""); // blank = unchanged on save
+  const [headerName, setHeaderName] = useState("");
+  const [hasHeaderValue, setHasHeaderValue] = useState(false);
+  const [headerValue, setHeaderValue] = useState(""); // blank = unchanged on save
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -261,6 +264,8 @@ function WebhookSection() {
       .then((cfg) => {
         setUrl(cfg.url);
         setHasSecret(cfg.hasSecret);
+        setHeaderName(cfg.headerName);
+        setHasHeaderValue(cfg.hasHeaderValue);
       })
       .catch(() => {});
   }, []);
@@ -273,15 +278,27 @@ function WebhookSection() {
     try {
       // Omit `secret` when the field is left blank so we don't clobber an
       // existing secret; send it only when the admin typed something.
-      const body: { url: string; secret?: string } = { url: url.trim() };
+      // The header name is always sent (blank removes the header); its value
+      // follows the secret's rule and is only sent when typed.
+      const body: {
+        url: string;
+        secret?: string;
+        headerName: string;
+        headerValue?: string;
+      } = { url: url.trim(), headerName: headerName.trim() };
       if (secret.length > 0) body.secret = secret;
+      if (headerValue.length > 0) body.headerValue = headerValue;
       const cfg = await saveWebhookConfig(body);
-      setUrl(cfg.url);
-      setHasSecret(cfg.hasSecret);
+      applyConfig(cfg);
       setSecret("");
+      setHeaderValue("");
       setSuccess(cfg.url ? "Webhook saved." : "Webhook disabled.");
-    } catch {
-      setError("Failed to save webhook.");
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message
+          ? err.message
+          : "Failed to save webhook.",
+      );
     } finally {
       setBusy(false);
     }
@@ -301,6 +318,33 @@ function WebhookSection() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function onRemoveHeader() {
+    setBusy(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const cfg = await saveWebhookConfig({
+        url: url.trim(),
+        headerName: null,
+      });
+      setHeaderName(cfg.headerName);
+      setHasHeaderValue(cfg.hasHeaderValue);
+      setHeaderValue("");
+      setSuccess("Custom header removed.");
+    } catch {
+      setError("Failed to remove header.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function applyConfig(cfg: WebhookConfigInfo) {
+    setUrl(cfg.url);
+    setHasSecret(cfg.hasSecret);
+    setHeaderName(cfg.headerName);
+    setHasHeaderValue(cfg.hasHeaderValue);
   }
 
   async function onTest() {
@@ -385,6 +429,56 @@ function WebhookSection() {
               className="text-xs text-text-secondary hover:text-text-primary hover:underline disabled:opacity-60"
             >
               Clear secret
+            </button>
+          )}
+        </div>
+
+        <div className="mt-4 space-y-1.5">
+          <p className="block text-[13px] font-medium text-text-primary">
+            Custom header{" "}
+            <span className="font-normal text-text-tertiary">(optional)</span>
+          </p>
+          <p className="text-xs text-text-secondary">
+            Sent with every delivery, for endpoints that want a key, e.g.{" "}
+            <code className="font-code">Authorization: Bearer &lt;key&gt;</code>
+            .
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Input
+              id="webhook-header-name"
+              aria-label="Header name"
+              type="text"
+              value={headerName}
+              onChange={(e) => setHeaderName(e.target.value)}
+              placeholder="Authorization"
+              disabled={busy}
+              autoComplete="off"
+              className="font-code max-w-[14rem]"
+            />
+            <Input
+              id="webhook-header-value"
+              aria-label="Header value"
+              type="password"
+              value={headerValue}
+              onChange={(e) => setHeaderValue(e.target.value)}
+              placeholder={
+                hasHeaderValue
+                  ? "•••••••• (set — leave blank to keep)"
+                  : "Bearer <key>"
+              }
+              disabled={busy}
+              autoComplete="new-password"
+              className="max-w-sm"
+            />
+          </div>
+          {hasHeaderValue && (
+            <button
+              type="button"
+              onClick={onRemoveHeader}
+              disabled={busy}
+              className="text-xs text-text-secondary hover:text-text-primary hover:underline disabled:opacity-60"
+            >
+              Remove header
             </button>
           )}
         </div>
