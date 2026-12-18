@@ -65,15 +65,28 @@ export async function sendWebhook(
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ ok: boolean; status?: number; error?: string }> {
   const body = JSON.stringify(payload);
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    "User-Agent": "SaaSMail-Webhook/1",
-    "X-SaaSMail-Event": payload.event,
-  };
+  // The custom header goes in first so the webhook's own headers always
+  // replace it (Headers.set is case-insensitive). Colliding names are also
+  // rejected when the config is saved.
+  const headers = new Headers();
+  if (config.header) {
+    try {
+      headers.set(config.header.name, config.header.value);
+    } catch (err) {
+      // Only reachable if the stored config bypassed validation.
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : String(err),
+      };
+    }
+  }
+  headers.set("Content-Type", "application/json");
+  headers.set("User-Agent", "SaaSMail-Webhook/1");
+  headers.set("X-SaaSMail-Event", payload.event);
   if (config.secret) {
-    headers["X-SaaSMail-Signature"] = await signWebhookBody(
-      body,
-      config.secret,
+    headers.set(
+      "X-SaaSMail-Signature",
+      await signWebhookBody(body, config.secret),
     );
   }
   const controller = new AbortController();

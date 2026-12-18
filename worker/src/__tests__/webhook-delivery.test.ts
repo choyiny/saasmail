@@ -102,4 +102,41 @@ describe("sendWebhook", () => {
     );
     expect(result).toEqual({ ok: false, status: 500 });
   });
+
+  it("sends the custom header alongside the signature", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 200 }));
+    await sendWebhook(
+      {
+        url: "https://hook.d.com",
+        secret: "shh",
+        header: { name: "Authorization", value: "Bearer test-key" },
+      },
+      payload,
+      fetchImpl,
+    );
+    const init = fetchImpl.mock.calls[0][1];
+    const headers = new Headers(init?.headers);
+    expect(headers.get("Authorization")).toBe("Bearer test-key");
+    const expectedSig = await signWebhookBody(init?.body as string, "shh");
+    expect(headers.get("X-SaaSMail-Signature")).toBe(expectedSig);
+  });
+
+  it("never lets a stored custom header replace the webhook's own headers", async () => {
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 200 }));
+    await sendWebhook(
+      {
+        url: "https://hook.d.com",
+        secret: null,
+        header: { name: "content-type", value: "text/plain" },
+      },
+      payload,
+      fetchImpl,
+    );
+    const headers = new Headers(fetchImpl.mock.calls[0][1]?.headers);
+    expect(headers.get("Content-Type")).toBe("application/json");
+  });
 });
