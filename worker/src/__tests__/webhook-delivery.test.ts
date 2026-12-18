@@ -29,6 +29,9 @@ describe("buildWebhookPayload", () => {
   });
 });
 
+const okFetch = () =>
+  vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 200 }));
+
 describe("sendWebhook", () => {
   const payload = buildWebhookPayload({
     emailId: "abc123",
@@ -45,11 +48,9 @@ describe("sendWebhook", () => {
   });
 
   it("POSTs JSON and signs the body when a secret is set", async () => {
-    const fetchImpl = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(new Response(null, { status: 200 }));
+    const fetchImpl = okFetch();
     const result = await sendWebhook(
-      { url: "https://hook.d.com", secret: "shh" },
+      { url: "https://hook.d.com", secret: "shh", header: null },
       payload,
       fetchImpl,
     );
@@ -69,7 +70,7 @@ describe("sendWebhook", () => {
       .fn<typeof fetch>()
       .mockResolvedValue(new Response(null, { status: 204 }));
     const result = await sendWebhook(
-      { url: "https://hook.d.com", secret: null },
+      { url: "https://hook.d.com", secret: null, header: null },
       payload,
       fetchImpl,
     );
@@ -83,7 +84,7 @@ describe("sendWebhook", () => {
       .fn<typeof fetch>()
       .mockRejectedValue(new Error("boom"));
     const result = await sendWebhook(
-      { url: "https://hook.d.com", secret: null },
+      { url: "https://hook.d.com", secret: null, header: null },
       payload,
       fetchImpl,
     );
@@ -96,10 +97,63 @@ describe("sendWebhook", () => {
       .fn<typeof fetch>()
       .mockResolvedValue(new Response("nope", { status: 500 }));
     const result = await sendWebhook(
-      { url: "https://hook.d.com", secret: null },
+      { url: "https://hook.d.com", secret: null, header: null },
       payload,
       fetchImpl,
     );
     expect(result).toEqual({ ok: false, status: 500 });
+  });
+
+  it("sends the custom header alongside the signature", async () => {
+    const fetchImpl = okFetch();
+    await sendWebhook(
+      {
+        url: "https://hook.d.com",
+        secret: "shh",
+        header: { name: "Authorization", value: "Bearer test-key" },
+      },
+      payload,
+      fetchImpl,
+    );
+    const init = fetchImpl.mock.calls[0][1];
+    const headers = new Headers(init?.headers);
+    expect(headers.get("Authorization")).toBe("Bearer test-key");
+    const expectedSig = await signWebhookBody(init?.body as string, "shh");
+    expect(headers.get("X-SaaSMail-Signature")).toBe(expectedSig);
+  });
+
+  it("never lets a stored custom header replace the webhook's own headers", async () => {
+    const fetchImpl = okFetch();
+    await sendWebhook(
+      {
+        url: "https://hook.d.com",
+        secret: null,
+        header: { name: "content-type", value: "text/plain" },
+      },
+      payload,
+      fetchImpl,
+    );
+    const headers = new Headers(fetchImpl.mock.calls[0][1]?.headers);
+    expect(headers.get("Content-Type")).toBe("application/json");
+  });
+
+  it("doesn't follow redirects when a custom header is set", async () => {
+    const fetchImpl = okFetch();
+    await sendWebhook(
+      {
+        url: "https://hook.d.com",
+        secret: null,
+        header: { name: "X-Api-Key", value: "test-key" },
+      },
+      payload,
+      fetchImpl,
+    );
+    await sendWebhook(
+      { url: "https://hook.d.com", secret: null, header: null },
+      payload,
+      fetchImpl,
+    );
+    expect(fetchImpl.mock.calls[0][1]?.redirect).toBe("manual");
+    expect(fetchImpl.mock.calls[1][1]?.redirect).toBe("follow");
   });
 });

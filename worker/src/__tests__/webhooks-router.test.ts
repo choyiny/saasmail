@@ -1,5 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { applyMigrations, authFetch, cleanDb, createTestUser } from "./helpers";
+import {
+  applyMigrations,
+  authFetch,
+  cleanDb,
+  createTestUser,
+  getDb,
+} from "./helpers";
+import { getWebhookConfig } from "../lib/webhook-config";
+
+const NO_HEADER = { headerName: "", hasHeaderValue: false };
 
 beforeEach(async () => {
   await applyMigrations();
@@ -11,7 +20,11 @@ describe("webhooks router", () => {
     const { apiKey } = await createTestUser({ role: "admin" });
     const res = await authFetch("/api/webhook", { apiKey });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ url: "", hasSecret: false });
+    expect(await res.json()).toEqual({
+      url: "",
+      hasSecret: false,
+      ...NO_HEADER,
+    });
   });
 
   it("PUT sets url+secret; GET reports hasSecret without echoing it", async () => {
@@ -25,11 +38,16 @@ describe("webhooks router", () => {
     expect(await put.json()).toEqual({
       url: "https://hook.d.com",
       hasSecret: true,
+      ...NO_HEADER,
     });
 
     const get = await authFetch("/api/webhook", { apiKey });
     const body = (await get.json()) as Record<string, unknown>;
-    expect(body).toEqual({ url: "https://hook.d.com", hasSecret: true });
+    expect(body).toEqual({
+      url: "https://hook.d.com",
+      hasSecret: true,
+      ...NO_HEADER,
+    });
     expect(JSON.stringify(body)).not.toContain("shh");
   });
 
@@ -48,6 +66,7 @@ describe("webhooks router", () => {
     expect(await put2.json()).toEqual({
       url: "https://hook2.d.com",
       hasSecret: true,
+      ...NO_HEADER,
     });
   });
 
@@ -63,7 +82,11 @@ describe("webhooks router", () => {
       method: "PUT",
       body: JSON.stringify({ url: "" }),
     });
-    expect(await clear.json()).toEqual({ url: "", hasSecret: false });
+    expect(await clear.json()).toEqual({
+      url: "",
+      hasSecret: false,
+      ...NO_HEADER,
+    });
   });
 
   it("allows http:// urls (no scheme restriction)", async () => {
@@ -77,6 +100,201 @@ describe("webhooks router", () => {
     expect(await put.json()).toEqual({
       url: "http://localhost:5678/webhook",
       hasSecret: false,
+      ...NO_HEADER,
+    });
+  });
+
+  describe("custom header", () => {
+    async function put(apiKey: string, body: Record<string, unknown>) {
+      return authFetch("/api/webhook", {
+        apiKey,
+        method: "PUT",
+        body: JSON.stringify(body),
+      });
+    }
+
+    it("PUT sets the header; neither response echoes the value", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      const res = await put(apiKey, {
+        url: "https://hook.example.com",
+        headerName: "Authorization",
+        headerValue: "Bearer test-key-123",
+      });
+      expect(res.status).toBe(200);
+      const putBody = await res.json();
+      expect(putBody).toEqual({
+        url: "https://hook.example.com",
+        hasSecret: false,
+        headerName: "Authorization",
+        hasHeaderValue: true,
+      });
+      expect(JSON.stringify(putBody)).not.toContain("test-key-123");
+
+      const get = await authFetch("/api/webhook", { apiKey });
+      const getBody = await get.json();
+      expect(getBody).toEqual(putBody);
+      expect(JSON.stringify(getBody)).not.toContain("test-key-123");
+    });
+
+    it("keeps the stored value when it is omitted, and replaces it when given", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      await put(apiKey, {
+        url: "https://hook.example.com",
+        headerName: "Authorization",
+        headerValue: "Bearer old",
+      });
+      // Omitting both header fields (e.g. an older client) keeps the header,
+      // including when only the path changes.
+      const same = await put(apiKey, { url: "https://hook.example.com/v2" });
+      expect(same.status).toBe(200);
+      expect((await getWebhookConfig(getDb()))?.header).toEqual({
+        name: "Authorization",
+        value: "Bearer old",
+      });
+
+      // Name given, value omitted (the UI's blank field) keeps the value.
+      await put(apiKey, {
+        url: "https://hook.example.com/v2",
+        headerName: "X-Api-Key",
+      });
+      expect((await getWebhookConfig(getDb()))?.header).toEqual({
+        name: "X-Api-Key",
+        value: "Bearer old",
+      });
+
+      await put(apiKey, {
+        url: "https://hook.example.com/v2",
+        headerValue: "new-key",
+      });
+      expect((await getWebhookConfig(getDb()))?.header).toEqual({
+        name: "X-Api-Key",
+        value: "new-key",
+      });
+    });
+
+    it("won't carry the stored value to a different host", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      await put(apiKey, {
+        url: "https://hook.example.com",
+        headerName: "Authorization",
+        headerValue: "Bearer old",
+      });
+      const moved = await put(apiKey, { url: "https://other.example.net/x" });
+      expect(moved.status).toBe(400);
+      expect(JSON.stringify(await moved.json())).not.toContain("Bearer old");
+      expect((await getWebhookConfig(getDb()))?.url).toBe(
+        "https://hook.example.com",
+      );
+
+      // Re-entering the value, or removing the header, is accepted.
+      const reentered = await put(apiKey, {
+        url: "https://other.example.net/x",
+        headerValue: "Bearer new",
+      });
+      expect(reentered.status).toBe(200);
+      expect((await getWebhookConfig(getDb()))?.header).toEqual({
+        name: "Authorization",
+        value: "Bearer new",
+      });
+      const removed = await put(apiKey, {
+        url: "https://third.example.org",
+        headerName: null,
+      });
+      expect(removed.status).toBe(200);
+    });
+
+    it("trims the value and rejects one that is only whitespace", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      const blank = await put(apiKey, {
+        url: "https://hook.example.com",
+        headerName: "X-Api-Key",
+        headerValue: "   ",
+      });
+      expect(blank.status).toBe(400);
+      await put(apiKey, {
+        url: "https://hook.example.com",
+        headerName: "X-Api-Key",
+        headerValue: "  key-1  ",
+      });
+      expect((await getWebhookConfig(getDb()))?.header?.value).toBe("key-1");
+    });
+
+    it("rejects line breaks and non-ASCII characters in the value", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      for (const headerValue of [
+        "Bearer abc\u200b",
+        "Bearer \u201cabc\u201d",
+      ]) {
+        const res = await put(apiKey, {
+          url: "https://hook.example.com",
+          headerName: "Authorization",
+          headerValue,
+        });
+        expect(res.status).toBe(400);
+      }
+      expect(await getWebhookConfig(getDb())).toBeNull();
+    });
+
+    it("null or blank headerName removes the header", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      for (const headerName of [null, ""]) {
+        await put(apiKey, {
+          url: "https://hook.example.com",
+          headerName: "Authorization",
+          headerValue: "Bearer x",
+        });
+        const res = await put(apiKey, {
+          url: "https://hook.example.com",
+          headerName,
+        });
+        expect(res.status).toBe(200);
+        expect(await res.json()).toMatchObject({
+          headerName: "",
+          hasHeaderValue: false,
+        });
+        expect((await getWebhookConfig(getDb()))?.header).toBeNull();
+      }
+    });
+
+    it("rejects an invalid or reserved header name", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      for (const headerName of [
+        "Bad Header",
+        "Content-Type",
+        "X-SaaSMail-Signature",
+      ]) {
+        const res = await put(apiKey, {
+          url: "https://hook.example.com",
+          headerName,
+          headerValue: "v",
+        });
+        expect(res.status).toBe(400);
+      }
+      expect(await getWebhookConfig(getDb())).toBeNull();
+    });
+    it("requires both a name and a value", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      const noValue = await put(apiKey, {
+        url: "https://hook.example.com",
+        headerName: "Authorization",
+      });
+      expect(noValue.status).toBe(400);
+      const noName = await put(apiKey, {
+        url: "https://hook.example.com",
+        headerValue: "Bearer x",
+      });
+      expect(noName.status).toBe(400);
+    });
+
+    it("blank url clears the header along with the rest", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      await put(apiKey, {
+        url: "https://hook.example.com",
+        headerName: "Authorization",
+        headerValue: "Bearer x",
+      });
+      await put(apiKey, { url: "" });
+      expect(await getWebhookConfig(getDb())).toBeNull();
     });
   });
 

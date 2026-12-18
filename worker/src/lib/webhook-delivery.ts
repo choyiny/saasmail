@@ -65,15 +65,18 @@ export async function sendWebhook(
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ ok: boolean; status?: number; error?: string }> {
   const body = JSON.stringify(payload);
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    "User-Agent": "SaaSMail-Webhook/1",
-    "X-SaaSMail-Event": payload.event,
-  };
+  // The custom header goes in first so the webhook's own headers always
+  // replace it (Headers.set is case-insensitive). getWebhookConfig only
+  // returns a header that passes validation, so set() can't throw here.
+  const headers = new Headers();
+  if (config.header) headers.set(config.header.name, config.header.value);
+  headers.set("Content-Type", "application/json");
+  headers.set("User-Agent", "SaaSMail-Webhook/1");
+  headers.set("X-SaaSMail-Event", payload.event);
   if (config.secret) {
-    headers["X-SaaSMail-Signature"] = await signWebhookBody(
-      body,
-      config.secret,
+    headers.set(
+      "X-SaaSMail-Signature",
+      await signWebhookBody(body, config.secret),
     );
   }
   const controller = new AbortController();
@@ -83,6 +86,9 @@ export async function sendWebhook(
       method: "POST",
       headers,
       body,
+      // A custom header usually carries a key. Don't let a redirect hand it
+      // to another host (fetch only strips Authorization cross-origin).
+      redirect: config.header ? "manual" : "follow",
       signal: controller.signal,
     });
     return { ok: res.ok, status: res.status };
