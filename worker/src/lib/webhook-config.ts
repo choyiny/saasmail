@@ -13,7 +13,7 @@ export interface WebhookHeader {
 export interface WebhookConfig {
   url: string;
   secret: string | null;
-  header?: WebhookHeader | null;
+  header: WebhookHeader | null;
 }
 
 // RFC 9110 token characters.
@@ -66,11 +66,13 @@ export function validateWebhookHeaderValue(value: string): string | null {
   return null;
 }
 
+/** A stored header is used only if it still passes validation. */
 function parseHeader(raw: unknown): WebhookHeader | null {
   if (!raw || typeof raw !== "object") return null;
   const { name, value } = raw as { name?: unknown; value?: unknown };
   if (typeof name !== "string" || typeof value !== "string") return null;
-  if (!name || !value) return null;
+  if (!value || validateWebhookHeaderName(name)) return null;
+  if (validateWebhookHeaderValue(value)) return null;
   return { name, value };
 }
 
@@ -111,15 +113,11 @@ export async function setWebhookConfig(
 ): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
   const url = cfg?.url.trim() ?? "";
-  const header =
-    cfg?.header && cfg.header.name && cfg.header.value
-      ? { name: cfg.header.name, value: cfg.header.value }
-      : null;
   const value = url
     ? JSON.stringify({
         url,
         secret: cfg?.secret && cfg.secret.length > 0 ? cfg.secret : null,
-        header,
+        header: cfg?.header ?? null,
       })
     : null;
   await db
@@ -129,4 +127,75 @@ export async function setWebhookConfig(
       target: appSettings.key,
       set: { value, updatedAt: now, updatedBy },
     });
+}
+
+/**
+ * A settings update. Each optional field: omitted → keep the stored one;
+ * null or "" → clear it (for the header, a blank `headerName` removes it).
+ */
+export interface WebhookUpdate {
+  url: string;
+  secret?: string | null;
+  headerName?: string | null;
+  headerValue?: string | null;
+}
+
+/** Scheme + host + port, for comparing destinations. Falls back to the raw URL. */
+function originOf(url: string): string {
+  try {
+    const origin = new URL(url).origin;
+    return origin === "null" ? url : origin;
+  } catch {
+    return url;
+  }
+}
+
+/**
+ * Merge an update into the stored config and validate it. Returns the config
+ * to save (null = disable), or an error message for a 400.
+ */
+export function resolveWebhookUpdate(
+  existing: WebhookConfig | null,
+  update: WebhookUpdate,
+): { config: WebhookConfig | null } | { error: string } {
+  const url = update.url.trim();
+  if (!url) return { config: null };
+
+  const secret =
+    update.secret === undefined
+      ? (existing?.secret ?? null)
+      : update.secret || null;
+
+  const headerName =
+    update.headerName === undefined
+      ? (existing?.header?.name ?? "")
+      : (update.headerName ?? "").trim();
+  const keepStoredValue = update.headerValue === undefined;
+  const headerValue = keepStoredValue
+    ? (existing?.header?.value ?? "")
+    : (update.headerValue ?? "").trim();
+
+  if (!headerName) {
+    if (headerValue && !keepStoredValue) {
+      return { error: "A header name is required when a header value is set." };
+    }
+    return { config: { url, secret, header: null } };
+  }
+  const nameError = validateWebhookHeaderName(headerName);
+  if (nameError) return { error: nameError };
+  if (!headerValue) {
+    return { error: "A header value is required when a header name is set." };
+  }
+  const valueError = validateWebhookHeaderValue(headerValue);
+  if (valueError) return { error: valueError };
+  // The stored value is a credential; never carry it to a different host.
+  if (keepStoredValue && existing && originOf(existing.url) !== originOf(url)) {
+    return {
+      error:
+        "Re-enter the header value when changing the webhook's host, or remove the header.",
+    };
+  }
+  return {
+    config: { url, secret, header: { name: headerName, value: headerValue } },
+  };
 }

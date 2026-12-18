@@ -2,11 +2,9 @@ import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
 import { json200Response } from "../lib/helpers";
 import {
   getWebhookConfig,
+  resolveWebhookUpdate,
   setWebhookConfig,
-  validateWebhookHeaderName,
-  validateWebhookHeaderValue,
   type WebhookConfig,
-  type WebhookHeader,
 } from "../lib/webhook-config";
 import { buildWebhookPayload, sendWebhook } from "../lib/webhook-delivery";
 import type { Variables } from "../variables";
@@ -23,16 +21,6 @@ const ConfigResponse = z.object({
   hasHeaderValue: z.boolean(),
 });
 const ErrorSchema = z.object({ error: z.string() });
-
-/** Scheme + host + port, for comparing destinations. Falls back to the raw URL. */
-function originOf(url: string): string {
-  try {
-    const origin = new URL(url).origin;
-    return origin === "null" ? url : origin;
-  } catch {
-    return url;
-  }
-}
 
 /** Public view of the config: secret and header value are never returned. */
 function toResponse(cfg: WebhookConfig | null) {
@@ -88,76 +76,13 @@ const putRoute = createRoute({
 webhooksRouter.openapi(putRoute, async (c) => {
   const db = c.get("db");
   const user = c.get("user");
-  const body = c.req.valid("json");
-  const url = body.url.trim();
-
-  if (!url) {
-    await setWebhookConfig(db, null, user?.id ?? null);
-    return c.json(toResponse(null), 200);
-  }
-
-  const needsExisting =
-    body.secret === undefined ||
-    body.headerName === undefined ||
-    body.headerValue === undefined;
-  const existing = needsExisting ? await getWebhookConfig(db) : null;
-
-  // secret omitted → keep existing; null/'' → clear; else → set
-  let secret: string | null;
-  if (body.secret === undefined) {
-    secret = existing?.secret ?? null;
-  } else if (body.secret === null || body.secret === "") {
-    secret = null;
-  } else {
-    secret = body.secret;
-  }
-
-  // Custom header: each part omitted → keep existing; name null/'' → remove.
-  const headerName =
-    body.headerName === undefined
-      ? (existing?.header?.name ?? "")
-      : (body.headerName ?? "").trim();
-  const keepStoredValue = body.headerValue === undefined;
-  const headerValue = keepStoredValue
-    ? (existing?.header?.value ?? "")
-    : (body.headerValue ?? "").trim();
-  let header: WebhookHeader | null = null;
-  if (headerName) {
-    const nameError = validateWebhookHeaderName(headerName);
-    if (nameError) return c.json({ error: nameError }, 400);
-    if (!headerValue) {
-      return c.json(
-        { error: "A header value is required when a header name is set." },
-        400,
-      );
-    }
-    const valueError = validateWebhookHeaderValue(headerValue);
-    if (valueError) return c.json({ error: valueError }, 400);
-    // The stored value is a credential; never carry it to a different host.
-    if (
-      keepStoredValue &&
-      existing &&
-      originOf(existing.url) !== originOf(url)
-    ) {
-      return c.json(
-        {
-          error:
-            "Re-enter the header value when changing the webhook's host, or remove the header.",
-        },
-        400,
-      );
-    }
-    header = { name: headerName, value: headerValue };
-  } else if (headerValue && !keepStoredValue) {
-    return c.json(
-      { error: "A header name is required when a header value is set." },
-      400,
-    );
-  }
-
-  const cfg = { url, secret, header };
-  await setWebhookConfig(db, cfg, user?.id ?? null);
-  return c.json(toResponse(cfg), 200);
+  const result = resolveWebhookUpdate(
+    await getWebhookConfig(db),
+    c.req.valid("json"),
+  );
+  if ("error" in result) return c.json({ error: result.error }, 400);
+  await setWebhookConfig(db, result.config, user?.id ?? null);
+  return c.json(toResponse(result.config), 200);
 });
 
 // POST /api/webhook/test — synthetic delivery to confirm wiring

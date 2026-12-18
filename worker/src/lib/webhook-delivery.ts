@@ -66,18 +66,10 @@ export async function sendWebhook(
 ): Promise<{ ok: boolean; status?: number; error?: string }> {
   const body = JSON.stringify(payload);
   // The custom header goes in first so the webhook's own headers always
-  // replace it (Headers.set is case-insensitive). Colliding names are also
-  // rejected when the config is saved.
+  // replace it (Headers.set is case-insensitive). getWebhookConfig only
+  // returns a header that passes validation, so set() can't throw here.
   const headers = new Headers();
-  if (config.header) {
-    try {
-      headers.set(config.header.name, config.header.value);
-    } catch {
-      // Only reachable if the stored config bypassed validation. The runtime's
-      // message can quote the value, so don't pass it on.
-      return { ok: false, error: "Stored custom header is invalid." };
-    }
-  }
+  if (config.header) headers.set(config.header.name, config.header.value);
   headers.set("Content-Type", "application/json");
   headers.set("User-Agent", "SaaSMail-Webhook/1");
   headers.set("X-SaaSMail-Event", payload.event);

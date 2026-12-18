@@ -8,6 +8,8 @@ import {
 } from "./helpers";
 import { getWebhookConfig } from "../lib/webhook-config";
 
+const NO_HEADER = { headerName: "", hasHeaderValue: false };
+
 beforeEach(async () => {
   await applyMigrations();
   await cleanDb();
@@ -21,8 +23,7 @@ describe("webhooks router", () => {
     expect(await res.json()).toEqual({
       url: "",
       hasSecret: false,
-      headerName: "",
-      hasHeaderValue: false,
+      ...NO_HEADER,
     });
   });
 
@@ -37,8 +38,7 @@ describe("webhooks router", () => {
     expect(await put.json()).toEqual({
       url: "https://hook.d.com",
       hasSecret: true,
-      headerName: "",
-      hasHeaderValue: false,
+      ...NO_HEADER,
     });
 
     const get = await authFetch("/api/webhook", { apiKey });
@@ -46,8 +46,7 @@ describe("webhooks router", () => {
     expect(body).toEqual({
       url: "https://hook.d.com",
       hasSecret: true,
-      headerName: "",
-      hasHeaderValue: false,
+      ...NO_HEADER,
     });
     expect(JSON.stringify(body)).not.toContain("shh");
   });
@@ -67,8 +66,7 @@ describe("webhooks router", () => {
     expect(await put2.json()).toEqual({
       url: "https://hook2.d.com",
       hasSecret: true,
-      headerName: "",
-      hasHeaderValue: false,
+      ...NO_HEADER,
     });
   });
 
@@ -87,8 +85,7 @@ describe("webhooks router", () => {
     expect(await clear.json()).toEqual({
       url: "",
       hasSecret: false,
-      headerName: "",
-      hasHeaderValue: false,
+      ...NO_HEADER,
     });
   });
 
@@ -103,8 +100,7 @@ describe("webhooks router", () => {
     expect(await put.json()).toEqual({
       url: "http://localhost:5678/webhook",
       hasSecret: false,
-      headerName: "",
-      hasHeaderValue: false,
+      ...NO_HEADER,
     });
   });
 
@@ -223,7 +219,7 @@ describe("webhooks router", () => {
       expect((await getWebhookConfig(getDb()))?.header?.value).toBe("key-1");
     });
 
-    it("rejects non-ASCII characters in the value", async () => {
+    it("rejects line breaks and non-ASCII characters in the value", async () => {
       const { apiKey } = await createTestUser({ role: "admin" });
       for (const headerValue of [
         "Bearer abc\u200b",
@@ -276,18 +272,6 @@ describe("webhooks router", () => {
       }
       expect(await getWebhookConfig(getDb())).toBeNull();
     });
-
-    it("rejects CR/LF in the value", async () => {
-      const { apiKey } = await createTestUser({ role: "admin" });
-      const res = await put(apiKey, {
-        url: "https://hook.example.com",
-        headerName: "Authorization",
-        headerValue: "Bearer x\r\nX-Evil: 1",
-      });
-      expect(res.status).toBe(400);
-      expect(await getWebhookConfig(getDb())).toBeNull();
-    });
-
     it("requires both a name and a value", async () => {
       const { apiKey } = await createTestUser({ role: "admin" });
       const noValue = await put(apiKey, {
