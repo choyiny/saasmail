@@ -15,6 +15,7 @@ import {
   testWebhook,
 } from "@/lib/api";
 import type { ApiKeyInfo, WebhookConfigInfo } from "@/lib/api";
+import { serverErrorMessage } from "@/lib/error-message";
 import { useSession } from "@/lib/auth-client";
 import PageHeader, { PageContainer } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -244,11 +245,14 @@ function WebhookSection() {
   const [url, setUrl] = useState("");
   const [hasSecret, setHasSecret] = useState(false);
   const [secret, setSecret] = useState(""); // blank = unchanged on save
-  const [savedUrl, setSavedUrl] = useState(""); // last URL the server returned
-  const [headerName, setHeaderName] = useState("");
+  // Last values the server returned, so the clear buttons never apply an
+  // unsaved edit and Save sends the header name only when it changed.
+  const [savedUrl, setSavedUrl] = useState("");
   const [savedHeaderName, setSavedHeaderName] = useState("");
-  const [hasHeaderValue, setHasHeaderValue] = useState(false);
+  const [headerName, setHeaderName] = useState("");
   const [headerValue, setHeaderValue] = useState(""); // blank = unchanged on save
+  // A header is stored only with both parts, so a saved name means a saved value.
+  const hasHeaderValue = savedHeaderName !== "";
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -263,88 +267,80 @@ function WebhookSection() {
 
   useEffect(() => {
     fetchWebhookConfig()
-      .then(applyConfig)
+      .then((cfg) => {
+        applySaved(cfg);
+        setUrl(cfg.url);
+        setHeaderName(cfg.headerName);
+      })
       .catch(() => {});
   }, []);
 
-  async function onSave() {
+  function applySaved(cfg: WebhookConfigInfo) {
+    setSavedUrl(cfg.url);
+    setHasSecret(cfg.hasSecret);
+    setSavedHeaderName(cfg.headerName);
+  }
+
+  async function save(
+    body: Parameters<typeof saveWebhookConfig>[0],
+    fallbackError: string,
+    onSaved: (cfg: WebhookConfigInfo) => void,
+  ) {
     setBusy(true);
     setError(null);
     setSuccess(null);
-    setTestResult(null);
     try {
-      // Omit `secret` when the field is left blank so we don't clobber an
-      // existing secret; send it only when the admin typed something.
-      // The header name is sent only when edited (blank removes the header),
-      // so a failed initial load can't wipe a stored header. Its value follows
-      // the secret's rule and is only sent when typed.
-      const body: {
-        url: string;
-        secret?: string;
-        headerName?: string;
-        headerValue?: string;
-      } = { url: url.trim() };
-      if (headerName.trim() !== savedHeaderName) {
-        body.headerName = headerName.trim();
-      }
-      if (secret.length > 0) body.secret = secret;
-      if (headerValue.length > 0) body.headerValue = headerValue;
       const cfg = await saveWebhookConfig(body);
-      applyConfig(cfg);
+      applySaved(cfg);
+      onSaved(cfg);
+    } catch (err) {
+      setError(serverErrorMessage(err) ?? fallbackError);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function onSave() {
+    setTestResult(null);
+    // Blank secret / header value fields mean "keep the stored one", so they
+    // are sent only when typed. The header name is sent only when edited
+    // (blank removes the header), so a failed initial load can't wipe it.
+    const body: Parameters<typeof saveWebhookConfig>[0] = { url: url.trim() };
+    if (secret.length > 0) body.secret = secret;
+    if (headerName.trim() !== savedHeaderName) {
+      body.headerName = headerName.trim();
+    }
+    if (headerValue.length > 0) body.headerValue = headerValue;
+    return save(body, "Failed to save webhook.", (cfg) => {
+      setUrl(cfg.url);
+      setHeaderName(cfg.headerName);
       setSecret("");
       setHeaderValue("");
       setSuccess(cfg.url ? "Webhook saved." : "Webhook disabled.");
-    } catch (err) {
-      setError(
-        err instanceof Error && err.message
-          ? err.message
-          : "Failed to save webhook.",
-      );
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
-  async function onClearSecret() {
-    setBusy(true);
-    setError(null);
-    setSuccess(null);
-    try {
-      // Use the saved URL so an unsaved edit in the URL field isn't applied.
-      const cfg = await saveWebhookConfig({ url: savedUrl, secret: null });
-      applyConfig(cfg);
-      setSecret("");
-      setSuccess("Signing secret cleared.");
-    } catch {
-      setError("Failed to clear secret.");
-    } finally {
-      setBusy(false);
-    }
+  function onClearSecret() {
+    return save(
+      { url: savedUrl, secret: null },
+      "Failed to clear secret.",
+      () => {
+        setSecret("");
+        setSuccess("Signing secret cleared.");
+      },
+    );
   }
 
-  async function onRemoveHeader() {
-    setBusy(true);
-    setError(null);
-    setSuccess(null);
-    try {
-      const cfg = await saveWebhookConfig({ url: savedUrl, headerName: null });
-      applyConfig(cfg);
-      setHeaderValue("");
-      setSuccess("Custom header removed.");
-    } catch {
-      setError("Failed to remove header.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function applyConfig(cfg: WebhookConfigInfo) {
-    setUrl(cfg.url);
-    setSavedUrl(cfg.url);
-    setHasSecret(cfg.hasSecret);
-    setHeaderName(cfg.headerName);
-    setSavedHeaderName(cfg.headerName);
-    setHasHeaderValue(cfg.hasHeaderValue);
+  function onRemoveHeader() {
+    return save(
+      { url: savedUrl, headerName: null },
+      "Failed to remove header.",
+      () => {
+        setHeaderName("");
+        setHeaderValue("");
+        setSuccess("Custom header removed.");
+      },
+    );
   }
 
   async function onTest() {

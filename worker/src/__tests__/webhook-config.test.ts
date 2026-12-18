@@ -80,6 +80,19 @@ describe("webhook-config", () => {
     });
   });
 
+  it("ignores a stored header that fails validation", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const value = JSON.stringify({
+      url: "https://hook.example.com",
+      secret: null,
+      header: { name: "X-Api-Key", value: "bad\nvalue" },
+    });
+    await getDb()
+      .insert(appSettings)
+      .values({ key: "webhook", value, updatedAt: now, updatedBy: null });
+    expect((await getWebhookConfig(getDb()))?.header).toBeNull();
+  });
+
   it("reads a config stored before custom headers existed", async () => {
     const now = Math.floor(Date.now() / 1000);
     const value = JSON.stringify({
