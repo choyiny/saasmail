@@ -20,7 +20,7 @@ Pick one outbound provider at deploy time:
 - **Cloudflare Email Sending** — no third-party account needed. Add a `send_email` binding (`EMAIL`) in `wrangler.jsonc` and onboard your domain at [Email Service](https://dash.cloudflare.com/?to=/:account/email-service).
 - **[Resend](https://resend.com/)** — set `RESEND_API_KEY` as a secret.
 - **[Bavimail](https://bavimail.com/)** — set `BAVIMAIL_API_KEY` and `BAVIMAIL_ALIAS_ID` as secrets. The alias ID identifies the sending alias configured in your Bavimail dashboard.
-- **[Postmark](https://postmarkapp.com/)** — set `POSTMARK_API_KEY` as a secret (your Postmark server's API token). Verify each send-from domain in the Postmark dashboard.
+- **[Postmark](https://postmarkapp.com/)** — set `POSTMARK_API_KEY` as a secret (your Postmark server's API token). Verify each send-from domain in the Postmark dashboard. Postmark keeps bulk mail on a separate Broadcast message stream; create one on the server and set its ID as `POSTMARK_BROADCAST_STREAM` (for example `broadcast`) to send marketing mail through it. Marketing means every non-transactional send: the ones that carry `List-Unsubscribe` and honor the [suppression list](suppressions.md), sequence steps included. Transactional sends stay on the server's default stream. Unset, every send uses the default stream, as before.
 
 ## Selection precedence
 

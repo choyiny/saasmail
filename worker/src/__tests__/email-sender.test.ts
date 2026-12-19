@@ -574,6 +574,53 @@ describe("PostmarkSender", () => {
     });
   });
 
+  describe("broadcast stream", () => {
+    const base = {
+      from: "a@b.com",
+      to: "c@d.com",
+      subject: "s",
+      html: "<p>x</p>",
+    };
+    async function bodyFor(
+      broadcastStream: string | undefined,
+      marketing: boolean | undefined,
+    ) {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue(okResponse({ MessageID: "x" }));
+      const sender = new PostmarkSender(
+        "pm_test",
+        fetchMock as unknown as typeof fetch,
+        broadcastStream,
+      );
+      await sender.send({ ...base, marketing });
+      const [, init] = fetchMock.mock.calls[0];
+      return JSON.parse((init as RequestInit).body as string);
+    }
+
+    it("sends marketing mail on the configured broadcast stream", async () => {
+      expect((await bodyFor("broadcast", true)).MessageStream).toBe(
+        "broadcast",
+      );
+    });
+
+    it("leaves transactional mail on the default stream", async () => {
+      expect(await bodyFor("broadcast", undefined)).not.toHaveProperty(
+        "MessageStream",
+      );
+      expect(await bodyFor("broadcast", false)).not.toHaveProperty(
+        "MessageStream",
+      );
+    });
+
+    it("sets no stream when none is configured", async () => {
+      expect(await bodyFor(undefined, true)).not.toHaveProperty(
+        "MessageStream",
+      );
+      expect(await bodyFor("  ", true)).not.toHaveProperty("MessageStream");
+    });
+  });
+
   it("joins cc into a comma-separated Cc string", async () => {
     const fetchMock = vi.fn().mockResolvedValue(okResponse({ MessageID: "x" }));
     const sender = makePostmarkSender(fetchMock as unknown as typeof fetch);

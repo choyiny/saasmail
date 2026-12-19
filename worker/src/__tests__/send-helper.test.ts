@@ -231,6 +231,7 @@ describe("sendWithSuppressionCheck", () => {
     );
     expect(call.html).not.toContain("{{unsubscribe_url}}");
     expect(call.headers?.["List-Unsubscribe"]).not.toContain("mailto:");
+    expect(call.marketing).toBe(true);
   });
 
   it("transactional send: no unsubscribe headers, no footer, no variable", async () => {
@@ -250,6 +251,7 @@ describe("sendWithSuppressionCheck", () => {
     expect(call.headers?.["List-Unsubscribe-Post"]).toBeUndefined();
     expect(call.html).toBe("<p>Click here</p>");
     expect(call.text).toBe("Click here");
+    expect(call.marketing).toBeUndefined();
   });
 
   it("auto-appends HTML footer when body lacks the URL", async () => {
