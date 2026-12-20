@@ -85,6 +85,8 @@
     "TRUSTED_ORIGINS": "http://localhost:8080,http://localhost:8788",
     "COOKIE_PREFIX": "saasmail",
     "DISABLE_PASSKEY_GATE": "true",
+    "POSTYARD_INSTALLATION": "",
+    "POSTYARD_VERSION": "",
     "SAASMAIL_INSTALLATION": "",
     "SAASMAIL_VERSION": ""
   }

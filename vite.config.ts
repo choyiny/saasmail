@@ -11,9 +11,9 @@ export default defineConfig({
     port: 8080,
   },
   plugins: [
-    // The npm package is built from a placeholder config (scripts/saasmail/pack.mjs); a
+    // The npm package is built from a placeholder config (scripts/postyard/pack.mjs); a
     // normal build reads ./wrangler.jsonc.
-    cloudflare({ configPath: process.env.SAASMAIL_BUILD_CONFIG }),
+    cloudflare({ configPath: process.env.POSTYARD_BUILD_CONFIG }),
     react(),
     tailwindcss(),
     // The Worker's build stamp (docs/doctor.md); the web app never gets it.

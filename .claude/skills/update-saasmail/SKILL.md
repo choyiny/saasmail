@@ -1,14 +1,14 @@
 ---
 name: update-saasmail
-description: Update a deployed saasmail instance to the latest release (npx saasmail@latest upgrade), or sync a fork or local clone with https://github.com/choyiny/saasmail. Use this skill whenever the user wants to update saasmail, upgrade it, get the latest saasmail, pull upstream changes, sync or rebase on upstream, or says "/update-saasmail". For a fork it adds the upstream remote if missing, rebases local commits on upstream/main, auto-stashes uncommitted work, and prefers upstream on conflicts.
+description: Update a deployed saasmail instance to the latest release (npx postyard@latest upgrade), or sync a fork or local clone with https://github.com/choyiny/saasmail. Use this skill whenever the user wants to update saasmail, upgrade it, get the latest saasmail, pull upstream changes, sync or rebase on upstream, or says "/update-saasmail". For a fork it adds the upstream remote if missing, rebases local commits on upstream/main, auto-stashes uncommitted work, and prefers upstream on conflicts.
 ---
 
 # Update saasmail
 
 Two paths. Pick by how the instance was installed:
 
-- **Installed with `npx saasmail install`** (state in `~/.saasmail/<slug>/`, or `SAASMAIL_HOME`): follow **Upgrade from npm**.
-- **Installed from a clone** (`yarn saasmail install`, state in the checkout's `.saasmail/`), or a fork or modified code the user keeps running from a clone: follow **Sync a fork from upstream** (below).
+- **Installed with `npx postyard install`** (state in `~/.postyard/<slug>/`, or `POSTYARD_HOME`): follow **Upgrade from npm**.
+- **Installed from a clone** (`yarn postyard install`, state in the checkout's `.postyard/`), or a fork or modified code the user keeps running from a clone: follow **Sync a fork from upstream** (below).
 
 Ask if unsure. Never deploy from a clone with `yarn deploy` for an install the package owns.
 
@@ -16,11 +16,11 @@ Ask if unsure. Never deploy from a clone with `yarn deploy` for an install the p
 
 `upgrade` is npm-only; run it from any directory. Same rule as onboarding: you run the read-only plan, **the user runs the apply in their own terminal, not with `!`**, because the apply prints the setup code and credential prompts must stay out of this conversation.
 
-1. `npx saasmail status [--name <name>]` shows the recorded install, the running version and **Latest** on npm.
+1. `npx postyard status [--name <name>]` shows the recorded install, the running version and **Latest** on npm.
 2. Plan (read-only, safe from your shell):
 
    ```bash
-   npx saasmail@latest upgrade --plan [--name <name>]
+   npx postyard@latest upgrade --plan [--name <name>]
    ```
 
    Walk the user through it: new migrations, resources and secrets, and the plan digest. Say plainly that **migrations cannot be undone**; if a release is broken, the way back is the next release.
@@ -29,8 +29,8 @@ Ask if unsure. Never deploy from a clone with `yarn deploy` for an install the p
    - **Downgrade**: the site runs a newer version than the package. Tell the user the version it names; never work around it.
    - **Custom code**: the running version is not a release (a modified fork, a dirty or diverged commit, or unknown). Ask explicitly whether they want to replace it. Only on a clear yes, the plan and apply get `--replace-custom-code`.
 4. Ask for an explicit yes, then give the user the apply command the plan printed (it ends with `--expect-plan <digest> --yes`) to run in their own terminal.
-5. If it fails, the message prints the command to continue. Ask for the error lines (never a `Setup code:` line), help fix the cause, and have them run `npx saasmail@latest upgrade --resume [--name <name>]` in their terminal. `--resume` continues even if the site is down. "The plan changed since it was reviewed" means something moved: plan again.
-6. Run `npx saasmail status [--name <name>]` yourself and confirm the running version matches Latest.
+5. If it fails, the message prints the command to continue. Ask for the error lines (never a `Setup code:` line), help fix the cause, and have them run `npx postyard@latest upgrade --resume [--name <name>]` in their terminal. `--resume` continues even if the site is down. "The plan changed since it was reviewed" means something moved: plan again.
+6. Run `npx postyard status [--name <name>]` yourself and confirm the running version matches Latest.
 
 ## Sync a fork from upstream
 

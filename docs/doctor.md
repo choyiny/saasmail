@@ -7,7 +7,7 @@ A deploy can skip a step quietly: a D1 migration not applied, a secret not set, 
 - **In the Worker**, `GET /api/admin/doctor` (admins only) returns the build stamp and the runtime checks. **Settings → System** shows the same thing.
 - **On your machine**, `yarn doctor` adds what only Wrangler and the Cloudflare API can see, and merges both reports.
 
-How it differs from `yarn saasmail status`: `status` reads the installer's state in `.saasmail/` and compares the installation id and version with the public `/.well-known/saasmail`. The doctor needs no installer state, signs in with an admin API key, and checks the running deployment.
+How it differs from `yarn postyard status`: `status` reads the installer's state in `.postyard/` and compares the installation id and version with the public `/.well-known/saasmail`. The doctor needs no installer state, signs in with an admin API key, and checks the running deployment.
 
 ## The build stamp
 
@@ -50,7 +50,7 @@ The cron check reads `app_settings.last_cron_at`, written as the last step of ea
 ## `yarn doctor`
 
 ```bash
-export SAASMAIL_ADMIN_KEY=sk_…            # an API key of an admin user
+export POSTYARD_ADMIN_KEY=sk_…            # an API key of an admin user
 export DOCTOR_CLOUDFLARE_API_TOKEN=…      # optional, for the Cloudflare checks
 yarn doctor --config wrangler.jsonc --url https://mail.example.com
 ```

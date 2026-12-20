@@ -1,8 +1,8 @@
-[saasmail](../README.md) › [Docs](README.md) › **Setup**
+[Postyard](../README.md) › [Docs](README.md) › **Setup**
 
 # Setup
 
-Deploy saasmail to your own Cloudflare account with one command, `npx saasmail install`. It takes about 15 minutes, plus DNS propagation if you use Cloudflare Email Sending. The same inputs always give the same resource names, the same `wrangler.jsonc`, and the same plan. The [`/saasmail-onboarding`](../.claude/skills/saasmail-onboarding/SKILL.md) Claude Code skill walks you through it; you don't need Claude to use it. Running a fork or modified code? [Install from a clone](#install-from-a-clone) instead. The manual steps are kept [below](#manual-setup).
+Deploy Postyard to your own Cloudflare account with one command, `npx postyard install` (the `postyard` package on npm). It takes about 15 minutes, plus DNS propagation if you use Cloudflare Email Sending. The same inputs always give the same resource names, the same `wrangler.jsonc`, and the same plan. The [`/saasmail-onboarding`](../.claude/skills/saasmail-onboarding/SKILL.md) Claude Code skill walks you through it; you don't need Claude to use it. Running a fork or modified code? [Install from a clone](#install-from-a-clone) instead. The manual steps are kept [below](#manual-setup).
 
 ## Prerequisites
 
@@ -15,38 +15,38 @@ Deploy saasmail to your own Cloudflare account with one command, `npx saasmail i
 ## Install
 
 ```bash
-npx saasmail install
+npx postyard install
 ```
 
-The package carries a built release and its own pinned wrangler, so there is nothing to clone. Everything the install records, including the generated `wrangler.jsonc`, lives in `~/.saasmail/<slug>/` (set `SAASMAIL_HOME` to put it elsewhere); none of it is committed anywhere. In a terminal it asks for an installation name, the Cloudflare account (when your login sees several), where to serve (a custom hostname or `<name>.<subdomain>.workers.dev`), the domains whose mail saasmail receives, the outbound provider, the domains to send from, and the cookie prefix. Each answer can be a flag instead:
+The package carries a built release and its own pinned wrangler, so there is nothing to clone. Everything the install records, including the generated `wrangler.jsonc`, lives in `~/.postyard/<slug>/` (set `POSTYARD_HOME` to put it elsewhere); none of it is committed anywhere. In a terminal it asks for an installation name, the Cloudflare account (when your login sees several), where to serve (a custom hostname or `<name>.<subdomain>.workers.dev`), the domains whose mail Postyard receives, the outbound provider, the domains to send from, and the cookie prefix. Each answer can be a flag instead:
 
-| Flag                        | Meaning                                                                                                            |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `--name <name>`             | Installation name (default `saasmail`; lowercase letters, digits and `-`, 3 to 30); names the worker and resources |
-| `--account <id\|name>`      | Cloudflare account; needed when not in a terminal and the login sees several                                       |
-| `--hostname <host>`         | Serve the app on a custom hostname in one of the account's zones                                                   |
-| `--workers-dev`             | Serve on `<name>.<subdomain>.workers.dev` instead                                                                  |
-| `--inbound-domain <domain>` | Route this zone's mail to saasmail (repeatable; default none)                                                      |
-| `--provider <provider>`     | Outbound email: `cloudflare` (default), `resend`, `postmark`, `bavimail` or `none`                                 |
-| `--send-domain <domain>`    | Email Sending domain, with `--provider cloudflare` (repeatable)                                                    |
-| `--cookie-prefix <prefix>`  | Session cookie prefix (default `saasmail`)                                                                         |
-| `--plan`                    | Only show what would change, then print the apply command                                                          |
-| `--expect-plan <digest>`    | Apply only if the plan still has this digest                                                                       |
-| `--resume`                  | Continue a recorded installation, or add domains or credentials to an installed one                                |
-| `--new-setup-code`          | With `--resume`, before the first admin exists: replace the setup code                                             |
-| `--yes`                     | Apply without asking (required when not in a terminal)                                                             |
+| Flag                        | Meaning                                                                                                                                             |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--name <name>`             | Installation name (default `postyard`, or the install already recorded; lowercase letters, digits and `-`, 3 to 30); names the worker and resources |
+| `--account <id\|name>`      | Cloudflare account; needed when not in a terminal and the login sees several                                                                        |
+| `--hostname <host>`         | Serve the app on a custom hostname in one of the account's zones                                                                                    |
+| `--workers-dev`             | Serve on `<name>.<subdomain>.workers.dev` instead                                                                                                   |
+| `--inbound-domain <domain>` | Route this zone's mail to Postyard (repeatable; default none)                                                                                       |
+| `--provider <provider>`     | Outbound email: `cloudflare` (default), `resend`, `postmark`, `bavimail` or `none`                                                                  |
+| `--send-domain <domain>`    | Email Sending domain, with `--provider cloudflare` (repeatable)                                                                                     |
+| `--cookie-prefix <prefix>`  | Session cookie prefix (default `postyard`)                                                                                                          |
+| `--plan`                    | Only show what would change, then print the apply command                                                                                           |
+| `--expect-plan <digest>`    | Apply only if the plan still has this digest                                                                                                        |
+| `--resume`                  | Continue a recorded installation, or add domains or credentials to an installed one                                                                 |
+| `--new-setup-code`          | With `--resume`, before the first admin exists: replace the setup code                                                                              |
+| `--yes`                     | Apply without asking (required when not in a terminal)                                                                                              |
 
-Environment: `CLOUDFLARE_API_TOKEN` (otherwise wrangler's login is used) and the provider's credentials: `SAASMAIL_RESEND_API_KEY`, `SAASMAIL_POSTMARK_API_KEY`, or `SAASMAIL_BAVIMAIL_API_KEY` with `SAASMAIL_BAVIMAIL_ALIAS_ID`. In a terminal without them, the installer asks in masked prompts; without a terminal it stops and names the variable. The mail inputs and the cookie prefix are asked only in a terminal without `--yes`, so a command with `--yes` means exactly what it says.
+Environment: `CLOUDFLARE_API_TOKEN` (otherwise wrangler's login is used) and the provider's credentials: `POSTYARD_RESEND_API_KEY`, `POSTYARD_POSTMARK_API_KEY`, or `POSTYARD_BAVIMAIL_API_KEY` with `POSTYARD_BAVIMAIL_ALIAS_ID` (the older `SAASMAIL_*` names still work, see [Renamed from saasmail](updating.md#renamed-from-saasmail)). In a terminal without them, the installer asks in masked prompts; without a terminal it stops and names the variable. The mail inputs and the cookie prefix are asked only in a terminal without `--yes`, so a command with `--yes` means exactly what it says.
 
 The installer first runs read-only checks (Workers Paid, R2, the workers.dev subdomain, every zone, and for a custom hostname its existing DNS records and Workers routes, which the deploy would otherwise replace without asking; for each inbound domain its MX records and catch-all) and stops with the fix for each problem before changing anything. It then prints the **plan**: every resource it will create, reuse or deploy, and a **digest**. A resource that already exists under the expected name but was not created by this installation is never touched; the plan stops instead.
 
 `--plan` changes nothing and prints the exact apply command, ending in `--expect-plan <digest> --yes`. The apply recomputes the plan and stops if its digest differs from the one you reviewed.
 
-What it creates: a D1 database (`<name>-db`), an R2 bucket (`<name>-attachments`), a Queue (`<name>-sequence-emails`), the worker `<name>` and its Gmail-backfill Workflow, and `wrangler.jsonc` generated from `wrangler.jsonc.example` (it refuses to overwrite a hand-written one and says how to move it aside). Then it applies the migrations and generates this instance's secrets once: `BETTER_AUTH_SECRET`, `UNSUBSCRIBE_SECRET`, `TOKEN_ENCRYPTION_KEY` and the VAPID key pair for push notifications. They go to the deploy through a temporary 0600 file, never argv or logs, and an existing secret is never regenerated. The record of what it did is the state file in the install's directory under `~/.saasmail/`.
+What it creates: a D1 database (`<name>-db`), an R2 bucket (`<name>-attachments`), a Queue (`<name>-sequence-emails`), the worker `<name>` and its Gmail-backfill Workflow, and `wrangler.jsonc` generated from `wrangler.jsonc.example` (it refuses to overwrite a hand-written one and says how to move it aside). Then it applies the migrations and generates this instance's secrets once: `BETTER_AUTH_SECRET`, `UNSUBSCRIBE_SECRET`, `TOKEN_ENCRYPTION_KEY` and the VAPID key pair for push notifications. They go to the deploy through a temporary 0600 file, never argv or logs, and an existing secret is never regenerated. The record of what it did is the state file in the install's directory under `~/.postyard/`.
 
 ### The setup code
 
-At the end it prints a **setup code** once, and `<BASE_URL>/onboarding`. Open that page and enter the code to create the first admin; until then nobody else can claim the instance. The code is stored only as a hash (`SETUP_CODE_HASH`). Run the apply in your own terminal window: the code and your keys are printed there. If you lose it before creating the admin, `npx saasmail install --resume --name <name> --new-setup-code` issues a new one and the old one stops working (in a terminal, `--resume` alone asks first, default no).
+At the end it prints a **setup code** once, and `<BASE_URL>/onboarding`. Open that page and enter the code to create the first admin; until then nobody else can claim the instance. The code is stored only as a hash (`SETUP_CODE_HASH`). Run the apply in your own terminal window: the code and your keys are printed there. If you lose it before creating the admin, `npx postyard install --resume --name <name> --new-setup-code` issues a new one and the old one stops working (in a terminal, `--resume` alone asks first, default no).
 
 ### Email Routing (inbound)
 
@@ -61,35 +61,35 @@ Enabling Email Routing adds Cloudflare's MX and an SPF TXT record to the zone. A
 
 With `--provider cloudflare`, each `--send-domain` is onboarded as an Email Sending subdomain. The installer **reports the DNS records it needs and whether the zone has them, and never writes DNS**: add any it lists as missing yourself. DNS propagation (5 to 15 minutes) shows as pending and is normal, not a failure; sending from that domain works once the records resolve. With Resend, Postmark or Bavimail you verify the sending domain in that provider's dashboard as before.
 
-After the first deploy, subscribe the instance's queue to each sending domain's events, so bounces and complaints reach saasmail: one `npx wrangler queues subscription create` per domain ([Email providers](email-providers.md#bounces-and-complaints)). The installer does not create it.
+After the first deploy, subscribe the instance's queue to each sending domain's events, so bounces and complaints reach Postyard: one `npx wrangler queues subscription create` per domain ([Email providers](email-providers.md#bounces-and-complaints)). The installer does not create it.
 
 Email Routing and Email Sending are independent: a domain can do either, both or neither.
 
 ### Resume, status, and adding domains
 
-If a run stops, it prints the step that failed and the command to continue: `npx saasmail install --resume --name <name>` skips what is done and creates nothing twice. `--resume` on a finished installation adds what you supply now:
+If a run stops, it prints the step that failed and the command to continue: `npx postyard install --resume --name <name>` skips what is done and creates nothing twice. `--resume` on a finished installation adds what you supply now:
 
 - **Domains** given with `--inbound-domain` or `--send-domain` are _added_ to the recorded ones. A recorded domain can't be removed through the CLI; to drop one (including one that later gained foreign MX records and now blocks every resume), edit the install's state file or pick another domain.
 - **Credentials** are required until the first deploy has sent them and optional afterwards (added only when given; a terminal asks for the ones you skipped).
 - A new setup code, only with consent and while no user exists.
 
-A zone whose Email Routing never becomes ready within 60 seconds fails that step, and fails again each resume until the zone is healthy. `--resume` never upgrades a deployed instance: updates go through `npx saasmail@latest upgrade` ([Updating](updating.md)).
+A zone whose Email Routing never becomes ready within 60 seconds fails that step, and fails again each resume until the zone is healthy. `--resume` never upgrades a deployed instance: updates go through `npx postyard@latest upgrade` ([Updating](updating.md)).
 
-`npx saasmail status` shows the recorded installation (add `--name <name>` when there are several), the **Latest** version on npm with the command that upgrades to it (`npx saasmail@<latest> upgrade --name <name>`), and asks the deployed worker's public `/.well-known/saasmail` whether it matches. In a clone, `yarn saasmail status` points at the fork update path instead ([Updating](updating.md#forks-and-modified-code)).
+`npx postyard status` shows the recorded installation (add `--name <name>` when there are several), the **Latest** version on npm with the command that upgrades to it (`npx postyard@<latest> upgrade --name <name>`), and asks the deployed worker's public `/.well-known/postyard` whether it matches (`/.well-known/saasmail` on a worker deployed before the rename). In a clone, `yarn postyard status` points at the fork update path instead ([Updating](updating.md#forks-and-modified-code)).
 
 ### Install from a clone
 
-For a fork or modified code, install from a checkout. The flags and prompts are the same; the commands are `yarn saasmail ...`, and the state and generated `wrangler.jsonc` live in the checkout (`.saasmail/`, gitignored).
+For a fork or modified code, install from a checkout. The flags and prompts are the same; the commands are `yarn postyard ...`, and the state and generated `wrangler.jsonc` live in the checkout (`.postyard/`, gitignored).
 
 ```bash
-git clone https://github.com/choyiny/saasmail.git
-cd saasmail
+git clone https://github.com/mrkpatchaa/postyard.git
+cd postyard
 yarn install
 yarn wrangler login
-yarn saasmail install
+yarn postyard install
 ```
 
-`upgrade` is npm-only and manages only installs made with `npx saasmail install`; a clone's install is updated from the clone (see [Updating](updating.md#forks-and-modified-code)). `npx saasmail upgrade` stops on modified code unless you pass `--replace-custom-code`.
+`upgrade` is npm-only and manages only installs made with `npx postyard install`; a clone's install is updated from the clone (see [Updating](updating.md#forks-and-modified-code)). `npx postyard upgrade` stops on modified code unless you pass `--replace-custom-code`.
 
 ### Token permissions
 
@@ -109,7 +109,7 @@ yarn saasmail install
 
 ## Manual setup
 
-`npx saasmail install` replaces this section; use it if you can't run the installer, or to see what it does. A hand-written `wrangler.jsonc` works the same, but the installer will refuse to overwrite it. Email Routing is set up in step 7.
+`npx postyard install` replaces this section; use it if you can't run the installer, or to see what it does. A hand-written `wrangler.jsonc` works the same, but the installer will refuse to overwrite it. Email Routing is set up in step 7.
 
 ### Prerequisites
 
@@ -122,8 +122,8 @@ yarn saasmail install
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/choyiny/saasmail.git
-cd saasmail
+git clone https://github.com/mrkpatchaa/postyard.git
+cd postyard
 yarn install
 ```
 
@@ -249,7 +249,7 @@ with a Cloudflare token, Email Routing, Email Sending and its event
 subscriptions. See [Doctor](doctor.md).
 
 ```bash
-SAASMAIL_ADMIN_KEY=sk_… yarn doctor --config wrangler.jsonc --url https://mail.example.com
+POSTYARD_ADMIN_KEY=sk_… yarn doctor --config wrangler.jsonc --url https://mail.example.com
 ```
 
 The cron check fails until the first hourly tick after the first deploy.

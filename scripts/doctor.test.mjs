@@ -88,7 +88,7 @@ function deps(overrides = {}) {
     out,
     deps: {
       readFile: () => CONFIG,
-      env: { SAASMAIL_ADMIN_KEY: "sk_admin", ...overrides.env },
+      env: { POSTYARD_ADMIN_KEY: "sk_admin", ...overrides.env },
       git: async () => SHA,
       print: (text) => out.push(text),
       exec: async (command, args) => {
@@ -258,6 +258,31 @@ describe("main", () => {
     const out = world.out.join("\n");
     expect(out).not.toContain("sk_admin");
     expect(out).not.toContain("cf_secret_token");
+  });
+
+  it("reads POSTYARD_ADMIN_KEY first, else SAASMAIL_ADMIN_KEY", async () => {
+    const sent = async (env) => {
+      const world = deps();
+      world.deps.env = env;
+      const auth = [];
+      const base = world.deps.fetch;
+      world.deps.fetch = async (url, init) => {
+        if (url.endsWith("/api/admin/doctor"))
+          auth.push(new Headers(init?.headers).get("Authorization"));
+        return base(url, init);
+      };
+      await main(ARGS, world.deps);
+      return auth;
+    };
+    expect(
+      await sent({
+        POSTYARD_ADMIN_KEY: "sk_new",
+        SAASMAIL_ADMIN_KEY: "sk_old",
+      }),
+    ).toEqual(["Bearer sk_new"]);
+    expect(await sent({ SAASMAIL_ADMIN_KEY: "sk_old" })).toEqual([
+      "Bearer sk_old",
+    ]);
   });
 
   it("reads the doctor's own Cloudflare token first", async () => {

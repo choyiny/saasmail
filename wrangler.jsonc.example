@@ -1,7 +1,7 @@
 {
   // Copy this file to wrangler.jsonc and fill in your values.
   // wrangler.jsonc is gitignored so each deployer has their own config.
-  // Recommended: `yarn saasmail install` generates it from this file and creates the resources.
+  // Recommended: `yarn postyard install` generates it from this file and creates the resources.
   "name": "saasmail",
   "main": "worker/src/index.ts",
   "account_id": "<your-cloudflare-account-id>",
@@ -148,8 +148,11 @@
     "MCP_SEND_ENABLED": "true",
 
     /* installer */
-    // Written by `yarn saasmail install` so `/.well-known/saasmail` can report
-    // which installation this is. Leave blank when deploying by hand.
+    // Written by `yarn postyard install` so `/.well-known/postyard` can report
+    // which installation this is. Leave blank when deploying by hand. Installs
+    // from before the rename keep the SAASMAIL_* names (docs/updating.md).
+    "POSTYARD_INSTALLATION": "",
+    "POSTYARD_VERSION": "",
     "SAASMAIL_INSTALLATION": "",
     "SAASMAIL_VERSION": ""
     // DO NOT set DISABLE_PASSKEY_GATE in production. It's intended for local

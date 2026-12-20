@@ -113,7 +113,7 @@ export default function OnboardingPage() {
           <p className="mt-4 text-xs text-text-tertiary">
             To continue setup, run{" "}
             <code className="font-code rounded bg-bg-muted px-1 py-0.5 text-text-primary">
-              yarn saasmail install --resume
+              yarn postyard install --resume
             </code>
             , then reload this page.
           </p>
@@ -176,7 +176,7 @@ export default function OnboardingPage() {
                 className={INPUT_CLASS}
               />
               <p className="text-xs text-text-tertiary">
-                Printed at the end of <code>yarn saasmail install</code>.
+                Printed at the end of <code>yarn postyard install</code>.
               </p>
             </div>
           )}

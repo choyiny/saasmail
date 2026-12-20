@@ -22,8 +22,11 @@ docs/superpowers/
 # Per-developer Claude Code preview launch config
 .claude/launch.json
 
-# yarn saasmail install state (per installation, holds the ownership nonce)
+# yarn postyard install state (per installation, holds the ownership nonce)
+.postyard/
+# The same state from before the rename, and the copy the installer keeps when it moves it
 .saasmail/
+.saasmail.bak*/
 
 # yarn pack:npm output (the npm package and its build)
 build/

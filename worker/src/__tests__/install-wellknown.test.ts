@@ -7,9 +7,9 @@ const WELL_KNOWN = "/.well-known/saasmail";
 
 // The test env bindings are fixed by the pool, so vars are overridden by
 // handing the app a copy of the env.
-async function withVars(vars: Record<string, string>) {
+async function withVars(vars: Record<string, string>, path = WELL_KNOWN) {
   return app.fetch(
-    new Request(`http://localhost${WELL_KNOWN}`),
+    new Request(`http://localhost${path}`),
     { ...env, ...vars } as unknown as CloudflareBindings,
     {
       waitUntil() {},
@@ -70,5 +70,33 @@ describe("GET /.well-known/saasmail", () => {
     expect(
       ((await res.json()) as { installationId: unknown }).installationId,
     ).toBeNull();
+  });
+
+  it("serves the same document at /.well-known/postyard", async () => {
+    const res = await authFetch("/.well-known/postyard");
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      installationId: null,
+      version: null,
+      schemaDigest: null,
+    });
+  });
+
+  it("reads POSTYARD_* before SAASMAIL_*", async () => {
+    const res = await withVars(
+      {
+        POSTYARD_INSTALLATION:
+          '{"installationId":"postyard-aaaa","ownershipNonce":"n"}',
+        POSTYARD_VERSION: "new1234",
+        SAASMAIL_INSTALLATION:
+          '{"installationId":"saasmail-bbbb","ownershipNonce":"n"}',
+        SAASMAIL_VERSION: "old1234",
+      },
+      "/.well-known/postyard",
+    );
+    expect(await res.json()).toMatchObject({
+      installationId: "postyard-aaaa",
+      version: "new1234",
+    });
   });
 });

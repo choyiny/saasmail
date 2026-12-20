@@ -30,19 +30,19 @@ SaaS teams that want a self-hosted email stack on Cloudflare Workers — one sha
 One command provisions every Cloudflare resource, writes your config, runs migrations, generates the secrets, deploys, and wires up Email Routing and Email Sending. No clone needed:
 
 ```bash
-npx saasmail install   # not signed in? it prints the login command to run first
+npx postyard install   # not signed in? it prints the login command to run first
 ```
 
 Sign in to Cloudflare with the login command the installer prints (its pinned wrangler), or set `CLOUDFLARE_API_TOKEN`.
 
-Your install's state and generated `wrangler.jsonc` live in `~/.saasmail/<name>/` (`SAASMAIL_HOME` overrides), never in a repository. Later:
+Your install's state and generated `wrangler.jsonc` live in `~/.postyard/<name>/` (`POSTYARD_HOME` overrides), never in a repository. Later:
 
 ```bash
-npx saasmail@latest upgrade   # move to the newest release
-npx saasmail status           # what is installed, what is latest
+npx postyard@latest upgrade   # move to the newest release
+npx postyard status           # what is installed, what is latest
 ```
 
-Running a fork or modified code? Clone the repo and use `yarn saasmail install` instead ([Setup](docs/setup.md#install-from-a-clone)); a clone's install is updated from the clone ([Updating](docs/updating.md#forks-and-modified-code)).
+Running a fork or modified code? Clone the repo and use `yarn postyard install` instead ([Setup](docs/setup.md#install-from-a-clone)); a clone's install is updated from the clone ([Updating](docs/updating.md#forks-and-modified-code)).
 
 Prefer a guide? Clone the repo, run `claude` and then `/saasmail-onboarding`.
 

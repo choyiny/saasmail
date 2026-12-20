@@ -1,7 +1,7 @@
 import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 
 /**
- * Written by `yarn saasmail install`: one row per installation of this
+ * Written by `yarn postyard install`: one row per installation of this
  * instance. `ownership_nonce` proves the installer owns the deployment and is
  * never served by `/.well-known/saasmail`.
  */

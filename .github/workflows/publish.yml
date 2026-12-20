@@ -1,11 +1,12 @@
 name: Publish
 
-# Publishes the npm package `saasmail` when a release is published. Never runs on pull requests.
+# Publishes the npm package `postyard` when a release is published. Never runs on pull requests.
 # Two jobs: `build` installs dependencies, tests and packs with read-only permissions and no
 # OIDC token; `publish` only downloads the packed directory and runs `npm publish`, so no
 # dependency code ever runs where a publish token can be minted. Publishing uses npm trusted
-# publishing (OIDC): no npm token is stored. The package's trusted publisher on npmjs.com is
-# choyiny/saasmail, workflow publish.yml.
+# publishing (OIDC): no npm token is stored. The package's trusted publisher on npmjs.com must be
+# mrkpatchaa/postyard, workflow publish.yml, with `npm publish` allowed. The owner sets that up on
+# npmjs.com before the first release; until then the publish job fails and nothing is published.
 on:
   release:
     types: [published]
@@ -15,9 +16,8 @@ permissions:
 
 jobs:
   build:
-    # Only the upstream repository publishes the package; a fork's releases
-    # never do.
-    if: github.repository == 'choyiny/saasmail'
+    # Only this repository publishes the package; a fork's releases never do.
+    if: github.repository == 'mrkpatchaa/postyard'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -50,7 +50,7 @@ jobs:
         run: mkdir -p dist/client
       - run: yarn test
       - name: Build the package
-        run: node scripts/saasmail/pack.mjs --version "$VERSION"
+        run: node scripts/postyard/pack.mjs --version "$VERSION"
       - uses: actions/upload-artifact@v7
         with:
           name: npm-package

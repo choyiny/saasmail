@@ -46,7 +46,7 @@ saasmail is licensed under [Apache License 2.0](LICENSE). There is **no CLA**. B
 
 ## Releases
 
-Publishing a GitHub release on `choyiny/saasmail` publishes the `saasmail` package to npm (`.github/workflows/publish.yml`; the tag must be `vX.Y.Z` or `vX.Y.Z-pre`). A prerelease version publishes under the `next` tag, so `latest` stays on the last release. It uses npm trusted publishing (no npm token is stored): the package's trusted publisher on npmjs.com is `choyiny/saasmail`, workflow `publish.yml`, with `npm publish` allowed. The installer's source is `scripts/saasmail/`; `yarn saasmail ...` runs it from a checkout, and its tests run with `yarn vitest run --config scripts/saasmail/vitest.config.ts`.
+Publishing a GitHub release on `mrkpatchaa/postyard` publishes the `postyard` package to npm (`.github/workflows/publish.yml`; the tag must be `vX.Y.Z` or `vX.Y.Z-pre`). A prerelease version publishes under the `next` tag, so `latest` stays on the last release. It uses npm trusted publishing (no npm token is stored): the package's trusted publisher on npmjs.com must be `mrkpatchaa/postyard`, workflow `publish.yml`, with `npm publish` allowed, set up by the owner before the first release. The installer's source is `scripts/postyard/`; `yarn postyard ...` runs it from a checkout, and its tests run with `yarn vitest run --config scripts/postyard/vitest.config.ts`.
 
 ## Reporting Issues
 

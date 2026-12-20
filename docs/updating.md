@@ -1,17 +1,17 @@
-[saasmail](../README.md) › [Docs](README.md) › **Updating**
+[Postyard](../README.md) › [Docs](README.md) › **Updating**
 
-# Updating saasmail
+# Updating Postyard
 
-## Recommended: `npx saasmail@latest upgrade`
+## Recommended: `npx postyard@latest upgrade`
 
-If you installed with `npx saasmail install`, upgrade the same way:
+If you installed with `npx postyard install`, upgrade the same way (installs from before the rename: see [Renamed from saasmail](#renamed-from-saasmail)):
 
 ```bash
-npx saasmail@latest upgrade --plan     # read-only: what would change, and the apply command
-npx saasmail@latest upgrade            # apply
+npx postyard@latest upgrade --plan     # read-only: what would change, and the apply command
+npx postyard@latest upgrade            # apply
 ```
 
-It moves the installation to the package's version: applies new migrations, adds the bindings and secrets the release needs, and deploys. `npx saasmail status` shows the running version next to **Latest** on npm. Flags: `--name <name>` (when several installs exist), `--plan`, `--expect-plan <digest>`, `--resume`, `--yes`, `--replace-custom-code`.
+It moves the installation to the package's version: applies new migrations, adds the bindings and secrets the release needs, and deploys. `npx postyard status` shows the running version next to **Latest** on npm. Flags: `--name <name>` (when several installs exist), `--plan`, `--expect-plan <digest>`, `--resume`, `--yes`, `--replace-custom-code`.
 
 - **No downgrades.** If the site runs a newer version than the package, it stops and names the version to run instead.
 - **Custom code.** If the running version is not a release (a modified fork, a dirty or diverged commit, or one it cannot identify), it stops and changes nothing. `--replace-custom-code` replaces it with the release.
@@ -22,12 +22,12 @@ It moves the installation to the package's version: applies new migrations, adds
 
 ## A database without d1_migrations
 
-`upgrade` reads the `d1_migrations` table to know which migrations already ran. A database set up some other way (for example SQL files run with `wrangler d1 execute`) has saasmail's tables but no such table, so the plan stops with `D1 <name> has tables but no d1_migrations table` and changes nothing. Running every migration again would fail on the existing tables.
+`upgrade` reads the `d1_migrations` table to know which migrations already ran. A database set up some other way (for example SQL files run with `wrangler d1 execute`) has Postyard's tables but no such table, so the plan stops with `D1 <name> has tables but no d1_migrations table` and changes nothing. Running every migration again would fail on the existing tables.
 
 To continue, record the migrations that already ran. Compare the database's tables with the files in the release's `migrations/` folder (the CHANGELOG names the migrations each release adds), then create the table and insert one row per applied file. Use the wrangler version the installer's printed commands name (`npx wrangler@<version>`):
 
 ```bash
-npx wrangler@<version> d1 execute <database> --remote --config ~/.saasmail/<slug>/wrangler.jsonc --command "
+npx wrangler@<version> d1 execute <database> --remote --config ~/.postyard/<slug>/wrangler.jsonc --command "
   CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL);
   INSERT INTO d1_migrations (name) VALUES ('0000_init.sql'), ('0001_...sql');"
 ```
@@ -36,15 +36,17 @@ Then run the upgrade again: it applies only the files not listed.
 
 ## Forks and modified code
 
-Keep a clone, and sync it with upstream:
+Keep a clone, and sync it with Postyard's `main`:
 
 ```bash
-git remote add upstream https://github.com/choyiny/saasmail.git  # first time only
+git remote add upstream https://github.com/mrkpatchaa/postyard.git  # first time only
 git fetch upstream
 git rebase upstream/main -X ours
 ```
 
-The `-X ours` flag tells rebase to prefer upstream for conflicting hunks (during a rebase, "ours" is the branch being rebased onto). Your local commits are still replayed on top. `/update-saasmail` does this for you.
+The `-X ours` flag tells rebase to prefer upstream for conflicting hunks (during a rebase, "ours" is the branch being rebased onto). Your local commits are still replayed on top.
+
+Sync from `mrkpatchaa/postyard`, not from `choyiny/saasmail`: Postyard numbers its D1 migrations on its own, so saasmail's migration files clash with the ones a Postyard database already has (see [Upstream migrations](#upstream-migrations)). For the same reason, never run `npx saasmail upgrade` on a Postyard install: that package is saasmail's, and its migrations are not Postyard's.
 
 After every update and deploy, run `yarn doctor --config wrangler.jsonc --url <your URL>`: it shows which commit the deployment runs and finds a migration not applied, a missing secret or binding, or a dev flag left on ([Doctor](doctor.md)).
 
@@ -168,9 +170,20 @@ After checking `wrangler.jsonc`, apply any new migrations:
 yarn db:migrate:prod
 ```
 
-If `yarn saasmail install` generated your `wrangler.jsonc` (its first line says so), don't hand-edit its top level: the installer owns it and records a hash of what it deployed, and `yarn saasmail install --resume` refuses to deploy when the config it would generate from this checkout differs (an upgrade). It never upgrades a deployed instance, so updates still go through the path above. Your `wrangler.jsonc` is yours and is never touched by the rebase, so compare it with `wrangler.jsonc.example` for new bindings — the [CHANGELOG](../CHANGELOG.md) names each one. A missing binding usually means a feature falls back or stays off rather than failing; the Gmail import job (`workflows`) is one.
+If `yarn postyard install` generated your `wrangler.jsonc` (its first line says so), don't hand-edit its top level: the installer owns it and records a hash of what it deployed, and `yarn postyard install --resume` refuses to deploy when the config it would generate from this checkout differs (an upgrade). It never upgrades a deployed instance, so updates still go through the path above. Your `wrangler.jsonc` is yours and is never touched by the rebase, so compare it with `wrangler.jsonc.example` for new bindings — the [CHANGELOG](../CHANGELOG.md) names each one. A missing binding usually means a feature falls back or stays off rather than failing; the Gmail import job (`workflows`) is one.
 
-If `yarn saasmail install --resume` tells you to check out the deployed commit (adding credentials or a setup code to an instance that this checkout would upgrade), do that only if you have never updated with `yarn deploy` since installing. Otherwise deploying the older commit would roll back code and schema: follow the update path above instead, and add the credential with `yarn wrangler secret put`.
+If `yarn postyard install --resume` tells you to check out the deployed commit (adding credentials or a setup code to an instance that this checkout would upgrade), do that only if you have never updated with `yarn deploy` since installing. Otherwise deploying the older commit would roll back code and schema: follow the update path above instead, and add the credential with `yarn wrangler secret put`.
+
+## Renamed from saasmail
+
+Postyard started as a fork of [saasmail](https://github.com/choyiny/saasmail) and was renamed. The installer is now the `postyard` package (`npx postyard`), and `yarn postyard` in a clone (it was `yarn saasmail`). An instance installed before the rename keeps working without any change, and the installer manages it as before:
+
+- **State directory.** The installer keeps its state in `~/.postyard/` (`npx`) or the checkout's `.postyard/` (clone), and `POSTYARD_HOME` overrides the location. While only the old `~/.saasmail/` or `.saasmail/` exists, it reads that one and says so; `status` and `--plan` leave it where it is. The next run that writes (an `install` or `upgrade` without `--plan`) moves it to the new place and keeps a copy next to it as `.saasmail.bak`. `SAASMAIL_HOME` is still read when `POSTYARD_HOME` is not set.
+- **Environment variables.** The installer reads `POSTYARD_RESEND_API_KEY`, `POSTYARD_POSTMARK_API_KEY`, `POSTYARD_BAVIMAIL_API_KEY` and `POSTYARD_BAVIMAIL_ALIAS_ID`, and `yarn doctor` reads `POSTYARD_ADMIN_KEY`. Each falls back to its `SAASMAIL_*` name when the new one is not set.
+- **Installation check.** `status`, `upgrade` and the install's last step ask the worker's public `/.well-known/postyard`. A worker deployed before the rename answers only `/.well-known/saasmail`, so when the first answer is not the installation document the installer asks the old path.
+- **Worker variables.** A new install writes `POSTYARD_INSTALLATION` and `POSTYARD_VERSION`. An install made before the rename keeps its `SAASMAIL_INSTALLATION` and `SAASMAIL_VERSION`: the installer never renames them on an upgrade or a resume. Its ownership check accepts either name.
+- **Names.** A new install defaults to the name `postyard` (resources `postyard-db`, `postyard-attachments`, `postyard-sequence-emails`, `postyard-gmail-backfill`) and the cookie prefix `postyard`. An existing install keeps its name, its resources and its cookie prefix: the installer reads them from its state (or, in a clone, from the generated `wrangler.jsonc`) and never renames anything. Without `--name`, the default is the install already recorded.
+- **Generated `wrangler.jsonc`.** Its first line now reads `// Generated by postyard (…)`; a file whose first line is the older `// Generated by saasmail (…)` or `// Generated by yarn saasmail install (…)` still counts as generated.
 
 ---
 

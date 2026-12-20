@@ -4,7 +4,7 @@
 // checks (GET /api/admin/doctor) and, with a token, Email Routing and Email
 // Sending on Cloudflare. See docs/doctor.md.
 //
-//   SAASMAIL_ADMIN_KEY=sk_… [DOCTOR_CLOUDFLARE_API_TOKEN=…] \
+//   POSTYARD_ADMIN_KEY=sk_… [DOCTOR_CLOUDFLARE_API_TOKEN=…] \
 //     yarn doctor --config <wrangler file> --url <base url>
 //       [--strict] [--allow-dirty <path>…] [--local]
 //
@@ -705,13 +705,14 @@ export async function main(argv, deps = {}) {
   }
 
   // 4. Deployed commit, and 5. the runtime checks.
-  const key = env.SAASMAIL_ADMIN_KEY;
+  // SAASMAIL_ADMIN_KEY is the name from before the rename (docs/updating.md, "Renamed from saasmail").
+  const key = env.POSTYARD_ADMIN_KEY || env.SAASMAIL_ADMIN_KEY;
   let runtime = null;
   if (!key) {
     emit({
       status: "fail",
-      label: "SAASMAIL_ADMIN_KEY is not set: the runtime checks cannot run.",
-      hint: "Create an API key for an admin user and export it as SAASMAIL_ADMIN_KEY.",
+      label: "POSTYARD_ADMIN_KEY is not set: the runtime checks cannot run.",
+      hint: "Create an API key for an admin user and export it as POSTYARD_ADMIN_KEY.",
     });
   } else {
     const r = await getJson(fetchImpl, `${options.url}/api/admin/doctor`, {
@@ -723,7 +724,7 @@ export async function main(argv, deps = {}) {
         label: `GET /api/admin/doctor: ${r.error}.`,
         hint:
           r.error === "HTTP 401" || r.error === "HTTP 403"
-            ? "SAASMAIL_ADMIN_KEY must be an API key of an admin user."
+            ? "POSTYARD_ADMIN_KEY must be an API key of an admin user."
             : undefined,
       });
     } else if (invalidRuntimeReport(r.body)) {

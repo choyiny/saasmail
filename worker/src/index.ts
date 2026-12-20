@@ -421,7 +421,7 @@ app.all("/agents/mail-agent/*", async (c) => {
 
   return response ?? c.json({ error: "Not found" }, 404);
 });
-// Public: what `yarn saasmail install` reads to recognise an installation.
+// Public: what `yarn postyard install` reads to recognise an installation.
 app.route("/", installRouter);
 
 // Swagger UI

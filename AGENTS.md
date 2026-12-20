@@ -23,7 +23,7 @@ there and link it from the index rather than growing `README.md`.
 - **Lockfile integrity:** after dependency changes, run `yarn install --update-checksums`; CI rejects any `yarn.lock` resolved entry without an integrity hash.
 - **Format:** `yarn format` before push. Husky runs `lint-staged` → Prettier on staged `*.{js,jsx,ts,tsx,json,css,md,html}` at commit; CI runs full-tree `yarn format:check` (so husky alone is not enough if you skip staging a dirty file).
 - **Typecheck:** `yarn typecheck` — the frontend must have zero TypeScript errors; the worker uses the committed per-file ratchet documented in [`docs/development.md`](./docs/development.md#type-checking).
-- **Installer:** `yarn saasmail install` / `status` (`scripts/saasmail/`, [`docs/setup.md`](./docs/setup.md)); its tests run in `yarn test` (own Node vitest config) and `yarn typecheck:cli` type-checks it.
+- **Installer:** `yarn postyard install` / `status` (`scripts/postyard/`, [`docs/setup.md`](./docs/setup.md)); its tests run in `yarn test` (own Node vitest config) and `yarn typecheck:cli` type-checks it.
 - **Unit tests:** `yarn test` (runs the installer's tests, then `vitest run --config vitest.config.test.ts` — bare `vitest run` hits the wrong pool config and fails to start).
 - **Web tests:** `yarn test:web` (frontend tests under jsdom, `vitest.config.web.ts`).
 - **E2E:** `yarn test:e2e` (Playwright; **wipes local D1** — re-seed with `yarn db:seed:dev` afterward). Needs `DEMO_MODE=1` + `DISABLE_PASSKEY_GATE=true` in `.dev.vars`, and `http://localhost:8788` in `TRUSTED_ORIGINS` (in `wrangler.jsonc`, or `.dev.vars` when the installer generated it) (see `.dev.vars.example` / `wrangler.jsonc.example` and [`docs/development.md`](./docs/development.md#end-to-end-tests)).
