@@ -245,7 +245,7 @@ is safely stored, and after the blocklist and duplicate checks, so blocked sende
 and duplicate deliveries are never forwarded. There is no retry — failures are
 logged. Loops are prevented three ways: an inbox can't forward to itself, can't
 forward to another inbox on the same instance, and any message already carrying the
-`X-SaaSMail-Forwarded-For` header is never forwarded again.
+`X-Postyard-Forwarded-For` header is never forwarded again (each forward also carries the header's old name, `X-SaaSMail-Forwarded-For`, and a message with either one is not forwarded).
 
 ---
 

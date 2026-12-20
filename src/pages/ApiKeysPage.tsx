@@ -237,7 +237,7 @@ export default function ApiKeysPage() {
 const VERIFY_PROMPT = `Write code for my webhook endpoint to verify incoming SaaSMail webhooks.
 
 Each request includes a header:
-  X-SaaSMail-Signature: sha256=<hex>
+  X-Postyard-Signature: sha256=<hex>
 where <hex> is the HMAC-SHA256 of the EXACT raw request body (the raw bytes, before any JSON parsing), keyed with my webhook signing secret.
 
 The code should:
@@ -246,7 +246,7 @@ The code should:
 3. Compare "sha256=" + that hex to the header value using a constant-time comparison.
 4. Reject the request (401) if they don't match.
 
-Events about sent mail (message.sent, message.bounced, message.complained, message.failed) are retried and can arrive more than once: they also carry an X-SaaSMail-Delivery header, the same on every retry. Store it and ignore a request whose value was already handled.
+Events about sent mail (message.sent, message.bounced, message.complained, message.failed) are retried and can arrive more than once: they also carry an X-Postyard-Delivery header, the same on every retry. Store it and ignore a request whose value was already handled.
 
 My stack: <your language/framework, e.g. Node/Express, Python/FastAPI, Cloudflare Workers>`;
 
@@ -406,7 +406,7 @@ function WebhookSection() {
           best-effort attempt, disabled by default. Events about sent mail are
           opt-in and retried. With a signing secret set, requests carry an{" "}
           <code className="font-code">
-            X-SaaSMail-Signature: sha256=&lt;hmac&gt;
+            X-Postyard-Signature: sha256=&lt;hmac&gt;
           </code>{" "}
           header over the raw body.
         </p>

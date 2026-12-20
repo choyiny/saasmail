@@ -237,7 +237,7 @@ describe("generateWranglerConfig", () => {
     expect(() =>
       generateWranglerConfig(
         template.replace(
-          '"queue": "saasmail-sequence-emails",\n        "max_batch',
+          '"queue": "postyard-sequence-emails",\n        "max_batch',
           '"queue": "x",\n        "max_batch',
         ),
         fixture(),

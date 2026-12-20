@@ -137,13 +137,13 @@ wrangler login
 
 ```bash
 # D1 database
-wrangler d1 create saasmail-db
+wrangler d1 create postyard-db
 
 # R2 bucket
-wrangler r2 bucket create saasmail-attachments
+wrangler r2 bucket create postyard-attachments
 
 # Queue for email sequencing
-wrangler queues create saasmail-sequence-emails
+wrangler queues create postyard-sequence-emails
 ```
 
 ### 4. Configure wrangler

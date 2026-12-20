@@ -2,7 +2,9 @@
   // Copy this file to wrangler.jsonc and fill in your values.
   // wrangler.jsonc is gitignored so each deployer has their own config.
   // Recommended: `yarn postyard install` generates it from this file and creates the resources.
-  "name": "saasmail",
+  // An instance set up before the rename keeps its saasmail names and
+  // COOKIE_PREFIX: don't copy the new defaults over them (docs/updating.md).
+  "name": "postyard",
   "main": "worker/src/index.ts",
   "account_id": "<your-cloudflare-account-id>",
   "compatibility_date": "2026-04-14",
@@ -19,7 +21,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "saasmail-db",
+      "database_name": "postyard-db",
       "database_id": "<your-d1-database-id>"
     }
   ],
@@ -27,13 +29,13 @@
   "r2_buckets": [
     {
       "binding": "R2",
-      "bucket_name": "saasmail-attachments"
+      "bucket_name": "postyard-attachments"
     }
     // Optional: a dedicated bucket for database backups (Settings → Data →
     // Backups). Without it backups go to the R2 bucket above, under backups/.
     // ,{
     //   "binding": "BACKUPS",
-    //   "bucket_name": "saasmail-backups"
+    //   "bucket_name": "postyard-backups"
     // }
   ],
   // Optional: enable Cloudflare Email Sending as the outbound provider.
@@ -59,12 +61,12 @@
     "producers": [
       {
         "binding": "EMAIL_QUEUE",
-        "queue": "saasmail-sequence-emails"
+        "queue": "postyard-sequence-emails"
       }
     ],
     "consumers": [
       {
-        "queue": "saasmail-sequence-emails",
+        "queue": "postyard-sequence-emails",
         "max_batch_size": 10,
         "max_retries": 3
       }
@@ -76,7 +78,7 @@
   // sync's budget.
   "workflows": [
     {
-      "name": "saasmail-gmail-backfill",
+      "name": "postyard-gmail-backfill",
       "binding": "GMAIL_BACKFILL",
       "class_name": "GmailBackfillWorkflow"
     }
@@ -118,9 +120,10 @@
     "BASE_URL": "<your-deployed-url>",
     "TRUSTED_ORIGINS": "http://localhost:8080,http://localhost:8788,<your-deployed-url>",
 
-    // Prefix for better-auth session cookies. Drop a replacement logo into
+    // Prefix for better-auth session cookies. Changing it on a running
+    // instance signs everyone out. Drop a replacement logo into
     // public/saasmail-logo.png to rebrand the favicon and in-app logo.
-    "COOKIE_PREFIX": "saasmail",
+    "COOKIE_PREFIX": "postyard",
 
     // Drizzle SQL logging is disabled by default. Enabling it logs bound
     // parameters, which can include email addresses, subjects, and secrets.

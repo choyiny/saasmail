@@ -52,6 +52,7 @@ const PEOPLE = {
 
 /** A backup on disk: users, then people. */
 function fixture({
+  app = "postyard",
   encrypted = false,
   lastMigration = "0083_backup_runs",
   rows = {},
@@ -98,7 +99,7 @@ function fixture({
   });
   const manifest = {
     format: 1,
-    app: "saasmail",
+    app,
     startedAt: 1_790_000_000,
     finishedAt: 1_790_000_100,
     lastMigration,
@@ -185,6 +186,14 @@ describe("restore-backup", () => {
     tampered[tampered.length - 1] ^= 1;
     writeFileSync(join(dir, "people.ndjson.gz"), tampered);
     expect(() => verifyFiles(dir, manifest)).toThrow("does not match its hash");
+  });
+
+  it("reads a manifest written before the rename, and refuses another app's", () => {
+    expect(readManifest(fixture({ app: "saasmail" })).app).toBe("saasmail");
+    expect(readManifest(fixture({ app: "postyard" })).app).toBe("postyard");
+    expect(() => readManifest(fixture({ app: "other" }))).toThrow(
+      "backup manifest",
+    );
   });
 
   it("decrypts frames bound to their file and place, and knows the key", async () => {

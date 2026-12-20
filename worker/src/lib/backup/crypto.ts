@@ -37,7 +37,9 @@ export async function backupKey(
 /**
  * Which key a backup was encrypted with, without revealing it: the first 16
  * hex characters of HMAC-SHA-256(key, "saasmail-backup"). Null when backups
- * are not encrypted.
+ * are not encrypted. The label keeps its pre-rename spelling: changing it
+ * would change the id of every existing key, and restores of backups taken
+ * before would be refused (docs/data.md).
  */
 export async function backupKeyId(
   env: CloudflareBindings,

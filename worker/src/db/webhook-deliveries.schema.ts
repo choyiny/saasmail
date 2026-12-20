@@ -15,7 +15,7 @@ import {
 export const webhookDeliveries = sqliteTable(
   "webhook_deliveries",
   {
-    /** The deliveryId sent in the `X-SaaSMail-Delivery` header and the body. */
+    /** The deliveryId sent in the `X-Postyard-Delivery` (and `X-SaaSMail-Delivery`) header and the body. */
     id: text("id").primaryKey(),
     /** `sent:<sent_emails.id>:<event>` or `delivery:<delivery_events.id>`. */
     sourceKey: text("source_key").notNull(),

@@ -75,7 +75,7 @@ export function buildWebhookPayload(args: {
  */
 export interface OutboundWebhookPayload {
   event: OutboundWebhookEvent;
-  /** Stable across retries, also sent as `X-SaaSMail-Delivery`. */
+  /** Stable across retries, also sent as `X-Postyard-Delivery` (and `X-SaaSMail-Delivery`). */
   deliveryId: string;
   /** Unix seconds. */
   occurredAt: number;
@@ -144,14 +144,18 @@ async function postWebhook(
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     "User-Agent": "SaaSMail-Webhook/1",
-    "X-SaaSMail-Event": event,
   };
-  if (deliveryId) headers["X-SaaSMail-Delivery"] = deliveryId;
+  const named: Record<string, string> = { Event: event };
+  if (deliveryId) named.Delivery = deliveryId;
   if (config.secret) {
-    headers["X-SaaSMail-Signature"] = await signWebhookBody(
-      body,
-      config.secret,
-    );
+    named.Signature = await signWebhookBody(body, config.secret);
+  }
+  // Each header goes out under both prefixes with the same value: receivers
+  // built before the rename check X-SaaSMail-*, which stays until the next
+  // major (docs/webhooks.md).
+  for (const [name, value] of Object.entries(named)) {
+    headers[`X-Postyard-${name}`] = value;
+    headers[`X-SaaSMail-${name}`] = value;
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);

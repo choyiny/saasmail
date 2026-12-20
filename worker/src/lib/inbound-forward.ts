@@ -50,6 +50,12 @@ import type {
  */
 export const FORWARD_LOOP_HEADER = "X-SaaSMail-Forwarded-For";
 
+/**
+ * The trip-wire under the Postyard name, stamped next to the old one so a loop
+ * is caught by instances on either side of the rename (docs/inboxes.md).
+ */
+export const FORWARD_LOOP_HEADER_POSTYARD = "X-Postyard-Forwarded-For";
+
 /** Traceability: ties a forwarded copy back to the inbound message it came from. */
 export const FORWARD_ORIGINAL_MESSAGE_ID_HEADER =
   "X-SaaSMail-Original-Message-Id";
@@ -128,11 +134,14 @@ export function buildForwardMessage(
     return { ok: false, reason: "loop-known-inbox" };
   }
 
-  // Guard 3: this message is itself a forward we (or another saasmail) emitted.
+  // Guard 3: this message is itself a forward we (or another instance) emitted.
   // Breaks indirect loops where the destination auto-forwards back to us.
-  const loopHeaderKey = FORWARD_LOOP_HEADER.toLowerCase();
-  const seen = Object.keys(params.headers).some(
-    (k) => k.toLowerCase() === loopHeaderKey,
+  const loopHeaderKeys = [
+    FORWARD_LOOP_HEADER,
+    FORWARD_LOOP_HEADER_POSTYARD,
+  ].map((h) => h.toLowerCase());
+  const seen = Object.keys(params.headers).some((k) =>
+    loopHeaderKeys.includes(k.toLowerCase()),
   );
   if (seen) return { ok: false, reason: "loop-header" };
 
@@ -250,6 +259,7 @@ export function buildForwardMessage(
       // header block only.
       headers: {
         "Reply-To": params.from.address,
+        [FORWARD_LOOP_HEADER_POSTYARD]: inbox,
         [FORWARD_LOOP_HEADER]: inbox,
         [FORWARD_ORIGINAL_FROM_HEADER]: params.from.address,
         ...(params.messageId

@@ -7,7 +7,8 @@ POST to an external URL whenever a **new inbound message** is received — usefu
 - **Config:** Admins set a destination URL (and optional signing secret) on the **API keys** page. Global, single best-effort attempt (outbound events retry), **disabled by default** (no URL = nothing fires). Any URL scheme is accepted, including `http://` for local automation.
 - **Event:** one `message.received` per received message per inbox (deduped by `Message-ID` within an inbox: a message addressed to two of your inboxes produces one event for each).
 - **Events list:** one checkbox per event under the URL. `message.received` is ticked by default, and a config saved before the list existed sends `message.received` only. Untick it to stop it. Outbound events retry (see [Delivery events](#delivery-events)).
-- **Security:** when a secret is set, each request includes `X-SaaSMail-Signature: sha256=<hmac>`, an HMAC-SHA256 of the raw request body. Verify it before trusting the payload.
+- **Security:** when a secret is set, each request includes `X-Postyard-Signature: sha256=<hmac>`, an HMAC-SHA256 of the raw request body. Verify it before trusting the payload.
+- **Headers:** every request carries `X-Postyard-Event` (and `X-Postyard-Signature`, `X-Postyard-Delivery` as described here). Each is also sent under its old name, `X-SaaSMail-Event`, `X-SaaSMail-Signature` and `X-SaaSMail-Delivery`, with the same value: see [Deprecated header names](#deprecated-header-names).
 
 ## Payload
 
@@ -86,7 +87,7 @@ Every delivery event has the same shape. It carries addresses and the subject, n
 
 ### Headers, retries and dedupe
 
-Delivery events carry the same `X-SaaSMail-Signature` and `X-SaaSMail-Event` headers as `message.received`, plus `X-SaaSMail-Delivery: <deliveryId>`. That id is the same on every retry of one event: store it and ignore a request whose id you have already handled.
+Delivery events carry the same `X-Postyard-Signature` and `X-Postyard-Event` headers as `message.received`, plus `X-Postyard-Delivery: <deliveryId>`. That id is the same on every retry of one event: store it and ignore a request whose id you have already handled.
 
 `message.received` keeps its single best-effort attempt. Delivery events are retried and delivered **at least once**: up to 4 attempts, 1, 5 and 30 minutes apart, on a network error, a timeout, `408`, `429` or a `5xx`. Any other `4xx` fails at once. Every attempt sends exactly the same body. Saving the config (a new URL or secret) cancels the deliveries still pending from before it.
 
@@ -100,12 +101,14 @@ The API keys page lists the last 20 delivery events (`GET /api/webhook/deliverie
 
 ## Verifying the signature
 
-Node example:
+Node example. `headers` is the request's `Headers`; reading the old name too keeps the receiver working against an instance deployed before the rename:
 
 ```js
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-function verify(rawBody, header, secret) {
+function verify(rawBody, headers, secret) {
+  const header =
+    headers.get("X-Postyard-Signature") ?? headers.get("X-SaaSMail-Signature");
   const expected =
     "sha256=" + createHmac("sha256", secret).update(rawBody).digest("hex");
   const a = Buffer.from(header ?? "");
@@ -113,6 +116,10 @@ function verify(rawBody, header, secret) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 ```
+
+## Deprecated header names
+
+The project was renamed from saasmail ([Renamed from saasmail](updating.md#renamed-from-saasmail)). Every webhook request still carries the old `X-SaaSMail-Signature`, `X-SaaSMail-Event` and `X-SaaSMail-Delivery` headers next to the `X-Postyard-*` ones, with identical values: the same secret signs the same body, so a receiver that checks `X-SaaSMail-Signature` keeps verifying. The old names are deprecated and will be removed no earlier than the next major version. Move receivers to `X-Postyard-*` before then.
 
 ---
 

@@ -861,6 +861,21 @@ describe("the import job", () => {
     ).toBe("Inbox, Work");
   });
 
+  it("reads the labels header in its X-Postyard spelling too", () => {
+    expect(
+      exporterLabels(
+        encoder.encode(
+          "X-Gmail-Labels: Inbox\r\nX-Postyard-Labels: Trash, Work\r\nFrom: a@b.c\r\n",
+        ),
+      ),
+    ).toBe("Trash, Work");
+    expect(
+      exporterLabels(
+        encoder.encode("X-Saasmail-Labels: Junk\r\nFrom: a@b.c\r\n"),
+      ),
+    ).toBe("Junk");
+  });
+
   it("matches Delivered-To exactly", async () => {
     const job = await importFile(
       mbox([

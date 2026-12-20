@@ -149,6 +149,7 @@ describe("a backup run", () => {
     const manifest = await manifestOf(run.prefix);
     expect(manifest).toMatchObject({
       format: 1,
+      app: "postyard",
       encryption: null,
       compression: "gzip",
     });

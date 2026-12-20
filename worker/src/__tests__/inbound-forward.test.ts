@@ -80,6 +80,13 @@ describe("buildForwardMessage — skip conditions", () => {
     );
     expect(r).toEqual({ ok: false, reason: "loop-header" });
   });
+
+  it("knows the trip-wire header in its X-Postyard spelling too", () => {
+    const r = buildForwardMessage(
+      params({ headers: { "x-postyard-forwarded-for": "x@y.com" } }),
+    );
+    expect(r).toEqual({ ok: false, reason: "loop-header" });
+  });
 });
 
 describe("buildForwardMessage — envelope rewriting", () => {
@@ -138,6 +145,9 @@ describe("buildForwardMessage — envelope rewriting", () => {
   it("stamps the loop trip-wire header with the inbox", () => {
     const { message } = ok();
     expect(message.headers?.[FORWARD_LOOP_HEADER]).toBe("support@acme.com");
+    expect(message.headers?.["X-Postyard-Forwarded-For"]).toBe(
+      "support@acme.com",
+    );
   });
 
   it("records the original sender and message id as headers", () => {

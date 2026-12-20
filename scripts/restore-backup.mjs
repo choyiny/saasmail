@@ -101,7 +101,11 @@ export function parseArgs(argv) {
 
 const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 
-/** The id of a key, as the Worker records it (see backup/crypto.ts). */
+/**
+ * The id of a key, as the Worker records it (see backup/crypto.ts). The
+ * "saasmail-backup" label predates the rename and stays: existing backups
+ * carry ids derived with it.
+ */
 export function keyIdOf(keyHex) {
   return createHmac("sha256", Buffer.from(keyHex, "hex"))
     .update("saasmail-backup")
@@ -120,8 +124,12 @@ export function readManifest(dir) {
     }
   }
   const manifest = JSON.parse(data.toString("utf8"));
-  if (manifest.format !== 1 || manifest.app !== "saasmail") {
-    throw new Error("Not a saasmail backup manifest (format 1)");
+  // "saasmail" is what backups taken before the rename say (docs/data.md).
+  if (
+    manifest.format !== 1 ||
+    !["postyard", "saasmail"].includes(manifest.app)
+  ) {
+    throw new Error("Not a Postyard backup manifest (format 1)");
   }
   return manifest;
 }

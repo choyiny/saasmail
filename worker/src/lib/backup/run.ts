@@ -81,7 +81,8 @@ interface BackupProgress {
 
 export interface BackupManifest {
   format: 1;
-  app: "saasmail";
+  /** `saasmail` in backups taken before the rename (docs/data.md). */
+  app: "postyard" | "saasmail";
   startedAt: number;
   finishedAt: number;
   /** The last migration the database had applied: a restore target needs it. */
@@ -557,7 +558,7 @@ async function finishBackup(
   }
   const manifest: BackupManifest = {
     format: 1,
-    app: "saasmail",
+    app: "postyard",
     startedAt: run.startedAt,
     finishedAt,
     lastMigration,

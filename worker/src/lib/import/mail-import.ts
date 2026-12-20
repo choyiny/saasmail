@@ -360,7 +360,7 @@ function decodeWords(value: string): string {
   );
 }
 
-/** A labels header (`X-Gmail-Labels`, `X-Saasmail-Labels`) as a list. */
+/** A labels header (`X-Gmail-Labels`, `X-Saasmail-Labels`, `X-Postyard-Labels`) as a list. */
 export function parseLabels(value: string): string[] {
   const labels: string[] = [];
   let current = "";
@@ -414,9 +414,10 @@ const utf8 = new TextDecoder();
 
 /**
  * The labels an exporter wrote above the message's own headers: the block of
- * `X-GM-*`, `X-Gmail-*` and `X-Saasmail-*` lines Gmail Takeout and saasmail's
+ * `X-GM-*`, `X-Gmail-*` and `X-Saasmail-*` lines Gmail Takeout and this app's
  * export put first. A labels header further down was written by the sender
- * and is never trusted. saasmail's own wins over Gmail's.
+ * and is never trusted. This app's own wins over Gmail's. The export writes
+ * `X-Saasmail-*`; the `X-Postyard-*` spelling is read too (docs/data.md).
  */
 export function exporterLabels(message: Uint8Array): string | undefined {
   const head = utf8.decode(message.subarray(0, 65_536));
@@ -431,11 +432,15 @@ export function exporterLabels(message: Uint8Array): string | undefined {
     const match = /^([A-Za-z0-9-]+):[ \t]?(.*)$/.exec(line);
     if (!match) break;
     const name = match[1].toLowerCase();
-    if (!/^x-(gm|gmail|saasmail)-/.test(name)) break;
+    if (!/^x-(gm|gmail|saasmail|postyard)-/.test(name)) break;
     current = name in found ? null : name;
     if (current) found[current] = match[2];
   }
-  return found["x-saasmail-labels"] ?? found["x-gmail-labels"];
+  return (
+    found["x-postyard-labels"] ??
+    found["x-saasmail-labels"] ??
+    found["x-gmail-labels"]
+  );
 }
 
 /** A draft (Gmail's `Draft` label): never sent, so never imported. */

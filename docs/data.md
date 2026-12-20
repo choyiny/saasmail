@@ -133,9 +133,10 @@ a reply met before the message it answers starts a thread of its own, so when
 the import finishes the inbox's mail is walked once more, oldest first, to join
 them; JMAP clients then resync once.
 
-**Labels become state.** Gmail's `X-Gmail-Labels` and saasmail's own
-`X-Saasmail-Labels` (from an [export](#export-a-mailbox)) are read, but only
-from the block of `X-GM-*`, `X-Gmail-*` and `X-Saasmail-*` lines the exporter
+**Labels become state.** Gmail's `X-Gmail-Labels` and this app's own
+`X-Saasmail-Labels` (from an [export](#export-a-mailbox); the `X-Postyard-Labels`
+spelling is read too) are read, but only
+from the block of `X-GM-*`, `X-Gmail-*`, `X-Saasmail-*` and `X-Postyard-*` lines the exporter
 puts above a message's own headers: a labels header the original sender wrote
 is ignored, so a message cannot file or star itself. `Spam` or
 `Junk` → Junk, `Trash` → Trash, no `Inbox` label (and not `Sent`) → archived,
@@ -226,7 +227,11 @@ so are each user's pinned inbox rows (`user_row_pins`).
 before the tables that reference them), with each table's rows, columns,
 primary key, foreign keys and the SHA-256 of each part of its file, the last
 applied migration, and whether the files are encrypted (and with which key);
-`manifest.sha256` checks the manifest itself. The hashes catch corruption, not
+`manifest.sha256` checks the manifest itself. Its `app` field is `postyard`,
+or `saasmail` in a backup taken before the
+[rename](updating.md#renamed-from-saasmail); the restore script takes both.
+The key id is still derived with the label `saasmail-backup`, so keys and
+backups from before the rename keep matching. The hashes catch corruption, not
 tampering: anyone who can write to the bucket can rewrite the manifest too, so
 protect the bucket (a retention lock, write access for nobody else).
 

@@ -7,7 +7,7 @@ export default defineConfig({
   // A fixed build stamp for the Worker (the real one comes from
   // `scripts/build-stamp.mjs` in vite.config.ts), with the real migrations.
   define: {
-    __SAASMAIL_BUILD__: JSON.stringify({
+    __POSTYARD_BUILD__: JSON.stringify({
       version: "0.0.0-test",
       commit: "0123456789abcdef0123456789abcdef01234567",
       commitShort: "0123456",

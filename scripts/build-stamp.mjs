@@ -1,5 +1,5 @@
 // The build stamp: which commit a build came from, injected as
-// `__SAASMAIL_BUILD__` into the Worker bundle only (never the web app, whose
+// `__POSTYARD_BUILD__` into the Worker bundle only (never the web app, whose
 // assets are public). The admin doctor reports it; see docs/doctor.md.
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
@@ -78,16 +78,16 @@ export function computeBuildStamp(root, now = new Date()) {
 }
 
 /**
- * Defines `__SAASMAIL_BUILD__` in every Vite environment except the browser
+ * Defines `__POSTYARD_BUILD__` in every Vite environment except the browser
  * one (the Cloudflare plugin's Worker environment is named after the Worker).
  */
 export function buildStampPlugin(root) {
   const value = JSON.stringify(computeBuildStamp(root));
   return {
-    name: "saasmail-build-stamp",
+    name: "postyard-build-stamp",
     configEnvironment(name) {
       if (name === "client") return;
-      return { define: { __SAASMAIL_BUILD__: value } };
+      return { define: { __POSTYARD_BUILD__: value } };
     },
   };
 }

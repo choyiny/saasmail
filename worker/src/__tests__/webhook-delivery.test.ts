@@ -216,6 +216,13 @@ describe("outbound delivery job", () => {
     expect(headers[0].get("X-SaaSMail-Signature")).toBe(
       await signWebhookBody(bodies[0] as string, HOOK_SECRET),
     );
+    // The X-Postyard-* headers carry the same values as the X-SaaSMail-* ones.
+    for (const name of ["Signature", "Event", "Delivery"]) {
+      expect(headers[0].get(`X-Postyard-${name}`)).toBe(
+        headers[0].get(`X-SaaSMail-${name}`),
+      );
+      expect(headers[0].get(`X-Postyard-${name}`)).not.toBeNull();
+    }
 
     const [row] = await deliveryRows();
     expect(row).toMatchObject({

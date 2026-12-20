@@ -118,7 +118,7 @@ A successful response is `201` with `{ id, resendId, status, attachmentIds }`. `
 
 ### Learning what happened to it
 
-Store the `id` with your own record of the send. If an admin ticked the delivery events on the API keys page, the instance's webhook POSTs `message.sent`, `message.bounced`, `message.complained` and `message.failed` with `message.id` equal to that `id`: join on it (not on the idempotency key, which is forgotten after 24 hours). They retry and can arrive twice: dedupe on the `X-SaaSMail-Delivery` header. See `docs/webhooks.md` (Delivery events).
+Store the `id` with your own record of the send. If an admin ticked the delivery events on the API keys page, the instance's webhook POSTs `message.sent`, `message.bounced`, `message.complained` and `message.failed` with `message.id` equal to that `id`: join on it (not on the idempotency key, which is forgotten after 24 hours). They retry and can arrive twice: dedupe on the `X-Postyard-Delivery` header (`X-SaaSMail-Delivery` on an instance deployed before the rename). See `docs/webhooks.md` (Delivery events).
 
 ### Side effect to know about
 

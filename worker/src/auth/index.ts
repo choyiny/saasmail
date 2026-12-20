@@ -144,6 +144,8 @@ function buildAuth(env?: CloudflareBindings) {
       ipAddress: {
         ipAddressHeaders: ["cf-connecting-ipv6", "cf-connecting-ip"],
       },
+      // Stays "saasmail" after the rename: a new default would sign out every
+      // instance that never set COOKIE_PREFIX (docs/updating.md).
       cookiePrefix: env?.COOKIE_PREFIX || "saasmail",
       defaultCookieAttributes: { sameSite: "lax", secure: true },
     },
