@@ -34,7 +34,7 @@ function headers(): string[] {
     "To: Alice Example <alice@example.com>",
     "Subject: Agreement check",
     "Date: Tue, 29 Sep 2026 10:00:00 +0000",
-    "Message-ID: <agreement-1@saasmail.test>",
+    "Message-ID: <agreement-1@postyard.test>",
     "MIME-Version: 1.0",
   ];
 }
@@ -236,7 +236,7 @@ describe("Email/import: what real clients write still imports", () => {
     " boundary=d8d373191b661f545dabf4a0b4936d16a490e2f9f8b0476f6c550f695e82",
     "Mime-Version: 1.0",
     "Date: Tue, 29 Sep 2026 09:41:51 +0000",
-    `Message-Id: <DLRPA1SAOAS8.1V7YTF1YXY9E7@saasmail.test>`,
+    `Message-Id: <DLRPA1SAOAS8.1V7YTF1YXY9E7@postyard.test>`,
     "Subject: Rapport",
     `From: "Hello Team" <${INBOX}>`,
     "To: <alice@example.com>",

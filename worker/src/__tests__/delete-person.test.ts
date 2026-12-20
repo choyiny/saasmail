@@ -105,7 +105,7 @@ describe("DELETE /api/people/:id", () => {
     await db.insert(sentEmails).values({
       id: "se1",
       personId: "p1",
-      fromAddress: "us@saasmail.test",
+      fromAddress: "us@postyard.test",
       toAddress: "alice@test.com",
       subject: "Hello",
       bodyHtml: "<p>Hi</p>",

@@ -336,7 +336,7 @@ describe("sequence processor - processSequenceEmail outbox", () => {
       personId: "p1",
       status: "active",
       variables: "{}",
-      fromAddress: "me@saasmail.test",
+      fromAddress: "me@postyard.test",
       enrolledAt: now,
     });
     await db.insert(sequenceEmails).values({
@@ -414,7 +414,7 @@ describe("sequence processor - processSequenceEmail outbox", () => {
       personId: "p2",
       status: "active",
       variables: "{}",
-      fromAddress: "me@saasmail.test",
+      fromAddress: "me@postyard.test",
       enrolledAt: now,
     });
     await db.insert(sequenceEmails).values({
@@ -498,7 +498,7 @@ describe("sequence processor - crash-redelivery idempotency", () => {
       personId: "p1",
       status: "active",
       variables: "{}",
-      fromAddress: "me@saasmail.test",
+      fromAddress: "me@postyard.test",
       enrolledAt: now,
     });
 
@@ -517,14 +517,14 @@ describe("sequence processor - crash-redelivery idempotency", () => {
       id: "ob-repair-1",
       sentEmailId: "sent-repair-1",
       sequenceEmailId: "se-1",
-      fromAddress: "me@saasmail.test",
+      fromAddress: "me@postyard.test",
       toAddress: "a@test.com",
       subject: "Hello",
       bodyHtml: "<p>Hello</p>",
       status: "pending",
       attempts: 1,
       nextRetryAt: now,
-      headers: JSON.stringify({ "Message-ID": "<mid-repair@saasmail.test>" }),
+      headers: JSON.stringify({ "Message-ID": "<mid-repair@postyard.test>" }),
       transactional: 0,
       createdAt: now,
       updatedAt: now,

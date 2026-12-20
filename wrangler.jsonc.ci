@@ -2,14 +2,14 @@
   // CI-only wrangler config. Used by .github/workflows/test.yml to satisfy
   // vitest-pool-workers, which requires a wrangler.jsonc to be present.
   // Values here are placeholders sufficient for unit tests — not for deploy.
-  "name": "saasmail",
+  "name": "postyard",
   "main": "worker/src/index.ts",
   "compatibility_date": "2026-04-14",
   "compatibility_flags": ["nodejs_compat", "enable_request_signal"],
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "saasmail-db",
+      "database_name": "postyard-db",
       "database_id": "00000000-0000-0000-0000-000000000000"
     }
   ],
@@ -17,7 +17,7 @@
   "r2_buckets": [
     {
       "binding": "R2",
-      "bucket_name": "saasmail-attachments"
+      "bucket_name": "postyard-attachments"
     }
   ],
   "assets": {
@@ -33,12 +33,12 @@
     "producers": [
       {
         "binding": "EMAIL_QUEUE",
-        "queue": "saasmail-sequence-emails"
+        "queue": "postyard-sequence-emails"
       }
     ],
     "consumers": [
       {
-        "queue": "saasmail-sequence-emails",
+        "queue": "postyard-sequence-emails",
         "max_batch_size": 10,
         "max_retries": 3
       }
@@ -53,7 +53,7 @@
   // sync's budget.
   "workflows": [
     {
-      "name": "saasmail-gmail-backfill",
+      "name": "postyard-gmail-backfill",
       "binding": "GMAIL_BACKFILL",
       "class_name": "GmailBackfillWorkflow"
     }
@@ -83,7 +83,7 @@
   "vars": {
     "BASE_URL": "http://localhost:8080",
     "TRUSTED_ORIGINS": "http://localhost:8080,http://localhost:8788",
-    "COOKIE_PREFIX": "saasmail",
+    "COOKIE_PREFIX": "postyard",
     "DISABLE_PASSKEY_GATE": "true",
     "POSTYARD_INSTALLATION": "",
     "POSTYARD_VERSION": "",

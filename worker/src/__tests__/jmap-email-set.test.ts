@@ -22,8 +22,8 @@ import { mailboxes } from "../db/mailboxes.schema";
 import { CORE_CAPABILITY, MAIL_CAPABILITY } from "../jmap/constants";
 import { acct, mbx, rid, sid, sys } from "./jmap-ids";
 
-const MINE = "write@saasmail.test";
-const OTHER = "other-write@saasmail.test";
+const MINE = "write@postyard.test";
+const OTHER = "other-write@postyard.test";
 
 async function member() {
   const { userId, apiKey } = await createTestUser({

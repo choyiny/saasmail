@@ -16,11 +16,11 @@ import {
   type Credentials,
 } from "./mcp-helpers";
 
-const MINE = "mine@saasmail.test";
-const OTHER = "other@saasmail.test";
+const MINE = "mine@postyard.test";
+const OTHER = "other@postyard.test";
 const MEMBER: Credentials = {
   name: "State Member",
-  email: "state-member@saasmail.test",
+  email: "state-member@postyard.test",
   password: "state-member-password",
 };
 

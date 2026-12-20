@@ -18,7 +18,7 @@ import {
   seedAccount,
 } from "./jmap-submission-fixtures";
 
-const OTHER_INBOX = "other-team@saasmail.test";
+const OTHER_INBOX = "other-team@postyard.test";
 
 const DRAFTS = () => sys(INBOX, "drafts");
 const SENT = () => sys(INBOX, "sent");

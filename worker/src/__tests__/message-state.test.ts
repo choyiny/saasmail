@@ -47,13 +47,13 @@ describe("message state services", () => {
     await createTestEmail({
       id: "state-received",
       personId: "state-person",
-      recipient: "support@saasmail.test",
+      recipient: "support@postyard.test",
       messageId: "state-received@example.com",
     });
     await createTestSentEmail({
       id: "state-sent",
       personId: "state-person",
-      fromAddress: "support@saasmail.test",
+      fromAddress: "support@postyard.test",
       toAddress: "person@example.com",
     });
   }
@@ -161,14 +161,14 @@ describe("message state services", () => {
     await createTestEmail({
       id: "legacy-read",
       personId: "bootstrap-person",
-      recipient: "support@saasmail.test",
+      recipient: "support@postyard.test",
       messageId: "legacy-read@example.com",
       isRead: 1,
     });
     await createTestEmail({
       id: "legacy-unread",
       personId: "bootstrap-person",
-      recipient: "support@saasmail.test",
+      recipient: "support@postyard.test",
       messageId: "legacy-unread@example.com",
       isRead: 0,
     });
@@ -238,7 +238,7 @@ describe("message state services", () => {
     await createTestEmail({
       id: "billing-message",
       personId: "billing-person",
-      recipient: "billing@saasmail.test",
+      recipient: "billing@postyard.test",
       messageId: "billing-message@example.com",
     });
 
@@ -246,7 +246,7 @@ describe("message state services", () => {
     await expect(
       setMailboxState(
         db,
-        { isAdmin: false, inboxes: ["support@saasmail.test"] },
+        { isAdmin: false, inboxes: ["support@postyard.test"] },
         "state-member",
         [{ kind: "received", id: "billing-message" }],
         { trashed: true },
@@ -262,7 +262,7 @@ describe("message state services", () => {
     );
     const rows = await db.select().from(mailboxMessageState);
     expect(rows).toHaveLength(1);
-    expect(rows[0].inbox).toBe("billing@saasmail.test");
+    expect(rows[0].inbox).toBe("billing@postyard.test");
     expect(rows[0].updatedBy).toBe("state-admin-2");
   });
 
@@ -285,7 +285,7 @@ describe("message state services", () => {
       await createTestEmail({
         id: ref.id,
         personId: "bulk-archive-person",
-        recipient: "support@saasmail.test",
+        recipient: "support@postyard.test",
         messageId: `bulk-archive-${index}@example.com`,
       });
     }
@@ -344,36 +344,36 @@ describe("message state services", () => {
     const allowed = { isAdmin: true } as const;
 
     await createMailbox(db, allowed, "folder-admin", {
-      inbox: "support@saasmail.test",
+      inbox: "support@postyard.test",
       name: "Projects",
     });
     await expect(
       createMailbox(db, allowed, "folder-admin", {
-        inbox: "support@saasmail.test",
+        inbox: "support@postyard.test",
         name: "Projects",
       }),
     ).rejects.toThrow();
 
     const parentA = await createMailbox(db, allowed, "folder-admin", {
-      inbox: "support@saasmail.test",
+      inbox: "support@postyard.test",
       name: "Parent A",
     });
     const parentB = await createMailbox(db, allowed, "folder-admin", {
-      inbox: "support@saasmail.test",
+      inbox: "support@postyard.test",
       name: "Parent B",
     });
     await createMailbox(db, allowed, "folder-admin", {
-      inbox: "support@saasmail.test",
+      inbox: "support@postyard.test",
       name: "Projects",
       parentId: parentA.id,
     });
     await createMailbox(db, allowed, "folder-admin", {
-      inbox: "support@saasmail.test",
+      inbox: "support@postyard.test",
       name: "Projects",
       parentId: parentB.id,
     });
     await createMailbox(db, allowed, "folder-admin", {
-      inbox: "billing@saasmail.test",
+      inbox: "billing@postyard.test",
       name: "Projects",
     });
   });
@@ -390,7 +390,7 @@ describe("message state services", () => {
       db,
       { isAdmin: true },
       "membership-admin",
-      { inbox: "billing@saasmail.test", name: "Billing" },
+      { inbox: "billing@postyard.test", name: "Billing" },
     );
 
     await expect(
@@ -413,11 +413,11 @@ describe("message state services", () => {
     await seedMessages();
     const db = getDb();
     const root = await createMailbox(db, { isAdmin: true }, "cascade-admin", {
-      inbox: "support@saasmail.test",
+      inbox: "support@postyard.test",
       name: "Root",
     });
     const child = await createMailbox(db, { isAdmin: true }, "cascade-admin", {
-      inbox: "support@saasmail.test",
+      inbox: "support@postyard.test",
       name: "Child",
       parentId: root.id,
     });
@@ -443,7 +443,7 @@ describe("message state services", () => {
     });
     const db = getDb();
     const mailbox = await createMailbox(db, { isAdmin: true }, "trigger-user", {
-      inbox: "support@saasmail.test",
+      inbox: "support@postyard.test",
       name: "Trigger",
     });
 
@@ -459,7 +459,7 @@ describe("message state services", () => {
       env.DB.prepare(
         "INSERT INTO mailbox_message_state (inbox,message_kind,message_id,updated_at) VALUES (?,?,?,?)",
       )
-        .bind("support@saasmail.test", "bogus", "x", 1)
+        .bind("support@postyard.test", "bogus", "x", 1)
         .run(),
     ).rejects.toThrow("invalid message_kind");
 
@@ -485,12 +485,12 @@ describe("message state services", () => {
     await createTestEmail({
       id: "private-message",
       personId: "private-person",
-      recipient: "private@saasmail.test",
+      recipient: "private@postyard.test",
       messageId: "private-message@example.com",
     });
     await getDb().insert(inboxPermissions).values({
       userId,
-      email: "support@saasmail.test",
+      email: "support@postyard.test",
       createdAt: 1,
       createdBy: null,
     });
@@ -517,7 +517,7 @@ describe("message state services", () => {
       db,
       { isAdmin: true },
       "membership-ok-admin",
-      { inbox: "support@saasmail.test", name: "Projects" },
+      { inbox: "support@postyard.test", name: "Projects" },
     );
 
     await setMailboxMembership(
@@ -552,7 +552,7 @@ describe("message state services", () => {
   async function seedAllMessageState(
     userId: string,
     refs: Array<{ kind: "received" | "sent"; id: string }>,
-    inbox = "support@saasmail.test",
+    inbox = "support@postyard.test",
   ) {
     const db = getDb();
     await setUserState(db, userId, refs, { starred: true });
@@ -622,7 +622,7 @@ describe("message state services", () => {
     await createTestEmail({
       id: "delete-received",
       personId: "delete-received-person",
-      recipient: "support@saasmail.test",
+      recipient: "support@postyard.test",
       messageId: "delete-received@example.com",
     });
     const refs = [{ kind: "received" as const, id: "delete-received" }];
@@ -651,7 +651,7 @@ describe("message state services", () => {
     await createTestSentEmail({
       id: "delete-sent",
       personId: "delete-sent-person",
-      fromAddress: "support@saasmail.test",
+      fromAddress: "support@postyard.test",
       toAddress: "delete-sent@example.com",
     });
     const refs = [{ kind: "sent" as const, id: "delete-sent" }];
@@ -680,13 +680,13 @@ describe("message state services", () => {
     await createTestEmail({
       id: "purge-state-received",
       personId: "purge-state-person",
-      recipient: "support@saasmail.test",
+      recipient: "support@postyard.test",
       messageId: "purge-state-received@example.com",
     });
     await createTestSentEmail({
       id: "purge-state-sent",
       personId: "purge-state-person",
-      fromAddress: "support@saasmail.test",
+      fromAddress: "support@postyard.test",
       toAddress: "blocked-state@example.com",
     });
 
@@ -721,13 +721,13 @@ describe("message state services", () => {
     await createTestEmail({
       id: "person-delete-state-received",
       personId: "person-delete-state-person",
-      recipient: "support@saasmail.test",
+      recipient: "support@postyard.test",
       messageId: "person-delete-state-received@example.com",
     });
     await createTestSentEmail({
       id: "person-delete-state-sent",
       personId: "person-delete-state-person",
-      fromAddress: "support@saasmail.test",
+      fromAddress: "support@postyard.test",
       toAddress: "person-delete-state@example.com",
     });
 
@@ -753,7 +753,7 @@ describe("message state services", () => {
     });
     const db = getDb();
     const now = Math.floor(Date.now() / 1000);
-    const inbox = "support@saasmail.test";
+    const inbox = "support@postyard.test";
     const rows = Array.from({ length: 500 }, (_, i) => ({
       id: `bulk-sent-${i}`,
       personId: null,

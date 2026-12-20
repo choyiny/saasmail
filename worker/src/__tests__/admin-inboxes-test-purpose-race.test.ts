@@ -11,7 +11,7 @@ import {
 } from "./helpers";
 import { senderIdentities } from "../db/sender-identities.schema";
 
-const INBOX = "e2e@saasmail.test";
+const INBOX = "e2e@postyard.test";
 
 /** Runs between the PATCH's read of the row and its write, once. */
 const between = vi.hoisted(() => ({

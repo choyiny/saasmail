@@ -31,9 +31,9 @@ function contentRow(overrides: Partial<JmapContentRow> = {}): JmapContentRow {
   return {
     id: "content-1",
     createdBy: "user-1",
-    inbox: "mine@saasmail.test",
+    inbox: "mine@postyard.test",
     fromJson: JSON.stringify([
-      { name: "Mine, Team", email: "Mine@SaaSMail.test" },
+      { name: "Mine, Team", email: "Mine@PostYard.test" },
     ]),
     toJson: JSON.stringify([{ name: "Doe, John", email: "John@Example.com" }]),
     ccJson: JSON.stringify([
@@ -43,7 +43,7 @@ function contentRow(overrides: Partial<JmapContentRow> = {}): JmapContentRow {
     bccJson: "[]",
     replyToJson: null,
     subject: "Re: exactly this",
-    messageId: "abc123@saasmail.test",
+    messageId: "abc123@postyard.test",
     inReplyToJson: JSON.stringify(["orig@example.com"]),
     referencesJson: JSON.stringify(["root@example.com", "orig@example.com"]),
     sentAt: "2026-09-26T10:00:00+02:00",
@@ -116,12 +116,12 @@ describe("buildSubmissionMessage", () => {
   it("sends the content exactly", () => {
     const message = buildSubmissionMessage(
       contentRow(),
-      { email: "mine@saasmail.test", displayName: "Mine Inbox" },
+      { email: "mine@postyard.test", displayName: "Mine Inbox" },
       attachments,
     );
     expect(message).toEqual({
-      fromAddress: "mine@saasmail.test",
-      from: '"Mine, Team" <mine@saasmail.test>',
+      fromAddress: "mine@postyard.test",
+      from: '"Mine, Team" <mine@postyard.test>',
       to: "john@example.com",
       toName: "Doe, John",
       additionalTo: [],
@@ -134,7 +134,7 @@ describe("buildSubmissionMessage", () => {
       html: "<p>Hello</p>",
       text: "Hello",
       headers: {
-        "Message-ID": "<abc123@saasmail.test>",
+        "Message-ID": "<abc123@postyard.test>",
         Date: "Sat, 26 Sep 2026 10:00:00 +0200",
         "In-Reply-To": "<orig@example.com>",
         References: "<root@example.com> <orig@example.com>",
@@ -145,27 +145,27 @@ describe("buildSubmissionMessage", () => {
 
   it("falls back to the identity name, then to a bare address", () => {
     const unnamed = contentRow({
-      fromJson: JSON.stringify([{ name: null, email: "mine@saasmail.test" }]),
+      fromJson: JSON.stringify([{ name: null, email: "mine@postyard.test" }]),
       inReplyToJson: null,
       referencesJson: null,
       htmlBodyJson: "[]",
     });
     const named = buildSubmissionMessage(
       unnamed,
-      { email: "mine@saasmail.test", displayName: "Mine Inbox" },
+      { email: "mine@postyard.test", displayName: "Mine Inbox" },
       [],
     );
-    expect(named.from).toBe("Mine Inbox <mine@saasmail.test>");
+    expect(named.from).toBe("Mine Inbox <mine@postyard.test>");
     expect(named.html).toBe("");
     expect(named.headers["In-Reply-To"]).toBeUndefined();
     expect(named.headers.References).toBeUndefined();
     expect(
       buildSubmissionMessage(
         unnamed,
-        { email: "mine@saasmail.test", displayName: null },
+        { email: "mine@postyard.test", displayName: null },
         [],
       ).from,
-    ).toBe("mine@saasmail.test");
+    ).toBe("mine@postyard.test");
   });
 
   it("lists attachment leaves in attachments order", () => {
@@ -193,7 +193,7 @@ describe("buildSubmissionMessage", () => {
       attachmentsJson: "[]",
       bodyValuesJson: JSON.stringify({ "1": value }),
     });
-  const identity = { email: "mine@saasmail.test", displayName: null };
+  const identity = { email: "mine@postyard.test", displayName: null };
 
   it("sends a text-only draft as text, with no HTML body", () => {
     const message = buildSubmissionMessage(
@@ -326,7 +326,7 @@ describe("sendSubmission", () => {
     };
     const message = buildSubmissionMessage(
       contentRow(),
-      { email: "mine@saasmail.test", displayName: null },
+      { email: "mine@postyard.test", displayName: null },
       [],
     );
     const result = await sendSubmission({

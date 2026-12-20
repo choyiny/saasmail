@@ -10,7 +10,7 @@ const REPO_ROOT = process.cwd();
  * Read the D1 database name from wrangler.jsonc by scanning for the
  * "database_name" key.  Avoids full JSONC parsing (which is complicated by
  * double-slash sequences inside string values such as URLs).
- * Falls back to "saasmail-db" when the file is absent or unparseable.
+ * Falls back to "postyard-db" when the file is absent or unparseable.
  */
 export function getDbName(): string {
   try {
@@ -21,7 +21,7 @@ export function getDbName(): string {
   } catch {
     // ignore
   }
-  return "saasmail-db";
+  return "postyard-db";
 }
 
 /**

@@ -32,7 +32,7 @@ describe("queryMessages", () => {
     await db.insert(emails).values({
       id: "recv-1",
       personId: "person-1",
-      recipient: "support@saasmail.test",
+      recipient: "support@postyard.test",
       subject: "Invoice received",
       bodyHtml: "<p>secret inbound body</p>",
       bodyText: "secret inbound body",
@@ -47,7 +47,7 @@ describe("queryMessages", () => {
     await db.insert(sentEmails).values({
       id: "sent-1",
       personId: "person-1",
-      fromAddress: "support@saasmail.test",
+      fromAddress: "support@postyard.test",
       toAddress: "alice@example.com",
       subject: "Invoice sent",
       bodyHtml: "<p>secret outbound body</p>",
@@ -96,7 +96,7 @@ describe("queryMessages", () => {
 
     const page = await queryMessages(
       getDb(),
-      { isAdmin: false, inboxes: ["support@saasmail.test"] },
+      { isAdmin: false, inboxes: ["support@postyard.test"] },
       { limit: 10 },
     );
 
@@ -113,7 +113,7 @@ describe("queryMessages", () => {
 
   it("finds no unread mail in Sent, and still finds the inbox's", async () => {
     await seedPair();
-    const allowed = { isAdmin: false, inboxes: ["support@saasmail.test"] };
+    const allowed = { isAdmin: false, inboxes: ["support@postyard.test"] };
     const viewer = { userId: "viewer-1" };
     const refs = async (query: Parameters<typeof queryMessages>[2]) =>
       (
@@ -138,20 +138,20 @@ describe("queryMessages", () => {
 
   it("names a sent message's From with its inbox identity (live QA J3)", async () => {
     await seedPair();
-    const scope = { isAdmin: false, inboxes: ["support@saasmail.test"] };
+    const scope = { isAdmin: false, inboxes: ["support@postyard.test"] };
 
     let page = await queryMessages(getDb(), scope, { limit: 10 });
-    expect(page.messages[1].from).toEqual({ email: "support@saasmail.test" });
+    expect(page.messages[1].from).toEqual({ email: "support@postyard.test" });
 
     await getDb().insert(senderIdentities).values({
-      email: "support@saasmail.test",
+      email: "support@postyard.test",
       displayName: "Support Team",
       createdAt: 1,
       updatedAt: 1,
     });
     page = await queryMessages(getDb(), scope, { limit: 10 });
     expect(page.messages[1].from).toEqual({
-      email: "support@saasmail.test",
+      email: "support@postyard.test",
       name: "Support Team",
     });
   });
@@ -169,7 +169,7 @@ describe("queryMessages", () => {
       .where(eq(sentEmails.id, "sent-1"));
     const page = await queryMessages(
       getDb(),
-      { isAdmin: false, inboxes: ["support@saasmail.test"] },
+      { isAdmin: false, inboxes: ["support@postyard.test"] },
       { limit: 10 },
     );
     const [received, sent] = page.messages;
@@ -184,8 +184,8 @@ describe("queryMessages", () => {
   it("uses inbox/timestamp indexes for the real inbox-scoped query", async () => {
     const db = getDb();
     const built = buildMessageQuerySql(
-      { isAdmin: false, inboxes: ["support@saasmail.test"] },
-      { inboxes: ["support@saasmail.test"], limit: 10 },
+      { isAdmin: false, inboxes: ["support@postyard.test"] },
+      { inboxes: ["support@postyard.test"], limit: 10 },
     );
     expect(built).not.toBeNull();
 
@@ -205,8 +205,8 @@ describe("queryMessages", () => {
 
     const page = await queryMessages(
       getDb(),
-      { isAdmin: false, inboxes: ["support@saasmail.test"] },
-      { inboxes: ["billing@saasmail.test"] },
+      { isAdmin: false, inboxes: ["support@postyard.test"] },
+      { inboxes: ["billing@postyard.test"] },
     );
 
     expect(page.messages).toEqual([]);
@@ -305,7 +305,7 @@ describe("queryMessages", () => {
     await db.insert(sentEmails).values({
       id: "campaign-send",
       personId: null,
-      fromAddress: "marketing@saasmail.test",
+      fromAddress: "marketing@postyard.test",
       toAddress: "subscriber@example.com",
       subject: "Newsletter",
       bodyHtml: "<p>Hello</p>",
@@ -319,7 +319,7 @@ describe("queryMessages", () => {
     const inboxPage = await queryMessages(
       db,
       { isAdmin: true },
-      { inboxes: ["marketing@saasmail.test"] },
+      { inboxes: ["marketing@postyard.test"] },
     );
     expect(inboxPage.messages.map((message) => message.ref.id)).toEqual([
       "campaign-send",
@@ -339,7 +339,7 @@ describe("queryMessages", () => {
     await db.insert(emails).values({
       id: "same-id",
       personId: "tie-person",
-      recipient: "inbox@saasmail.test",
+      recipient: "inbox@postyard.test",
       subject: "Received",
       bodyText: "Received",
       rawHeaders: "{}",
@@ -352,7 +352,7 @@ describe("queryMessages", () => {
       {
         id: "z-id",
         personId: "tie-person",
-        fromAddress: "inbox@saasmail.test",
+        fromAddress: "inbox@postyard.test",
         toAddress: "alice@example.com",
         subject: "Z",
         status: "sent",
@@ -362,7 +362,7 @@ describe("queryMessages", () => {
       {
         id: "same-id",
         personId: "tie-person",
-        fromAddress: "inbox@saasmail.test",
+        fromAddress: "inbox@postyard.test",
         toAddress: "alice@example.com",
         subject: "Same",
         status: "sent",
@@ -397,7 +397,7 @@ describe("queryMessages", () => {
       await db.insert(emails).values({
         id,
         personId: "cursor-person",
-        recipient: "inbox@saasmail.test",
+        recipient: "inbox@postyard.test",
         subject: id,
         bodyText: id,
         rawHeaders: "{}",
@@ -416,7 +416,7 @@ describe("queryMessages", () => {
     await db.insert(emails).values({
       id: "newer",
       personId: "cursor-person",
-      recipient: "inbox@saasmail.test",
+      recipient: "inbox@postyard.test",
       subject: "newer",
       bodyText: "newer",
       rawHeaders: "{}",
@@ -450,7 +450,7 @@ describe("queryMessages", () => {
       await db.insert(emails).values({
         id,
         personId: "asc-person",
-        recipient: "inbox@saasmail.test",
+        recipient: "inbox@postyard.test",
         subject: id,
         bodyText: id,
         rawHeaders: "{}",
@@ -506,7 +506,7 @@ describe("queryMessages", () => {
       {
         id: "campaign-visible",
         personId: null,
-        fromAddress: "marketing@saasmail.test",
+        fromAddress: "marketing@postyard.test",
         toAddress: "subscriber@example.com",
         subject: "Campaign",
         bodyText: "Campaign body",
@@ -518,7 +518,7 @@ describe("queryMessages", () => {
       {
         id: "sequence-visible",
         personId: null,
-        fromAddress: "sales@saasmail.test",
+        fromAddress: "sales@postyard.test",
         toAddress: "lead@example.com",
         subject: "Sequence",
         bodyText: "Sequence body",
@@ -557,7 +557,7 @@ describe("queryMessages", () => {
       id: "pending-outbox",
       sentEmailId: "not-yet-visible",
       sequenceEmailId: "sequence-pending",
-      fromAddress: "sales@saasmail.test",
+      fromAddress: "sales@postyard.test",
       toAddress: "pending@example.com",
       subject: "Pending",
       bodyText: "Pending body",
@@ -585,7 +585,7 @@ describe("queryMessages", () => {
     const rows = Array.from({ length: 505 }, (_, index) => ({
       id: `deep-${String(index).padStart(3, "0")}`,
       personId: null,
-      fromAddress: "archive@saasmail.test",
+      fromAddress: "archive@postyard.test",
       toAddress: "someone@example.com",
       subject: "Archived",
       status: "sent",
@@ -600,7 +600,7 @@ describe("queryMessages", () => {
     const page = await queryMessages(
       db,
       { isAdmin: true },
-      { inboxes: ["archive@saasmail.test"], offset: 500, limit: 5 },
+      { inboxes: ["archive@postyard.test"], offset: 500, limit: 5 },
     );
 
     expect(page.messages).toHaveLength(5);
@@ -613,7 +613,7 @@ describe("queryMessages", () => {
     const messageRows = Array.from({ length: 125 }, (_, index) => ({
       id: `wide-${String(index).padStart(3, "0")}`,
       personId: null,
-      fromAddress: "wide@saasmail.test",
+      fromAddress: "wide@postyard.test",
       toAddress: "someone@example.com",
       subject: "Wide result",
       status: "sent",
@@ -629,7 +629,7 @@ describe("queryMessages", () => {
       db,
       { isAdmin: true },
       {
-        inboxes: ["wide@saasmail.test"],
+        inboxes: ["wide@postyard.test"],
         limit: 125,
         withAttachmentCounts: true,
         withAttachments: true,

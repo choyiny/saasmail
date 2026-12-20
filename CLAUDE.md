@@ -20,7 +20,7 @@ Contributor and coding-agent conventions (CI gates, Prettier, PR semver labels, 
 
 ## Skills
 
-- `/saasmail-onboarding` — Guides `yarn postyard install` (plan, then the user applies it in their own terminal) to deploy a new Postyard instance
-- `/use-saasmail` — How to call a deployed Postyard instance's HTTP API to send emails (raw or via templates) and enroll recipients in sequences
-- `/create-saasmail-template` — Authoring email templates: the `{{variable}}` grammar, conditional and repeating `{{#section}}` rules, escaping, and the required-vs-optional send contract
-- `/update-saasmail` — Rebase a fork onto `upstream/main` (links the upstream remote if needed)
+- `/postyard-onboarding` — Guides `yarn postyard install` (plan, then the user applies it in their own terminal) to deploy a new Postyard instance
+- `/use-postyard` — How to call a deployed Postyard instance's HTTP API to send emails (raw or via templates) and enroll recipients in sequences
+- `/create-postyard-template` — Authoring email templates: the `{{variable}}` grammar, conditional and repeating `{{#section}}` rules, escaping, and the required-vs-optional send contract
+- `/update-postyard` — Upgrade a deployed instance (`npx postyard@latest upgrade`), or rebase a fork or clone onto `upstream/main` of mrkpatchaa/postyard (links the upstream remote if needed)

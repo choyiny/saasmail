@@ -52,11 +52,11 @@ async function seedOutboxRow(
   await db.insert(sentEmails).values({
     id: "se-1",
     personId: null,
-    fromAddress: "me@saasmail.test",
+    fromAddress: "me@postyard.test",
     toAddress: "to@example.com",
     subject: "Hi",
     bodyHtml: "<p>Hi</p>",
-    messageId: "<mid-1@saasmail.test>",
+    messageId: "<mid-1@postyard.test>",
     status: "retrying",
     sentAt: now - 100,
     createdAt: now - 100,
@@ -65,11 +65,11 @@ async function seedOutboxRow(
     id: "ob-1",
     sentEmailId: "se-1",
     sequenceEmailId: opts.sequenceEmailId ?? null,
-    fromAddress: "me@saasmail.test",
+    fromAddress: "me@postyard.test",
     toAddress: "to@example.com",
     subject: "Hi",
     bodyHtml: "<p>Hi</p>",
-    headers: JSON.stringify({ "Message-ID": "<mid-1@saasmail.test>" }),
+    headers: JSON.stringify({ "Message-ID": "<mid-1@postyard.test>" }),
     transactional: 1,
     status: "pending",
     attempts: opts.attempts ?? 1,
@@ -103,7 +103,7 @@ describe("attemptOutboxRow", () => {
     expect(outcome).toBe("sent");
     // The retry reused the original Message-ID (idempotency).
     expect(sender.calls[0].headers?.["Message-ID"]).toBe(
-      "<mid-1@saasmail.test>",
+      "<mid-1@postyard.test>",
     );
     const sent = await db
       .select()
@@ -241,7 +241,7 @@ describe("attemptOutboxRow", () => {
       personId: "p-1",
       status: "active",
       variables: "{}",
-      fromAddress: "me@saasmail.test",
+      fromAddress: "me@postyard.test",
       enrolledAt: now,
     });
     await db.insert(sequenceEmails).values({

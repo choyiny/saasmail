@@ -47,7 +47,7 @@ describe("send router", () => {
         method: "POST",
         body: buildSendForm({
           to: "newperson@example.com",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           subject: "Hello",
           bodyHtml: "<p>Hi</p>",
         }),
@@ -69,7 +69,7 @@ describe("send router", () => {
         method: "POST",
         body: buildSendForm({
           to: "newperson@example.com",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           subject: "Hello",
           bodyHtml: "<p>Hi</p>",
         }),
@@ -96,7 +96,7 @@ describe("send router", () => {
         method: "POST",
         body: buildSendForm({
           to: "existing@example.com",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           subject: "Hi again",
           bodyHtml: "<p>Hi</p>",
         }),
@@ -121,7 +121,7 @@ describe("send router", () => {
     it("stores a single sent attachment in R2 and the attachments table", async () => {
       const payload = {
         to: "newperson@example.com",
-        fromAddress: "me@saasmail.test",
+        fromAddress: "me@postyard.test",
         subject: "With attachment",
         bodyHtml: "<p>see attached</p>",
       };
@@ -161,7 +161,7 @@ describe("send router", () => {
         method: "POST",
         body: buildSendForm({
           to: "newperson@example.com",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           subject: "Hello",
           bodyHtml: "<p>Hi</p>",
           replyTo: "submitter@example.com",
@@ -176,7 +176,7 @@ describe("send router", () => {
         method: "POST",
         body: buildSendForm({
           to: "newperson@example.com",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           subject: "Hello",
           bodyHtml: "<p>Hi</p>",
           replyTo: "not-an-email",
@@ -188,7 +188,7 @@ describe("send router", () => {
     it("rejects more than 32 files with 400", async () => {
       const payload = {
         to: "a@example.com",
-        fromAddress: "me@saasmail.test",
+        fromAddress: "me@postyard.test",
         subject: "many",
         bodyHtml: "<p>x</p>",
       };
@@ -207,7 +207,7 @@ describe("send router", () => {
     it("rejects a Cc display name with a line break with 400", async () => {
       const payload = {
         to: "a@example.com",
-        fromAddress: "me@saasmail.test",
+        fromAddress: "me@postyard.test",
         subject: "cc",
         bodyHtml: "<p>x</p>",
         cc: [{ email: "b@example.com", name: "Bob\r\nBcc: c@example.com" }],
@@ -223,7 +223,7 @@ describe("send router", () => {
     it("rejects more than 49 Cc (50 recipients with the To) with 400", async () => {
       const payload = {
         to: "a@example.com",
-        fromAddress: "me@saasmail.test",
+        fromAddress: "me@postyard.test",
         subject: "cc",
         bodyHtml: "<p>x</p>",
         cc: Array.from({ length: 50 }, (_, i) => ({
@@ -242,7 +242,7 @@ describe("send router", () => {
       const big = new Uint8Array(26 * 1024 * 1024);
       const payload = {
         to: "a@example.com",
-        fromAddress: "me@saasmail.test",
+        fromAddress: "me@postyard.test",
         subject: "huge",
         bodyHtml: "<p>x</p>",
       };
@@ -264,7 +264,7 @@ describe("send router", () => {
       await createTestEmail({
         id: "rcv-rt",
         personId: person.id,
-        recipient: "me@saasmail.test",
+        recipient: "me@postyard.test",
         subject: "Contact form submission",
         messageId: "contact-rt@example.com",
       });
@@ -273,7 +273,7 @@ describe("send router", () => {
         apiKey,
         method: "POST",
         body: buildSendForm({
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           bodyHtml: "<p>thanks</p>",
           replyTo: "team@example.com",
         }),
@@ -289,7 +289,7 @@ describe("send router", () => {
       await createTestEmail({
         id: "rcv-1",
         personId: person.id,
-        recipient: "me@saasmail.test",
+        recipient: "me@postyard.test",
         subject: "hi",
         messageId: "abc@example.com",
       });
@@ -298,7 +298,7 @@ describe("send router", () => {
         apiKey,
         method: "POST",
         body: buildSendForm(
-          { fromAddress: "me@saasmail.test", bodyHtml: "<p>reply</p>" },
+          { fromAddress: "me@postyard.test", bodyHtml: "<p>reply</p>" },
           [
             {
               name: "evidence.png",
@@ -334,7 +334,7 @@ describe("send router", () => {
       await createTestEmail({
         id: "rcv-parse",
         personId: person.id,
-        recipient: "me@saasmail.test",
+        recipient: "me@postyard.test",
         subject: "hi",
         messageId: "parse@example.com",
       });
@@ -348,7 +348,7 @@ describe("send router", () => {
         apiKey,
         method: "POST",
         body: buildSendForm({
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           templateSlug: "broken",
           variables: {},
         }),
@@ -372,7 +372,7 @@ describe("send router", () => {
       await createTestEmail({
         id: "rcv-nested",
         personId: person.id,
-        recipient: "me@saasmail.test",
+        recipient: "me@postyard.test",
         subject: "hi",
         messageId: "nested@example.com",
       });
@@ -386,7 +386,7 @@ describe("send router", () => {
         apiKey,
         method: "POST",
         body: buildSendForm({
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           templateSlug: "digest",
           variables: { items: [{ label: "one" }, { label: "two" }] },
         }),
@@ -406,7 +406,7 @@ describe("send router", () => {
         method: "POST",
         body: buildSendForm({
           to: "newperson@example.com",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           subject: "Hello",
           bodyHtml: "<p>Hi</p>",
         }),
@@ -441,7 +441,7 @@ describe("send router", () => {
           method: "POST",
           body: buildSendForm({
             to: "nobody@example.com",
-            fromAddress: "me@saasmail.test",
+            fromAddress: "me@postyard.test",
             subject: "Will fail",
             bodyHtml: "<p>Hi</p>",
           }),
@@ -474,7 +474,7 @@ describe("send router", () => {
         method: "POST",
         body: buildSendForm({
           to: "ok@example.com",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           subject: "OK",
           bodyHtml: "<p>Hi</p>",
         }),
@@ -509,7 +509,7 @@ describe("send router", () => {
         method: "POST",
         body: buildSendForm({
           to: "alice@example.com",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           subject: "Hi",
           bodyHtml: "<p>hi</p>",
         }),
@@ -542,7 +542,7 @@ describe("send router", () => {
         method: "POST",
         body: buildSendForm({
           to: "alice@example.com",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           subject: "Reset",
           bodyHtml: "<p>token</p>",
           transactional: true,
@@ -565,7 +565,7 @@ describe("send router", () => {
         method: "POST",
         body: buildSendForm({
           to: "fresh@example.com",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           subject: "Hi",
           bodyHtml: "<p>hi</p>",
         }),

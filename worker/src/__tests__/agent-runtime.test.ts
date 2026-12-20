@@ -961,7 +961,7 @@ describe("agent session runtime", () => {
         `http://localhost/agents/mail-agent/${agentSession.instanceName}`,
         {
           headers: {
-            Cookie: `saasmail.session_token=${token}.${signature}`,
+            Cookie: `postyard.session_token=${token}.${signature}`,
           },
         },
       ),

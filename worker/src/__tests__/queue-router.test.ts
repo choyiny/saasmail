@@ -28,7 +28,7 @@ function fakeBatch(bodies: unknown[], attempts = 1) {
   }));
   return {
     batch: {
-      queue: "saasmail-sequence-emails",
+      queue: "postyard-sequence-emails",
       messages,
       ackAll: () => {},
       retryAll: () => {},

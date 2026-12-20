@@ -158,7 +158,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personId: "s1",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
         }),
       });
 
@@ -203,7 +203,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personId: "s1",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           variables: { customVar: "value" },
         }),
       });
@@ -221,7 +221,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personId: "nonexistent",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
         }),
       });
       expect(res.status).toBe(404);
@@ -236,7 +236,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personId: "s1",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
         }),
       });
 
@@ -245,7 +245,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personId: "s1",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
         }),
       });
       expect(res.status).toBe(400);
@@ -260,7 +260,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personId: "s1",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           skipSteps: [2],
         }),
       });
@@ -279,7 +279,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personId: "s1",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           skipSteps: [1, 2],
         }),
       });
@@ -295,7 +295,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personEmail: "a@test.com",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
         }),
       });
       expect(res.status).toBe(201);
@@ -311,7 +311,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personEmail: "new-person@test.com",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
         }),
       });
       expect(res.status).toBe(201);
@@ -335,7 +335,7 @@ describe("sequences router", () => {
       const res = await authFetch(`/api/sequences/${seq.id}/enroll`, {
         apiKey,
         method: "POST",
-        body: JSON.stringify({ fromAddress: "me@saasmail.test" }),
+        body: JSON.stringify({ fromAddress: "me@postyard.test" }),
       });
       expect(res.status).toBe(400);
     });
@@ -349,7 +349,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personId: "s1",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
           delayOverrides: { "2": 48 },
         }),
       });
@@ -387,7 +387,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personId: "s1",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
         }),
       });
 
@@ -412,7 +412,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personId: "s1",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
         }),
       });
       const enrollData = await enrollRes.json();
@@ -451,7 +451,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personId: "s1",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
         }),
       });
       const enrollData = await enrollRes.json();
@@ -481,7 +481,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personId: "s1",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
         }),
       });
 
@@ -506,7 +506,7 @@ describe("sequences router", () => {
         method: "POST",
         body: JSON.stringify({
           personId: "s1",
-          fromAddress: "me@saasmail.test",
+          fromAddress: "me@postyard.test",
         }),
       });
       const enrollData = await enrollRes.json();

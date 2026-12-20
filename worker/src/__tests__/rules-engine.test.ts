@@ -18,7 +18,7 @@ import {
   getDb,
 } from "./helpers";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 
 beforeAll(async () => {
   await applyMigrations();
@@ -262,7 +262,7 @@ describe("inbound rule evaluation semantics", () => {
     });
     await addRule({
       id: "other-rule",
-      inbox: "other@saasmail.test",
+      inbox: "other@postyard.test",
       actions: [{ type: "archive" }],
       position: 3,
     });

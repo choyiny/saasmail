@@ -31,7 +31,7 @@ import { emailQuery, emailQueryChanges } from "../jmap/emails";
 import { acct, rid, sid, sys } from "./jmap-ids";
 import { MINE, createDraft, recordingSender } from "./jmap-harness";
 
-const THEIRS = "theirs@saasmail.test";
+const THEIRS = "theirs@postyard.test";
 const PERSON = "filters-person";
 /** D1 caps the bound parameters of one statement, so keep a chunk small. */
 const INSERT_ROWS = 10;

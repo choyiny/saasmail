@@ -49,7 +49,7 @@ let root: string;
 let home: string;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "saasmail-upgrade-"));
+  root = mkdtempSync(join(tmpdir(), "postyard-upgrade-"));
   home = join(root, "home", "acme");
   mkdirSync(home, { recursive: true });
 });

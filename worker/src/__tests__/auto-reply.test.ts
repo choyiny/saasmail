@@ -24,7 +24,7 @@ import {
   getDb,
 } from "./helpers";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 const CUSTOMER = "customer@example.com";
 const NOW = 1_800_000_000;
 

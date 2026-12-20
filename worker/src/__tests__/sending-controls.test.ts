@@ -58,7 +58,7 @@ import {
   seedAccount,
 } from "./jmap-submission-fixtures";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 const bindings = env as unknown as CloudflareBindings;
 
 function fakeSender(result: SendEmailResult = { id: "prov-1", error: null }) {
@@ -97,11 +97,11 @@ async function seedDueRow(attempts = 1) {
     .values({
       id: "se-1",
       personId: null,
-      fromAddress: "me@saasmail.test",
+      fromAddress: "me@postyard.test",
       toAddress: "to@example.com",
       subject: "Hi",
       bodyHtml: "<p>Hi</p>",
-      messageId: "<mid-1@saasmail.test>",
+      messageId: "<mid-1@postyard.test>",
       status: "retrying",
       sentAt: now - 100,
       createdAt: now - 100,
@@ -111,11 +111,11 @@ async function seedDueRow(attempts = 1) {
     .values({
       id: "ob-1",
       sentEmailId: "se-1",
-      fromAddress: "me@saasmail.test",
+      fromAddress: "me@postyard.test",
       toAddress: "to@example.com",
       subject: "Hi",
       bodyHtml: "<p>Hi</p>",
-      headers: JSON.stringify({ "Message-ID": "<mid-1@saasmail.test>" }),
+      headers: JSON.stringify({ "Message-ID": "<mid-1@postyard.test>" }),
       transactional: 1,
       status: "pending",
       attempts,
@@ -137,7 +137,7 @@ async function seedOutboxRow(
     .values({
       id,
       sentEmailId: `se-${id}`,
-      fromAddress: "me@saasmail.test",
+      fromAddress: "me@postyard.test",
       toAddress: `${id}@example.com`,
       subject: "Hi",
       bodyHtml: "<p>Hi</p>",
@@ -153,7 +153,7 @@ async function seedOutboxRow(
 
 const SESSION_ADMIN: Credentials = {
   name: "Owner",
-  email: "owner@saasmail.test",
+  email: "owner@postyard.test",
   password: "correct-horse-battery",
 };
 
@@ -192,12 +192,12 @@ describe("pausing outbound sending", () => {
       env: bindings,
       sender,
       sentEmailId: "se-1",
-      fromAddress: "me@saasmail.test",
-      from: "Me <me@saasmail.test>",
+      fromAddress: "me@postyard.test",
+      from: "Me <me@postyard.test>",
       to: "to@example.com",
       subject: "Hi",
       html: "<p>Hi</p>",
-      headers: { "Message-ID": "<mid-1@saasmail.test>" },
+      headers: { "Message-ID": "<mid-1@postyard.test>" },
       transactional: true,
     };
   }

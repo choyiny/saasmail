@@ -30,7 +30,7 @@ describe("PR 6 columns", () => {
     const insert = (id: string, alias: string | null) =>
       env.DB.prepare(
         `INSERT INTO sent_emails (id, from_address, to_address, subject, status, sent_at, created_at, jmap_email_id)
-         VALUES (?, 'me@saasmail.test', 'to@example.com', 's', 'sent', 1, 1, ?)`,
+         VALUES (?, 'me@postyard.test', 'to@example.com', 's', 'sent', 1, 1, ?)`,
       )
         .bind(id, alias)
         .run();

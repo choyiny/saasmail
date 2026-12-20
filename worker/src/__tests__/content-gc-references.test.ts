@@ -32,7 +32,7 @@ async function addContent(id: string, inbox: string, userId: string) {
       ccJson: "[]",
       bccJson: "[]",
       subject: `subject ${id}`,
-      messageId: `${id}@saasmail.test`,
+      messageId: `${id}@postyard.test`,
       sentAt: "2026-09-26T10:00:00Z",
       partsJson: JSON.stringify({
         partId: "1",
@@ -73,7 +73,7 @@ async function addSubmission(
       draftId: `draft-for-${id}`,
       contentId,
       identityId: "iIdentity",
-      identityEmail: "mine@saasmail.test",
+      identityEmail: "mine@postyard.test",
       emailId: "Ddraft-1",
       threadId: "Tddraft-1",
       sentEmailId: `sent-${id}`,
@@ -98,7 +98,7 @@ describe("content GC references", () => {
 
   it("keeps content a draft, a Sent row or a claimed submission references", async () => {
     const { userId } = await createTestUser({ id: "gc-user" });
-    const inbox = "mine@saasmail.test";
+    const inbox = "mine@postyard.test";
     const draftContent = await addContent("c-draft", inbox, userId);
     const sentContent = await addContent("c-sent", inbox, userId);
     const claimedContent = await addContent("c-claimed", inbox, userId);
@@ -143,12 +143,12 @@ describe("content GC references", () => {
     const { userId } = await createTestUser({ id: "gc-user-2" });
     const rawR2Key = await addContent(
       "c-only-sent",
-      "mine@saasmail.test",
+      "mine@postyard.test",
       userId,
     );
     await getDb().insert(sentEmails).values({
       id: "sent-row-2",
-      fromAddress: "mine@saasmail.test",
+      fromAddress: "mine@postyard.test",
       toAddress: "bob@example.com",
       subject: "hi",
       sentAt: 1,

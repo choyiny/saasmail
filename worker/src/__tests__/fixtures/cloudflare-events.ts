@@ -5,7 +5,7 @@
 const source = {
   type: "email.sending",
   zoneId: "023e105f4ecef8ad9ca31a8372d0c353",
-  domain: "saasmail.test",
+  domain: "postyard.test",
 };
 const metadata = {
   accountId: "f9f79265f388666de8122cfb508d7776",
@@ -30,8 +30,8 @@ function payloadBase(o: Overrides, fallbackId: string) {
     eventId: o.eventId ?? fallbackId,
     ...(o.messageId === null
       ? {}
-      : { messageId: o.messageId ?? "<cf-msg-1@saasmail.test>" }),
-    sender: "support@saasmail.test",
+      : { messageId: o.messageId ?? "<cf-msg-1@postyard.test>" }),
+    sender: "support@postyard.test",
     recipient: o.recipient ?? "user@example.net",
     subject: "Your receipt",
     terminal: true,

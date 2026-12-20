@@ -24,7 +24,7 @@ describe("sent bookkeeping", () => {
 
   it("hashes a conversation from external participants only", async () => {
     await getDb().insert(senderIdentities).values({
-      email: "mine@saasmail.test",
+      email: "mine@postyard.test",
       createdAt: 1,
       updatedAt: 1,
     });
@@ -32,14 +32,14 @@ describe("sent bookkeeping", () => {
     expect(
       await outboundConversationId(
         db,
-        "mine@saasmail.test",
+        "mine@postyard.test",
         "bob@example.com",
-        ["teammate@saasmail.test"],
+        ["teammate@postyard.test"],
       ),
     ).toBeNull();
     const id = await outboundConversationId(
       db,
-      "mine@saasmail.test",
+      "mine@postyard.test",
       "bob@example.com",
       ["carol@example.com"],
     );
@@ -47,7 +47,7 @@ describe("sent bookkeeping", () => {
     expect(
       await outboundConversationId(
         db,
-        "mine@saasmail.test",
+        "mine@postyard.test",
         "carol@example.com",
         ["bob@example.com"],
       ),

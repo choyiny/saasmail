@@ -14,7 +14,7 @@ const input = {
   accountId: "acc",
   hostname: null,
   workersDev: true,
-  workerName: "saasmail",
+  workerName: "postyard",
   inboundDomains: ["mail.example.com"],
   sendDomains: ["mail.example.com"],
   provider: "cloudflare",
@@ -28,7 +28,7 @@ describe("preflight", () => {
   it("passes and returns the workers.dev URL and zone ids", async () => {
     const r = await preflight(fakeCloudflare(seed), runner(), input);
     expect(r.failures).toEqual([]);
-    expect(r.baseUrl).toBe("https://saasmail.me.workers.dev");
+    expect(r.baseUrl).toBe("https://postyard.me.workers.dev");
     expect(r.zoneIds).toEqual({ "mail.example.com": "z1" });
   });
 
@@ -273,7 +273,7 @@ describe("preflight", () => {
       expect((await preflight(foreign, runner(), ui)).failures).toHaveLength(1);
       const own = fakeCloudflare({
         ...base,
-        workerDomains: [{ hostname: "app.example.com", service: "saasmail" }],
+        workerDomains: [{ hostname: "app.example.com", service: "postyard" }],
         dnsRecords: {
           z2: [{ name: "app.example.com", type: "AAAA", content: "100::" }],
         },

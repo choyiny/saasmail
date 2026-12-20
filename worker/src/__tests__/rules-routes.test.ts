@@ -15,8 +15,8 @@ import {
   getDb,
 } from "./helpers";
 
-const INBOX = "support@saasmail.test";
-const OTHER = "other@saasmail.test";
+const INBOX = "support@postyard.test";
+const OTHER = "other@postyard.test";
 
 beforeAll(async () => {
   await applyMigrations();

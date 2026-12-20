@@ -22,13 +22,13 @@ import {
   readRpc,
 } from "./mcp-helpers";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 const DISABLED =
   "MCP_SEND_DISABLED: Sending through MCP is disabled on this server by its administrator.";
 
 const ADMIN: Credentials = {
   name: "Owner",
-  email: "owner@saasmail.test",
+  email: "owner@postyard.test",
   password: "correct-horse-battery",
 };
 

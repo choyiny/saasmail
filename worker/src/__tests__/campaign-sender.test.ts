@@ -72,7 +72,7 @@ async function seed(opts: { members?: number; status?: string } = {}) {
     id: LIST,
     name: "Weekly",
     description: null,
-    fromAddress: "news@saasmail.test",
+    fromAddress: "news@postyard.test",
     archivedAt: null,
     createdAt: ts,
     updatedAt: ts,
@@ -95,7 +95,7 @@ async function seed(opts: { members?: number; status?: string } = {}) {
     // was seeded from and is never read when rendering.
     templateSlug: "weekly",
     bodyHtml: "<p>Hello {{subscriber_name}}</p><p>{{unsubscribe_url}}</p>",
-    fromAddress: "news@saasmail.test",
+    fromAddress: "news@postyard.test",
     listId: LIST,
     status: (opts.status ?? "preparing") as never,
     createdAt: ts,
@@ -625,11 +625,11 @@ describe("reconcileCampaignBookkeeping", () => {
         sentEmailId: "se-crashed",
         sequenceEmailId: null,
         campaignRecipientId: recipientId,
-        fromAddress: "news@saasmail.test",
+        fromAddress: "news@postyard.test",
         toAddress: "u0@example.com",
         subject: "This week",
         bodyHtml: "<p>Hi</p>",
-        headers: JSON.stringify({ "Message-ID": "<m1@saasmail.test>" }),
+        headers: JSON.stringify({ "Message-ID": "<m1@postyard.test>" }),
         transactional: 0,
         status: "bookkeeping_pending",
         attempts: 1,
@@ -652,7 +652,7 @@ describe("reconcileCampaignBookkeeping", () => {
     const se = await getDb().select().from(sentEmails);
     expect(se).toHaveLength(1);
     expect(se[0].id).toBe("se-crashed");
-    expect(se[0].messageId).toBe("<m1@saasmail.test>");
+    expect(se[0].messageId).toBe("<m1@postyard.test>");
 
     // The held row is gone, so it cannot be reconciled twice.
     expect(await getDb().select().from(outboxEmails)).toHaveLength(0);
@@ -675,11 +675,11 @@ describe("reconcileCampaignBookkeeping", () => {
         sentEmailId: "se-d",
         sequenceEmailId: null,
         campaignRecipientId: recipientId,
-        fromAddress: "news@saasmail.test",
+        fromAddress: "news@postyard.test",
         toAddress: "u0@example.com",
         subject: "This week",
         bodyHtml: "<p>Hi</p>",
-        headers: JSON.stringify({ "Message-ID": "<m1@saasmail.test>" }),
+        headers: JSON.stringify({ "Message-ID": "<m1@postyard.test>" }),
         transactional: 0,
         status: "bookkeeping_pending",
         attempts: 2,
@@ -707,7 +707,7 @@ describe("reconcileCampaignBookkeeping", () => {
       sentEmailId: "se-stale",
       sequenceEmailId: null,
       campaignRecipientId: id,
-      fromAddress: "news@saasmail.test",
+      fromAddress: "news@postyard.test",
       toAddress: "u0@example.com",
       subject: "This week",
       transactional: 0,
@@ -779,7 +779,7 @@ describe("tracking in a real campaign send", () => {
     "<p>Hello {{subscriber_name}}</p>" +
     '<p><a href="https://example.com/read">Read it</a></p>' +
     '<p><a href="https://example.com/read">Again</a></p>' +
-    '<p><a href="mailto:hi@saasmail.test">Mail us</a></p>' +
+    '<p><a href="mailto:hi@postyard.test">Mail us</a></p>' +
     '<p><a href="{{unsubscribe_url}}">Unsubscribe</a></p>';
 
   async function sendTracked(members = 1) {
@@ -827,7 +827,7 @@ describe("tracking in a real campaign send", () => {
     // The unsubscribe link must stay an unsubscribe link — routing it through
     // click tracking would put a redirect between a reader and their opt-out.
     expect(html).toContain(`href="${unsubUrl}"`);
-    expect(html).toContain('href="mailto:hi@saasmail.test"');
+    expect(html).toContain('href="mailto:hi@postyard.test"');
   });
 
   it("keeps real URLs in the text part", async () => {

@@ -31,7 +31,7 @@ async function insertSentEmail(id: string, fromAddress: string) {
       subject: "Outgoing",
       bodyHtml: "<p>Outgoing</p>",
       bodyText: "Outgoing",
-      messageId: `${id}@saasmail.test`,
+      messageId: `${id}@postyard.test`,
       status: "sent",
       sentAt: now,
       createdAt: now,

@@ -23,7 +23,7 @@ declare namespace Cloudflare {
 		ASSETS: Fetcher;
 		BASE_URL: "<your-deployed-url>";
 		TRUSTED_ORIGINS: "http://localhost:8080,http://localhost:8788,<your-deployed-url>";
-		COOKIE_PREFIX: "saasmail";
+		COOKIE_PREFIX: "postyard";
 		VAPID_PUBLIC_KEY: "";
 		VAPID_SUBJECT: "mailto:admin@<your-domain>";
 		/** Written by `yarn postyard install`: JSON `{ installationId, ownershipNonce }`. Empty when not installed by the installer. */

@@ -37,7 +37,7 @@ import {
 
 type Responses = [string, Record<string, any>, string][];
 
-const OTHER = "privacy@saasmail.test";
+const OTHER = "privacy@postyard.test";
 const CRLF = "\r\n";
 const MiB = 1024 * 1024;
 
@@ -1208,7 +1208,7 @@ describe("Email/import with the on-success remap", () => {
       `From: ${from}`,
       "To: alice@example.com",
       "Subject: Remap",
-      `Message-ID: <remap-${Math.random().toString(36).slice(2)}@saasmail.test>`,
+      `Message-ID: <remap-${Math.random().toString(36).slice(2)}@postyard.test>`,
       "Content-Type: text/plain; charset=utf-8",
       "",
       "Remap body.",

@@ -19,8 +19,8 @@ import {
 } from "../state.ts";
 import { fakeCloudflare } from "./fakes.ts";
 
-const names = resourceNames("saasmail");
-const installationId = "saasmail-1a2b3c4d5e6f";
+const names = resourceNames("postyard");
+const installationId = "postyard-1a2b3c4d5e6f";
 const ownershipNonce = "n".repeat(64);
 const desired: Desired = {
   installationId,
@@ -56,13 +56,13 @@ function state(): InstallState {
       installationId,
       accountId: "acc",
       inputs: {
-        name: "saasmail",
+        name: "postyard",
         hostname: "mail.example.com",
         workersDev: false,
         inboundDomains: ["example.com"],
         provider: "cloudflare",
         sendDomains: ["example.com"],
-        cookiePrefix: "saasmail",
+        cookiePrefix: "postyard",
       },
       names,
       baseUrl: "https://mail.example.com",
@@ -106,7 +106,7 @@ function queue(
   producers: Queue["producers"] = [],
   id = "q-1",
 ): Queue {
-  return { id, name: "saasmail-sequence-emails", producers, consumers };
+  return { id, name: "postyard-sequence-emails", producers, consumers };
 }
 
 const action = (plan: Plan, key: string) =>
@@ -117,11 +117,11 @@ describe("computePlan", () => {
     const plan = computePlan(desired, empty(), null);
     expect(plan.installationId).toBe(installationId);
     expect(tuples(plan)).toEqual([
-      ["create", "d1", "saasmail-db"],
-      ["create", "r2", "saasmail-attachments"],
-      ["create", "queue", "saasmail-sequence-emails"],
-      ["create", "workflow", "saasmail-gmail-backfill"],
-      ["create", "worker", "saasmail"],
+      ["create", "d1", "postyard-db"],
+      ["create", "r2", "postyard-attachments"],
+      ["create", "queue", "postyard-sequence-emails"],
+      ["create", "workflow", "postyard-gmail-backfill"],
+      ["create", "worker", "postyard"],
     ]);
     expect(plan.actions.map((a) => a.key)).toEqual([
       "d1",
@@ -167,20 +167,20 @@ describe("computePlan", () => {
   it("stops on a bucket that exists without our marker", () => {
     const o = {
       ...empty(),
-      r2: ["saasmail-attachments"],
-      r2Markers: { "saasmail-attachments": null },
+      r2: ["postyard-attachments"],
+      r2Markers: { "postyard-attachments": null },
     };
     expect(stopMessage(() => computePlan(desired, o, null))).toBe(
-      notOurs("saasmail-attachments"),
+      notOurs("postyard-attachments"),
     );
   });
 
   it("reuses an empty unmarked bucket after a provision intent (apply writes the marker)", () => {
     const o = {
       ...empty(),
-      r2: ["saasmail-attachments"],
-      r2Markers: { "saasmail-attachments": null },
-      r2Empty: { "saasmail-attachments": true },
+      r2: ["postyard-attachments"],
+      r2Markers: { "postyard-attachments": null },
+      r2Empty: { "postyard-attachments": true },
     };
     const s = recordStep(state(), "provision-intent:attachments");
     expect(action(computePlan(desired, o, s), "attachments")).toBe("reuse");
@@ -189,40 +189,40 @@ describe("computePlan", () => {
   it("stops on an empty unmarked bucket without a provision intent", () => {
     const o = {
       ...empty(),
-      r2: ["saasmail-attachments"],
-      r2Markers: { "saasmail-attachments": null },
-      r2Empty: { "saasmail-attachments": true },
+      r2: ["postyard-attachments"],
+      r2Markers: { "postyard-attachments": null },
+      r2Empty: { "postyard-attachments": true },
     };
     expect(stopMessage(() => computePlan(desired, o, state()))).toBe(
-      notOurs("saasmail-attachments"),
+      notOurs("postyard-attachments"),
     );
   });
 
   it("stops on a non-empty unmarked bucket after a provision intent, with a hint", () => {
     const o = {
       ...empty(),
-      r2: ["saasmail-attachments"],
-      r2Markers: { "saasmail-attachments": null },
-      r2Empty: { "saasmail-attachments": false },
+      r2: ["postyard-attachments"],
+      r2Markers: { "postyard-attachments": null },
+      r2Empty: { "postyard-attachments": false },
     };
     const s = recordStep(state(), "provision-intent:attachments");
     expect(stopMessage(() => computePlan(desired, o, s))).toBe(
-      `${notOurs("saasmail-attachments")} It may be the bucket this install created before it was interrupted; if it is empty, delete it and run --resume.`,
+      `${notOurs("postyard-attachments")} It may be the bucket this install created before it was interrupted; if it is empty, delete it and run --resume.`,
     );
   });
 
   it("reuses a bucket whose marker matches", () => {
     const o = {
       ...empty(),
-      r2: ["saasmail-attachments"],
-      r2Markers: { "saasmail-attachments": marker("attachments") },
+      r2: ["postyard-attachments"],
+      r2Markers: { "postyard-attachments": marker("attachments") },
     };
     const plan = computePlan(desired, o, null);
     expect(plan.actions[1]).toEqual({
       action: "reuse",
       kind: "r2",
       key: "attachments",
-      name: "saasmail-attachments",
+      name: "postyard-attachments",
     });
   });
 
@@ -234,8 +234,8 @@ describe("computePlan", () => {
     });
     const o = {
       ...empty(),
-      r2: ["saasmail-attachments"],
-      r2Markers: { "saasmail-attachments": ` ${reordered}\n` },
+      r2: ["postyard-attachments"],
+      r2Markers: { "postyard-attachments": ` ${reordered}\n` },
     };
     expect(computePlan(desired, o, null).actions[1].action).toBe("reuse");
   });
@@ -249,11 +249,11 @@ describe("computePlan", () => {
     ]) {
       const o = {
         ...empty(),
-        r2: ["saasmail-attachments"],
-        r2Markers: { "saasmail-attachments": body },
+        r2: ["postyard-attachments"],
+        r2Markers: { "postyard-attachments": body },
       };
       expect(stopMessage(() => computePlan(desired, o, null))).toBe(
-        notOurs("saasmail-attachments"),
+        notOurs("postyard-attachments"),
       );
     }
   });
@@ -261,41 +261,41 @@ describe("computePlan", () => {
   it("stops on a recorded bucket without our marker (the marker proves ownership)", () => {
     const s = state();
     s.resources.push(
-      rec("attachments", "r2", "saasmail-attachments", "saasmail-attachments"),
+      rec("attachments", "r2", "postyard-attachments", "postyard-attachments"),
     );
     const o = {
       ...empty(),
-      r2: ["saasmail-attachments"],
-      r2Markers: { "saasmail-attachments": null },
+      r2: ["postyard-attachments"],
+      r2Markers: { "postyard-attachments": null },
     };
     expect(stopMessage(() => computePlan(desired, o, s))).toBe(
-      notOurs("saasmail-attachments"),
+      notOurs("postyard-attachments"),
     );
   });
 
   it("reuses a recorded bucket whose marker matches", () => {
     const s = state();
     s.resources.push(
-      rec("attachments", "r2", "saasmail-attachments", "saasmail-attachments"),
+      rec("attachments", "r2", "postyard-attachments", "postyard-attachments"),
     );
     const o = {
       ...empty(),
-      r2: ["saasmail-attachments"],
-      r2Markers: { "saasmail-attachments": marker("attachments") },
+      r2: ["postyard-attachments"],
+      r2Markers: { "postyard-attachments": marker("attachments") },
     };
     expect(computePlan(desired, o, s).actions[1].action).toBe("reuse");
   });
 
   it("stops when a recorded worker, workflow or queue is missing", () => {
     for (const r of [
-      rec("worker", "worker", "saasmail", "saasmail"),
+      rec("worker", "worker", "postyard", "postyard"),
       rec(
         "workflow",
         "workflow",
-        "saasmail-gmail-backfill",
-        "saasmail-gmail-backfill",
+        "postyard-gmail-backfill",
+        "postyard-gmail-backfill",
       ),
-      rec("queue", "queue", "saasmail-sequence-emails", "q-1"),
+      rec("queue", "queue", "postyard-sequence-emails", "q-1"),
     ]) {
       const s = state();
       s.resources.push(r);
@@ -309,12 +309,12 @@ describe("computePlan", () => {
     const o = {
       ...empty(),
       workflows: [
-        { name: "saasmail-gmail-backfill", scriptName: "saasmail" },
-        { name: "saasmail-gmail-backfill", scriptName: "saasmail" },
+        { name: "postyard-gmail-backfill", scriptName: "postyard" },
+        { name: "postyard-gmail-backfill", scriptName: "postyard" },
       ],
     };
     const msg = stopMessage(() => computePlan(desired, o, null));
-    expect(msg).toContain("saasmail-gmail-backfill");
+    expect(msg).toContain("postyard-gmail-backfill");
     expect(msg).toContain("Nothing was changed.");
   });
 
@@ -338,11 +338,11 @@ describe("computePlan", () => {
     const o = {
       ...empty(),
       workflows: [
-        { name: "saasmail-gmail-backfill", scriptName: "someone-else" },
+        { name: "postyard-gmail-backfill", scriptName: "someone-else" },
       ],
     };
     expect(stopMessage(() => computePlan(desired, o, null))).toBe(
-      notOurs("saasmail-gmail-backfill"),
+      notOurs("postyard-gmail-backfill"),
     );
   });
 
@@ -350,7 +350,7 @@ describe("computePlan", () => {
     const o = {
       ...empty(),
       workflows: [
-        { name: "saasmail-gmail-backfill", scriptName: "saasmail" },
+        { name: "postyard-gmail-backfill", scriptName: "postyard" },
         { name: "unrelated", scriptName: "other" },
       ],
     };
@@ -359,26 +359,26 @@ describe("computePlan", () => {
       action: "reuse",
       kind: "workflow",
       key: "workflow",
-      name: "saasmail-gmail-backfill",
+      name: "postyard-gmail-backfill",
     });
   });
 
   it("stops when a recorded bucket is missing", () => {
     const s = state();
     s.resources.push(
-      rec("attachments", "r2", "saasmail-attachments", "saasmail-attachments"),
+      rec("attachments", "r2", "postyard-attachments", "postyard-attachments"),
     );
     const msg = stopMessage(() => computePlan(desired, empty(), s));
     expect(msg).toContain("recorded but missing");
-    expect(msg).toContain("saasmail-attachments");
+    expect(msg).toContain("postyard-attachments");
   });
 
   it("stops when a recorded D1 database was replaced by another with the same name", () => {
     const s = state();
-    s.resources.push(rec("d1", "d1", "saasmail-db", "uuid-old"));
+    s.resources.push(rec("d1", "d1", "postyard-db", "uuid-old"));
     const o = {
       ...empty(),
-      d1: [{ uuid: "uuid-new", name: "saasmail-db" }],
+      d1: [{ uuid: "uuid-new", name: "postyard-db" }],
       d1Tables: { "uuid-new": [] },
       d1InstallRow: { "uuid-new": null },
     };
@@ -389,10 +389,10 @@ describe("computePlan", () => {
 
   it("reuses a D1 database recorded with the same uuid", () => {
     const s = state();
-    s.resources.push(rec("d1", "d1", "saasmail-db", "uuid-1"));
+    s.resources.push(rec("d1", "d1", "postyard-db", "uuid-1"));
     const o = {
       ...empty(),
-      d1: [{ uuid: "uuid-1", name: "saasmail-db" }],
+      d1: [{ uuid: "uuid-1", name: "postyard-db" }],
       d1Tables: { "uuid-1": ["user"] },
       d1InstallRow: { "uuid-1": null },
     };
@@ -403,22 +403,22 @@ describe("computePlan", () => {
     const o = {
       ...empty(),
       d1: [
-        { uuid: "uuid-1", name: "saasmail-db" },
-        { uuid: "uuid-2", name: "saasmail-db" },
+        { uuid: "uuid-1", name: "postyard-db" },
+        { uuid: "uuid-2", name: "postyard-db" },
       ],
       d1Tables: { "uuid-1": [], "uuid-2": [] },
       d1InstallRow: { "uuid-1": null, "uuid-2": null },
     };
     const s = recordStep(state(), "provision-intent:d1");
     const msg = stopMessage(() => computePlan(desired, o, s));
-    expect(msg).toContain("saasmail-db");
+    expect(msg).toContain("postyard-db");
     expect(msg).toContain("Nothing was changed.");
   });
 
   it("accepts a same-name empty D1 database after a provision intent", () => {
     const o = {
       ...empty(),
-      d1: [{ uuid: "uuid-1", name: "saasmail-db" }],
+      d1: [{ uuid: "uuid-1", name: "postyard-db" }],
       d1Tables: { "uuid-1": [] },
       d1InstallRow: { "uuid-1": null },
     };
@@ -427,22 +427,22 @@ describe("computePlan", () => {
       action: "reuse",
       kind: "d1",
       key: "d1",
-      name: "saasmail-db",
+      name: "postyard-db",
     });
   });
 
   it("stops on a same-name empty D1 database without a provision intent", () => {
     const o = {
       ...empty(),
-      d1: [{ uuid: "uuid-1", name: "saasmail-db" }],
+      d1: [{ uuid: "uuid-1", name: "postyard-db" }],
       d1Tables: { "uuid-1": [] },
       d1InstallRow: { "uuid-1": null },
     };
     expect(stopMessage(() => computePlan(desired, o, state()))).toBe(
-      notOurs("saasmail-db"),
+      notOurs("postyard-db"),
     );
     expect(stopMessage(() => computePlan(desired, o, null))).toBe(
-      notOurs("saasmail-db"),
+      notOurs("postyard-db"),
     );
   });
 
@@ -458,12 +458,12 @@ describe("computePlan", () => {
     ]) {
       const o = {
         ...empty(),
-        d1: [{ uuid: "uuid-1", name: "saasmail-db" }],
+        d1: [{ uuid: "uuid-1", name: "postyard-db" }],
         d1Tables: { "uuid-1": ["user", "install_state"] },
         d1InstallRow: { "uuid-1": row },
       };
       expect(stopMessage(() => computePlan(desired, o, s))).toBe(
-        notOurs("saasmail-db"),
+        notOurs("postyard-db"),
       );
     }
   });
@@ -471,7 +471,7 @@ describe("computePlan", () => {
   it("reuses a same-name D1 whose install_state row matches", () => {
     const o = {
       ...empty(),
-      d1: [{ uuid: "uuid-1", name: "saasmail-db" }],
+      d1: [{ uuid: "uuid-1", name: "postyard-db" }],
       d1Tables: { "uuid-1": ["user", "install_state"] },
       d1InstallRow: {
         "uuid-1": {
@@ -502,7 +502,7 @@ describe("computePlan", () => {
         action: "deploy",
         kind: "worker",
         key: "worker",
-        name: "saasmail",
+        name: "postyard",
       });
     },
   );
@@ -521,7 +521,7 @@ describe("computePlan", () => {
     ]) {
       const o = { ...empty(), worker: { exists: true, vars } };
       expect(stopMessage(() => computePlan(desired, o, null))).toBe(
-        notOurs("saasmail"),
+        notOurs("postyard"),
       );
     }
   });
@@ -541,10 +541,10 @@ describe("computePlan: adopted resources", () => {
   };
 
   it("adopted d1 without install row is reused", () => {
-    const s = withRes(adopted("d1", "d1", "saasmail-db", "uuid-1"));
+    const s = withRes(adopted("d1", "d1", "postyard-db", "uuid-1"));
     const o = {
       ...empty(),
-      d1: [{ uuid: "uuid-1", name: "saasmail-db" }],
+      d1: [{ uuid: "uuid-1", name: "postyard-db" }],
       d1Tables: { "uuid-1": ["emails"] },
       d1InstallRow: { "uuid-1": null },
     };
@@ -577,19 +577,19 @@ describe("computePlan: adopted resources", () => {
   });
 
   it("adopted worker without SAASMAIL_INSTALLATION deploys", () => {
-    const s = withRes(adopted("worker", "worker", "saasmail", "saasmail"));
+    const s = withRes(adopted("worker", "worker", "postyard", "postyard"));
     const o = { ...empty(), worker: { exists: true, vars: {} } };
     expect(computePlan(desired, o, s).actions[4].action).toBe("deploy");
   });
 
   it("adopted id mismatch stops", () => {
-    const s = withRes(adopted("d1", "d1", "saasmail-db", "uuid-old"));
+    const s = withRes(adopted("d1", "d1", "postyard-db", "uuid-old"));
     const o = {
       ...empty(),
-      d1: [{ uuid: "uuid-new", name: "saasmail-db" }],
+      d1: [{ uuid: "uuid-new", name: "postyard-db" }],
     };
     expect(stopMessage(() => computePlan(desired, o, s))).toContain(
-      "`saasmail-db` is recorded as adopted",
+      "`postyard-db` is recorded as adopted",
     );
     const s2 = withRes(adopted("queue", "queue", names.queue, "q-old"));
     const o2 = { ...empty(), queues: [queue([], [], "q-new")] };
@@ -605,8 +605,8 @@ describe("computePlan: queue", () => {
       ...empty(),
       queues: [
         queue(
-          [{ type: "worker", script: "saasmail" }],
-          [{ type: "worker", script: "saasmail" }],
+          [{ type: "worker", script: "postyard" }],
+          [{ type: "worker", script: "postyard" }],
         ),
       ],
     };
@@ -614,7 +614,7 @@ describe("computePlan: queue", () => {
       action: "reuse",
       kind: "queue",
       key: "queue",
-      name: "saasmail-sequence-emails",
+      name: "postyard-sequence-emails",
     });
   });
 
@@ -626,7 +626,7 @@ describe("computePlan: queue", () => {
     ]) {
       const o = { ...empty(), queues: [q] };
       expect(stopMessage(() => computePlan(desired, o, null))).toBe(
-        notOurs("saasmail-sequence-emails"),
+        notOurs("postyard-sequence-emails"),
       );
     }
   });
@@ -645,7 +645,7 @@ describe("computePlan: queue", () => {
     ]) {
       const o = { ...empty(), queues: [q] };
       expect(stopMessage(() => computePlan(desired, o, s))).toBe(
-        notOurs("saasmail-sequence-emails"),
+        notOurs("postyard-sequence-emails"),
       );
     }
   });
@@ -653,11 +653,11 @@ describe("computePlan: queue", () => {
   it("stops when the recorded queue was replaced by another with the same name", () => {
     const s = state();
     s.resources.push(
-      rec("queue", "queue", "saasmail-sequence-emails", "q-old"),
+      rec("queue", "queue", "postyard-sequence-emails", "q-old"),
     );
     const o = {
       ...empty(),
-      queues: [queue([{ type: "worker", script: "saasmail" }], [], "q-new")],
+      queues: [queue([{ type: "worker", script: "postyard" }], [], "q-new")],
     };
     expect(stopMessage(() => computePlan(desired, o, s))).toContain(
       "recorded but missing",
@@ -666,10 +666,10 @@ describe("computePlan: queue", () => {
 
   it("reuses a recorded queue with the same id", () => {
     const s = state();
-    s.resources.push(rec("queue", "queue", "saasmail-sequence-emails", "q-1"));
+    s.resources.push(rec("queue", "queue", "postyard-sequence-emails", "q-1"));
     const o = {
       ...empty(),
-      queues: [queue([{ type: "worker", script: "saasmail" }])],
+      queues: [queue([{ type: "worker", script: "postyard" }])],
     };
     expect(action(computePlan(desired, o, s), "queue")).toBe("reuse");
   });
@@ -725,7 +725,7 @@ describe("computePlan: Email Routing", () => {
   it("reuses a catch-all that already sends to our worker", () => {
     const o = routed({
       enabled: true,
-      actions: [{ type: "worker", value: ["saasmail"] }],
+      actions: [{ type: "worker", value: ["postyard"] }],
     });
     expect(action(computePlan(inbound, o, null), "routing:example.com")).toBe(
       "reuse",
@@ -734,7 +734,7 @@ describe("computePlan: Email Routing", () => {
 
   it("re-creates our catch-all while Email Routing itself is off", () => {
     const o = routed(
-      { enabled: true, actions: [{ type: "worker", value: ["saasmail"] }] },
+      { enabled: true, actions: [{ type: "worker", value: ["postyard"] }] },
       { enabled: false, status: "unconfigured" },
     );
     expect(action(computePlan(inbound, o, null), "routing:example.com")).toBe(
@@ -855,8 +855,8 @@ describe("formatPlan", () => {
     expect(lines.at(-1)).toBe(
       "No Cloudflare resource or local file was changed.",
     );
-    expect(lines).toContain("create  d1        saasmail-db");
-    expect(lines).toContain("create  worker    saasmail");
+    expect(lines).toContain("create  d1        postyard-db");
+    expect(lines).toContain("create  worker    postyard");
     expect(lines).toContain("create  routing   example.com");
     expect(lines).toContain("create  sending   example.com");
     expect(out).toContain("mail.example.com");
@@ -871,19 +871,19 @@ describe("formatPlan", () => {
     const out = formatPlan(
       plan,
       {
-        name: "saasmail",
+        name: "postyard",
         hostname: null,
         workersDev: true,
         inboundDomains: [],
         provider: "none",
         sendDomains: [],
-        cookiePrefix: "saasmail",
+        cookiePrefix: "postyard",
       },
-      "https://saasmail.acme.workers.dev",
+      "https://postyard.acme.workers.dev",
     );
     const lines = out.split("\n");
     expect(lines).toContain("Hostname  workers.dev");
-    expect(out).toContain("https://saasmail.acme.workers.dev");
+    expect(out).toContain("https://postyard.acme.workers.dev");
     expect(lines).toContain("Inbound   (none)");
     expect(lines).toContain("Provider  none");
     expect(lines.some((l) => l.startsWith("Send "))).toBe(false);
@@ -903,16 +903,16 @@ describe("observe", () => {
   it("reads only our resources and markers", async () => {
     const cf = fakeCloudflare({
       d1: [
-        { uuid: "uuid-1", name: "saasmail-db" },
+        { uuid: "uuid-1", name: "postyard-db" },
         { uuid: "uuid-2", name: "other-db" },
       ],
       r2: {
-        "saasmail-attachments": {},
+        "postyard-attachments": {},
         "other-bucket": { [MARKER_KEY]: "x" },
       },
-      workflows: [{ name: "saasmail-gmail-backfill", scriptName: "saasmail" }],
-      workerVars: { saasmail: { SAASMAIL_INSTALLATION: "v" } },
-      queues: [queue([{ type: "worker", script: "saasmail" }])],
+      workflows: [{ name: "postyard-gmail-backfill", scriptName: "postyard" }],
+      workerVars: { postyard: { SAASMAIL_INSTALLATION: "v" } },
+      queues: [queue([{ type: "worker", script: "postyard" }])],
     });
     const o = await observe(cf, "acc", names, mail);
     expect(o.worker).toEqual({
@@ -922,12 +922,12 @@ describe("observe", () => {
     expect(o.d1).toHaveLength(2);
     expect(o.d1Tables).toEqual({ "uuid-1": [] });
     expect(o.d1InstallRow).toEqual({ "uuid-1": null });
-    expect(o.r2Markers).toEqual({ "saasmail-attachments": null });
-    expect(o.r2Empty).toEqual({ "saasmail-attachments": true });
+    expect(o.r2Markers).toEqual({ "postyard-attachments": null });
+    expect(o.r2Empty).toEqual({ "postyard-attachments": true });
     expect(o.workflows).toEqual([
-      { name: "saasmail-gmail-backfill", scriptName: "saasmail" },
+      { name: "postyard-gmail-backfill", scriptName: "postyard" },
     ]);
-    expect(o.queues).toEqual([queue([{ type: "worker", script: "saasmail" }])]);
+    expect(o.queues).toEqual([queue([{ type: "worker", script: "postyard" }])]);
     const queried = cf.calls.filter((c) => c.method === "queryD1");
     expect(queried.map((c) => c.args[1])).toEqual(["uuid-1"]);
     // No install_state table, so no row query.
@@ -937,7 +937,7 @@ describe("observe", () => {
     );
     const markers = cf.calls.filter((c) => c.method === "getR2Object");
     expect(markers.map((c) => c.args.slice(1))).toEqual([
-      ["saasmail-attachments", MARKER_KEY],
+      ["postyard-attachments", MARKER_KEY],
     ]);
     // No mail domains: no zone reads.
     expect(cf.calls.some((c) => c.method === "findZone")).toBe(false);
@@ -945,18 +945,18 @@ describe("observe", () => {
 
   it("reads a marked bucket's marker and skips its emptiness", async () => {
     const cf = fakeCloudflare({
-      r2: { "saasmail-attachments": { [MARKER_KEY]: marker("attachments") } },
+      r2: { "postyard-attachments": { [MARKER_KEY]: marker("attachments") } },
     });
     const o = await observe(cf, "acc", names, mail);
     expect(o.r2Markers).toEqual({
-      "saasmail-attachments": marker("attachments"),
+      "postyard-attachments": marker("attachments"),
     });
     expect(o.r2Empty).toEqual({});
   });
 
   it("reads the install_state row when that table exists", async () => {
     const cf = fakeCloudflare({
-      d1: [{ uuid: "uuid-1", name: "saasmail-db" }],
+      d1: [{ uuid: "uuid-1", name: "postyard-db" }],
     });
     const row = {
       installation_id: installationId,
@@ -986,7 +986,7 @@ describe("observe", () => {
       catchAll: {
         "zone-com": {
           enabled: true,
-          actions: [{ type: "worker", value: ["saasmail"] }],
+          actions: [{ type: "worker", value: ["postyard"] }],
         },
       },
       sending: {
@@ -1009,7 +1009,7 @@ describe("observe", () => {
         status: "ready",
         catchAll: {
           enabled: true,
-          actions: [{ type: "worker", value: ["saasmail"] }],
+          actions: [{ type: "worker", value: ["postyard"] }],
         },
       },
     });

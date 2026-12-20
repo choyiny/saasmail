@@ -30,7 +30,7 @@ import {
 import { CORE_CAPABILITY, MAIL_CAPABILITY } from "../jmap/constants";
 import { acct, rid, sys } from "./jmap-ids";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 const CUSTOMER = "alice@example.com";
 
 async function events(action?: string) {

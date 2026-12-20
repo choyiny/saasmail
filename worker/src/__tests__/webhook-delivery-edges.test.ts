@@ -44,14 +44,14 @@ async function recordSent(
 ) {
   await createTestSentEmail({
     id,
-    fromAddress: "support@saasmail.test",
+    fromAddress: "support@postyard.test",
     toAddress: "customer@example.com",
     subject: "Your invoice",
   });
   return recordSendWebhook(bindings, getDb(), {
     event,
     sentEmailId: id,
-    from: "support@saasmail.test",
+    from: "support@postyard.test",
     to: "customer@example.com",
     subject: "Your invoice",
     ...(event === "message.failed" ? { reason: "rejected" } : {}),
@@ -129,7 +129,7 @@ describe("outbound delivery edges", () => {
       buildWebhookPayload({
         emailId: "e-1",
         receivedAt: 1717459200,
-        inbox: "support@saasmail.test",
+        inbox: "support@postyard.test",
         fromAddress: "jane@example.com",
         fromName: null,
         subject: "Hi",

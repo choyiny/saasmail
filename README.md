@@ -44,7 +44,7 @@ npx postyard status           # what is installed, what is latest
 
 Running a fork or modified code? Clone the repo and use `yarn postyard install` instead ([Setup](docs/setup.md#install-from-a-clone)); a clone's install is updated from the clone ([Updating](docs/updating.md#forks-and-modified-code)).
 
-Prefer a guide? Clone the repo, run `claude` and then `/saasmail-onboarding`.
+Prefer a guide? Clone the repo, run `claude` and then `/postyard-onboarding`.
 
 **First successful result:** your worker is live, the installer prints a one-time setup code, and `/onboarding` on your URL asks for it before you create the first admin account. Name an inbox, send yourself a test email, and watch it land on a customer timeline.
 
@@ -52,7 +52,7 @@ Prefer to wire it up by hand? See [Setup](docs/setup.md#manual-setup) (~8 steps)
 
 ## Documentation
 
-<a id="full-setup"></a><a id="recommended-install-with-claude-code"></a><a id="manual-setup"></a><a id="prerequisites"></a><a id="1-clone-and-install"></a><a id="2-authenticate-with-cloudflare"></a><a id="3-create-cloudflare-resources"></a><a id="4-configure-wrangler"></a><a id="5-configure-secrets"></a><a id="6-run-migrations"></a><a id="7-configure-email-routing"></a><a id="8-deploy"></a><a id="configuration"></a><a id="wranglerjsonc"></a><a id="devvars"></a><a id="updating-saasmail"></a><a id="recommended-update-saasmail"></a><a id="manual"></a><a id="local-development"></a><a id="end-to-end-tests"></a><a id="architecture"></a><a id="architecture-diagram"></a>
+<a id="full-setup"></a><a id="recommended-install-with-claude-code"></a><a id="manual-setup"></a><a id="prerequisites"></a><a id="1-clone-and-install"></a><a id="2-authenticate-with-cloudflare"></a><a id="3-create-cloudflare-resources"></a><a id="4-configure-wrangler"></a><a id="5-configure-secrets"></a><a id="6-run-migrations"></a><a id="7-configure-email-routing"></a><a id="8-deploy"></a><a id="configuration"></a><a id="wranglerjsonc"></a><a id="devvars"></a><a id="updating-saasmail"></a><a id="recommended-update-postyard"></a><a id="manual"></a><a id="local-development"></a><a id="end-to-end-tests"></a><a id="architecture"></a><a id="architecture-diagram"></a>
 
 Full docs live in **[docs/](docs/README.md)**.
 

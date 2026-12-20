@@ -26,7 +26,7 @@ import {
 import { listPersonEmails } from "../lib/queries/emails";
 import { snoozeConversations } from "../lib/messages/conversation-state";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 
 describe("message state reads", () => {
   beforeAll(async () => {
@@ -301,7 +301,7 @@ describe("message state reads", () => {
     await seedReceived("custom-message");
     await getDb().insert(inboxPermissions).values({
       userId: member.userId,
-      email: "other@saasmail.test",
+      email: "other@postyard.test",
       createdAt: 1,
       createdBy: null,
     });
@@ -332,7 +332,7 @@ describe("message state reads", () => {
 
     const memberPage = await queryMessages(
       getDb(),
-      { isAdmin: false, inboxes: ["other@saasmail.test"] },
+      { isAdmin: false, inboxes: ["other@postyard.test"] },
       { folder: { mailboxId: mailbox.id } },
     );
     expect(memberPage.messages).toEqual([]);

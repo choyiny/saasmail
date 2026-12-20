@@ -817,7 +817,7 @@ describe("install", () => {
     const h = harness({
       tty: true,
       // inbound domains, cookie prefix, then the key
-      prompts: ["", "saasmail", "pm_secret"],
+      prompts: ["", "postyard", "pm_secret"],
     });
     expect(
       await main(["install", ...FLAGS, "--provider", "postmark"], h.deps),
@@ -831,7 +831,7 @@ describe("install", () => {
   });
 
   it("an empty credential prompt in a terminal stops before any write", async () => {
-    const h = harness({ tty: true, prompts: ["", "saasmail", ""] });
+    const h = harness({ tty: true, prompts: ["", "postyard", ""] });
     expect(
       await main(["install", ...FLAGS, "--provider", "postmark"], h.deps),
     ).toBe(1);
@@ -910,7 +910,7 @@ describe("install", () => {
     const h = harness({
       tty: true,
       confirm: false,
-      prompts: ["", "", "saasmail"],
+      prompts: ["", "", "postyard"],
     });
     expect(await main(["install", ...FLAGS], h.deps)).toBe(1);
     expect(h.confirms).toEqual(["Apply this plan?"]);

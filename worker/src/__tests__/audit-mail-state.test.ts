@@ -28,8 +28,8 @@ import {
 } from "./helpers";
 
 const ADMIN = { isAdmin: true as const };
-const INBOX = "support@saasmail.test";
-const OTHER = "billing@saasmail.test";
+const INBOX = "support@postyard.test";
+const OTHER = "billing@postyard.test";
 
 const received = (id: string): MessageRef => ({ kind: "received", id });
 

@@ -314,7 +314,7 @@ describe("send router — Gmail reply routing", () => {
     await createTestEmail({
       id: "rcv-cf",
       personId: person.id,
-      recipient: "me@saasmail.test",
+      recipient: "me@postyard.test",
       subject: "hi",
       messageId: "cf@example.com",
     });
@@ -323,7 +323,7 @@ describe("send router — Gmail reply routing", () => {
       apiKey,
       method: "POST",
       body: buildSendForm({
-        fromAddress: "me@saasmail.test",
+        fromAddress: "me@postyard.test",
         bodyHtml: "<p>reply</p>",
       }),
     });
@@ -409,7 +409,7 @@ describe("send router — Gmail reply routing", () => {
       await createTestEmail({
         id: "rcv-attach-cf",
         personId: person.id,
-        recipient: "me@saasmail.test",
+        recipient: "me@postyard.test",
         subject: "Question",
         messageId: "parent-attach-cf@example.com",
       });
@@ -455,7 +455,7 @@ describe("send router — Gmail reply routing", () => {
         method: "POST",
         body: buildSendForm(
           {
-            fromAddress: "me@saasmail.test",
+            fromAddress: "me@postyard.test",
             bodyHtml: "<p>Attached.</p>",
           },
           [attachment],
@@ -513,7 +513,7 @@ describe("send router — Gmail reply routing", () => {
         });
 
       const gmailMapped = await probe("support@acme.dev");
-      const notMapped = await probe("me@saasmail.test");
+      const notMapped = await probe("me@postyard.test");
 
       // Identical refusals. Without the check the unmapped address answers
       // 413 (NoopSender's budget of 0) and the mapped one does not — one

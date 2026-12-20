@@ -32,7 +32,7 @@ function headers(): string[] {
     "To: Alice Example <alice@example.com>",
     "Subject: Grammar check",
     "Date: Tue, 29 Sep 2026 10:00:00 +0000",
-    "Message-ID: <grammar-1@saasmail.test>",
+    "Message-ID: <grammar-1@postyard.test>",
     "MIME-Version: 1.0",
   ];
 }
@@ -745,7 +745,7 @@ describe("Email/import: boundaries and 8-bit bytes in structural headers", () =>
         "To: Alice Example <alice@example.com>",
         "Subject: Café résumé",
         "Date: Tue, 29 Sep 2026 10:00:00 +0000",
-        "Message-ID: <grammar-8bit@saasmail.test>",
+        "Message-ID: <grammar-8bit@postyard.test>",
         "MIME-Version: 1.0",
         'Content-Type: multipart/mixed; boundary="m"',
         "",

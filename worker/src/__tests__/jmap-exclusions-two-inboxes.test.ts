@@ -30,7 +30,7 @@ import {
 
 type Responses = [string, Record<string, any>, string][];
 
-const SECOND = "second@saasmail.test";
+const SECOND = "second@postyard.test";
 const PERSON = "exc-person";
 const ROLES = ["inbox", "drafts", "sent", "archive", "junk", "trash"] as const;
 

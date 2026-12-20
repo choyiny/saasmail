@@ -27,7 +27,7 @@ import {
 
 let dir: string;
 beforeEach(() => {
-  dir = join(mkdtempSync(join(tmpdir(), "sm-state-")), ".saasmail");
+  dir = join(mkdtempSync(join(tmpdir(), "sm-state-")), ".postyard");
 });
 
 function fresh() {
@@ -41,7 +41,7 @@ function fresh() {
       inboundDomains: ["example.com"],
       provider: "cloudflare",
       sendDomains: ["example.com"],
-      cookiePrefix: "saasmail",
+      cookiePrefix: "postyard",
     },
     names: resourceNames("demo"),
     baseUrl: "https://demo.workers.dev",

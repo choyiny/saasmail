@@ -157,18 +157,18 @@ describe("outbound delivery job", () => {
     await configureWebhook(["message.sent"]);
     await createTestSentEmail({
       id: "se-1",
-      fromAddress: "support@saasmail.test",
+      fromAddress: "support@postyard.test",
       toAddress: "customer@example.com",
       subject: "Your invoice",
-      messageId: "<delivered-1@saasmail.test>",
+      messageId: "<delivered-1@postyard.test>",
       campaignId: "camp-1",
       conversationId: "conv-1",
     });
     await recordSendWebhook(bindings, getDb(), {
       event: "message.sent",
       sentEmailId: "se-1",
-      messageId: "<submitted-1@saasmail.test>",
-      from: "support@saasmail.test",
+      messageId: "<submitted-1@postyard.test>",
+      from: "support@postyard.test",
       to: "customer@example.com",
       subject: "Your invoice",
     });
@@ -269,7 +269,7 @@ describe("outbound delivery job", () => {
       recordSendWebhook(bindings, getDb(), {
         event: "message.sent",
         sentEmailId,
-        from: "support@saasmail.test",
+        from: "support@postyard.test",
         to: "customer@example.com",
         subject: "Your invoice",
       });
@@ -295,7 +295,7 @@ describe("outbound delivery job", () => {
     // Once it exists, the delivery carries its ids.
     await createTestSentEmail({
       id: "se-2",
-      fromAddress: "support@saasmail.test",
+      fromAddress: "support@postyard.test",
       toAddress: "customer@example.com",
       campaignId: "camp-2",
       conversationId: "conv-2",
@@ -381,8 +381,8 @@ describe("outbound delivery job", () => {
       occurredAt: expect.any(Number),
       message: {
         id: "se-1",
-        messageId: "<delivered-1@saasmail.test>",
-        from: "support@saasmail.test",
+        messageId: "<delivered-1@postyard.test>",
+        from: "support@postyard.test",
         recipients: ["customer@example.com"],
         subject: "Your invoice",
         campaignId: "camp-1",
@@ -465,7 +465,7 @@ describe("outbound delivery job", () => {
     await recordSendWebhook(bindings, getDb(), {
       event: "message.sent",
       sentEmailId: "se-2",
-      from: "support@saasmail.test",
+      from: "support@postyard.test",
       to: "customer@example.com",
       subject: "Your invoice",
     });
@@ -563,7 +563,7 @@ describe("message.received keeps its single inline attempt", () => {
   const payload = buildWebhookPayload({
     emailId: "e-1",
     receivedAt: 1717459200,
-    inbox: "support@saasmail.test",
+    inbox: "support@postyard.test",
     fromAddress: "jane@example.com",
     fromName: null,
     subject: "Hi",
@@ -642,7 +642,7 @@ describe("POST /api/send with message.sent ticked", () => {
       body: buildSendForm({
         to: "customer@example.com",
         cc: [{ email: "cc@example.com" }],
-        fromAddress: "support@saasmail.test",
+        fromAddress: "support@postyard.test",
         subject: "Your invoice",
         bodyHtml: "<p>Private body</p>",
         transactional: true,

@@ -58,7 +58,7 @@ function probingSender(result: SendEmailResult) {
 
 const payload = {
   to: "to@example.com",
-  fromAddress: "me@saasmail.test",
+  fromAddress: "me@postyard.test",
   subject: "With file",
   bodyHtml: "<p>see file</p>",
 };

@@ -21,8 +21,8 @@ import {
   getDb,
 } from "./helpers";
 
-const INBOX = "support@saasmail.test";
-const OTHER_INBOX = "billing@saasmail.test";
+const INBOX = "support@postyard.test";
+const OTHER_INBOX = "billing@postyard.test";
 const ADMIN = { isAdmin: true as const };
 
 const list = (...emails: string[]) =>
@@ -35,7 +35,7 @@ describe("replyCandidates", () => {
     expect(
       replyCandidates(
         [
-          { email: "Billing@SaaSMail.test" },
+          { email: "Billing@PostYard.test" },
           { email: "help@acme.com", name: "Acme" },
         ],
         own,
@@ -46,9 +46,9 @@ describe("replyCandidates", () => {
   it("drops the inbox the reply is sent from, even when it is not listed", () => {
     expect(
       replyCandidates(
-        [{ email: "alias@saasmail.test" }, { email: "help@acme.com" }],
+        [{ email: "alias@postyard.test" }, { email: "help@acme.com" }],
         own,
-        "Alias@saasmail.test",
+        "Alias@postyard.test",
       ),
     ).toEqual([{ email: "help@acme.com" }]);
   });
@@ -301,12 +301,12 @@ describe("Reply-To reads", () => {
       await createTestEmail({
         id: "e1",
         personId: "p1",
-        recipient: "alias@saasmail.test",
-        replyTo: list("alias@saasmail.test"),
+        recipient: "alias@postyard.test",
+        replyTo: list("alias@postyard.test"),
       });
 
       const listed = (await (
-        await authFetch("/api/messages?inbox=alias@saasmail.test", { apiKey })
+        await authFetch("/api/messages?inbox=alias@postyard.test", { apiKey })
       ).json()) as { messages: { replyTo?: unknown[] }[] };
       expect(listed.messages[0].replyTo).toEqual([]);
 

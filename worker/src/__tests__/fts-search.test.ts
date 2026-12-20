@@ -159,7 +159,7 @@ describe("GET /api/people/grouped — FTS search", () => {
     const now = Math.floor(Date.now() / 1000);
     await db.insert(inboxPermissions).values({
       userId: memberId,
-      email: "support@saasmail.test",
+      email: "support@postyard.test",
       createdAt: now,
       createdBy: memberId,
     });
@@ -173,14 +173,14 @@ describe("GET /api/people/grouped — FTS search", () => {
     await createTestEmail({
       id: "e1",
       personId: "p1",
-      recipient: "support@saasmail.test",
+      recipient: "support@postyard.test",
       subject: "General question",
       bodyText: "Just checking in",
     });
     await createTestEmail({
       id: "e2",
       personId: "p1",
-      recipient: "billing@saasmail.test",
+      recipient: "billing@postyard.test",
       subject: "Salary review",
       bodyText: "Details about salary",
       messageId: "msg-2@test.com",

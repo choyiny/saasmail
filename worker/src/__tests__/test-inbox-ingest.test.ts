@@ -55,8 +55,8 @@ vi.mock("../lib/spam/filter", async (importOriginal) => {
   return { ...original, scoreInbound: vi.fn(original.scoreInbound) };
 });
 
-const TEST_INBOX = "e2e@saasmail.test";
-const NORMAL_INBOX = "support@saasmail.test";
+const TEST_INBOX = "e2e@postyard.test";
+const NORMAL_INBOX = "support@postyard.test";
 
 async function addInbox(email: string, purpose: "mail" | "test") {
   const now = Math.floor(Date.now() / 1000);
@@ -144,7 +144,7 @@ describe("splitSubaddress", () => {
 describe("ingest — test inboxes", () => {
   it("stores plus mail to a test inbox in it, with the detail", async () => {
     await addInbox(TEST_INBOX, "test");
-    await deliver("E2E+Run1@saasmail.test", "m1");
+    await deliver("E2E+Run1@postyard.test", "m1");
 
     const rows = await getDb().select().from(emails);
     expect(rows).toHaveLength(1);
@@ -155,7 +155,7 @@ describe("ingest — test inboxes", () => {
   it("runs no rule, spam score, webhook, forward, fan-out, wake or sequence cancel", async () => {
     await addInbox(TEST_INBOX, "test");
     const { waitUntil, setReject } = await deliver(
-      "e2e+run1@saasmail.test",
+      "e2e+run1@postyard.test",
       "m1",
     );
 
@@ -183,11 +183,11 @@ describe("ingest — test inboxes", () => {
 
   it("lets an exact plus-address inbox win", async () => {
     await addInbox(TEST_INBOX, "test");
-    await addInbox("e2e+exact@saasmail.test", "mail");
-    await deliver("e2e+exact@saasmail.test", "m1");
+    await addInbox("e2e+exact@postyard.test", "mail");
+    await deliver("e2e+exact@postyard.test", "m1");
 
     const [row] = await getDb().select().from(emails);
-    expect(row.recipient).toBe("e2e+exact@saasmail.test");
+    expect(row.recipient).toBe("e2e+exact@postyard.test");
     expect(row.recipientDetail).toBeNull();
   });
 
@@ -198,21 +198,21 @@ describe("ingest — test inboxes", () => {
       .insert(inboxPermissions)
       .values({
         userId,
-        email: "e2e+private@saasmail.test",
+        email: "e2e+private@postyard.test",
         createdAt: Math.floor(Date.now() / 1000),
         createdBy: userId,
       });
-    await deliver("e2e+private@saasmail.test", "m1");
+    await deliver("e2e+private@postyard.test", "m1");
 
     const [row] = await getDb().select().from(emails);
-    expect(row.recipient).toBe("e2e+private@saasmail.test");
+    expect(row.recipient).toBe("e2e+private@postyard.test");
     expect(row.recipientDetail).toBeNull();
   });
 
   it("stores one message to two subaddresses once, with the first detail", async () => {
     await addInbox(TEST_INBOX, "test");
-    await deliver("e2e+a@saasmail.test", "same");
-    await deliver("e2e+b@saasmail.test", "same");
+    await deliver("e2e+a@postyard.test", "same");
+    await deliver("e2e+b@postyard.test", "same");
 
     const rows = await getDb().select().from(emails);
     expect(rows).toHaveLength(1);
@@ -221,29 +221,29 @@ describe("ingest — test inboxes", () => {
 
   it("keeps a plus address whose base is a normal inbox separate", async () => {
     await addInbox(NORMAL_INBOX, "mail");
-    await deliver("support+x@saasmail.test", "m1");
+    await deliver("support+x@postyard.test", "m1");
     const [row] = await getDb().select().from(emails);
-    expect(row.recipient).toBe("support+x@saasmail.test");
+    expect(row.recipient).toBe("support+x@postyard.test");
     expect(row.recipientDetail).toBeNull();
 
     await setRejectUnknownRecipients(getDb(), true);
-    const { setReject } = await deliver("support+y@saasmail.test", "m2");
+    const { setReject } = await deliver("support+y@postyard.test", "m2");
     expect(setReject).toHaveBeenCalled();
   });
 
   it("follows the unknown-recipient path when the base is not an inbox", async () => {
-    await deliver("nobody+x@saasmail.test", "m1");
+    await deliver("nobody+x@postyard.test", "m1");
     const [row] = await getDb().select().from(emails);
-    expect(row.recipient).toBe("nobody+x@saasmail.test");
+    expect(row.recipient).toBe("nobody+x@postyard.test");
 
     await setRejectUnknownRecipients(getDb(), true);
-    const { setReject } = await deliver("nobody+y@saasmail.test", "m2");
+    const { setReject } = await deliver("nobody+y@postyard.test", "m2");
     expect(setReject).toHaveBeenCalled();
     expect(
       await getDb()
         .select()
         .from(emails)
-        .where(eq(emails.recipient, "nobody+y@saasmail.test")),
+        .where(eq(emails.recipient, "nobody+y@postyard.test")),
     ).toHaveLength(0);
   });
 
@@ -276,9 +276,9 @@ describe("ingest — test inboxes", () => {
       .bind(now)
       .run();
 
-    const stored = await deliver("e2e+run42@saasmail.test", "ok");
+    const stored = await deliver("e2e+run42@postyard.test", "ok");
     const blocked = await deliver(
-      "e2e+run43@saasmail.test",
+      "e2e+run43@postyard.test",
       "blocked",
       "spammer@example.com",
     );

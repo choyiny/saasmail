@@ -2,7 +2,7 @@
 
 # Setup
 
-Deploy Postyard to your own Cloudflare account with one command, `npx postyard install` (the `postyard` package on npm). It takes about 15 minutes, plus DNS propagation if you use Cloudflare Email Sending. The same inputs always give the same resource names, the same `wrangler.jsonc`, and the same plan. The [`/saasmail-onboarding`](../.claude/skills/saasmail-onboarding/SKILL.md) Claude Code skill walks you through it; you don't need Claude to use it. Running a fork or modified code? [Install from a clone](#install-from-a-clone) instead. The manual steps are kept [below](#manual-setup).
+Deploy Postyard to your own Cloudflare account with one command, `npx postyard install` (the `postyard` package on npm). It takes about 15 minutes, plus DNS propagation if you use Cloudflare Email Sending. The same inputs always give the same resource names, the same `wrangler.jsonc`, and the same plan. The [`/postyard-onboarding`](../.claude/skills/postyard-onboarding/SKILL.md) Claude Code skill walks you through it; you don't need Claude to use it. Running a fork or modified code? [Install from a clone](#install-from-a-clone) instead. The manual steps are kept [below](#manual-setup).
 
 ## Prerequisites
 

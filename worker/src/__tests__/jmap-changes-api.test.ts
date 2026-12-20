@@ -19,8 +19,8 @@ import { setUserState } from "../lib/messages/state";
 import { CORE_CAPABILITY, MAIL_CAPABILITY } from "../jmap/constants";
 import { acct, mbx, rid, sys } from "./jmap-ids";
 
-const MINE = "mine@saasmail.test";
-const OTHER = "other@saasmail.test";
+const MINE = "mine@postyard.test";
+const OTHER = "other@postyard.test";
 
 async function jmapJson(apiKey: string, methodCalls: unknown[]) {
   const response = await authFetch("/jmap/api", {

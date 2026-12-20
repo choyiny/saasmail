@@ -16,7 +16,7 @@ import {
 const base = {
   mailboxIds: { mbox: true },
   keywords: { $draft: true },
-  from: [{ name: "Ada", email: "ada@saasmail.test" }],
+  from: [{ name: "Ada", email: "ada@postyard.test" }],
   to: [{ name: null, email: "bob@example.com" }],
   subject: "Hi",
   textBody: [{ partId: "t", type: "text/plain" }],
@@ -58,7 +58,7 @@ describe("parseEmailCreate", () => {
     expect(result.mailboxIds).toEqual(["mbox"]);
     expect(result.seen).toBe(false);
     expect(result.flagged).toBe(false);
-    expect(result.from).toEqual({ name: "Ada", email: "ada@saasmail.test" });
+    expect(result.from).toEqual({ name: "Ada", email: "ada@postyard.test" });
     expect(result.to).toEqual([{ name: null, email: "bob@example.com" }]);
     expect(result.cc).toEqual([]);
     expect(result.replyTo).toBeNull();

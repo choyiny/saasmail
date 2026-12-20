@@ -165,13 +165,13 @@ describe("EmailSubmission/set create", () => {
 
     expect(calls).toHaveLength(1);
     const call = calls[0];
-    expect(call.from).toBe("Mine <mine@saasmail.test>");
+    expect(call.from).toBe("Mine <mine@postyard.test>");
     expect(call.to).toBe("Bob Example <bob@example.com>");
     expect(call.cc).toEqual(['"Doe, Jane" <jane@example.com>']);
     expect(call.subject).toBe("Hello Bob");
     expect(call.html).toBe('<p>Hi Bob <img src="cid:logo@mine"></p>');
     expect(call.text).toBe("Hi Bob");
-    expect(call.headers?.["Message-ID"]).toMatch(/^<.+@saasmail\.test>$/);
+    expect(call.headers?.["Message-ID"]).toMatch(/^<.+@postyard\.test>$/);
     expect(call.headers?.Date).toMatch(
       /^[A-Z][a-z]{2}, \d\d [A-Z][a-z]{2} \d{4} \d\d:\d\d:\d\d [+-]\d{4}$/,
     );
@@ -288,7 +288,7 @@ describe("EmailSubmission/set create", () => {
               a: { identityId: idn(MINE), emailId: drf("missing") },
               b: { identityId: idn(MINE), emailId: rid("recv-1") },
               c: { identityId: idn(MINE), emailId: "#nope" },
-              d: { identityId: idn("nobody@saasmail.test"), emailId: drf("x") },
+              d: { identityId: idn("nobody@postyard.test"), emailId: drf("x") },
               e: {
                 identityId: idn(MINE),
                 emailId: drf("x"),

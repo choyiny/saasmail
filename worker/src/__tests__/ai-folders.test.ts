@@ -29,7 +29,7 @@ import {
   getDb,
 } from "./helpers";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 const bindings = env as unknown as CloudflareBindings;
 
 const USAGE = {

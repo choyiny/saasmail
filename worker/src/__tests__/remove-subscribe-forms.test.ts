@@ -40,7 +40,7 @@ describe("0090/0091 remove subscribe forms", () => {
     for (const statement of OLD_SCHEMA) await env.DB.prepare(statement).run();
     await env.DB.prepare(
       `INSERT INTO lists (id, name, from_address, double_opt_in, created_at, updated_at)
-       VALUES ('l1', 'News', 'news@saasmail.test', 1, 1, 1)`,
+       VALUES ('l1', 'News', 'news@postyard.test', 1, 1, 1)`,
     ).run();
     await env.DB.prepare(
       `INSERT INTO list_members (id, list_id, contact_id, email, status, source, form_id, submitted_ip, consent_source, consent_at, subscribed_at, confirmed_at, unsubscribed_at, created_at) VALUES
@@ -104,7 +104,7 @@ describe("public subscribe endpoints", () => {
       id: "l2",
       name: "News",
       description: null,
-      fromAddress: "news@saasmail.test",
+      fromAddress: "news@postyard.test",
       archivedAt: null,
       createdAt: 1,
       updatedAt: 1,

@@ -41,7 +41,7 @@ describe("conversations router", () => {
         body: buildSendForm(
           {
             to: "newperson@example.com",
-            fromAddress: "me@saasmail.test",
+            fromAddress: "me@postyard.test",
             subject: "Hi with attachment",
             bodyHtml: "<p>see attached</p>",
             cc: [{ email: "other@example.com" }],
@@ -97,7 +97,7 @@ describe("conversations router", () => {
       await db.insert(emails).values({
         id: "recv-1",
         personId: "p1",
-        recipient: "me@saasmail.test",
+        recipient: "me@postyard.test",
         subject: "Inbound",
         bodyHtml: "<p>hi</p>",
         bodyText: "hi",
@@ -132,7 +132,7 @@ describe("conversations router", () => {
       const rows = Array.from({ length: 125 }, (_, index) => ({
         id: `long-thread-${String(index).padStart(3, "0")}`,
         personId: "long-thread-person",
-        recipient: "me@saasmail.test",
+        recipient: "me@postyard.test",
         subject: "Long thread",
         bodyText: `Message ${index}`,
         rawHeaders: "{}",
@@ -169,7 +169,7 @@ describe("conversations router", () => {
       });
       await db.insert(inboxPermissions).values({
         userId,
-        email: "support@saasmail.test",
+        email: "support@postyard.test",
         createdAt: 1,
         createdBy: userId,
       });
@@ -180,7 +180,7 @@ describe("conversations router", () => {
       await db.insert(emails).values({
         id: "case-recv",
         personId: "case-person",
-        recipient: "support@saasmail.test",
+        recipient: "support@postyard.test",
         subject: "Canonical inbox",
         bodyText: "Hello",
         rawHeaders: "{}",

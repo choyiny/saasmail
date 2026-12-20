@@ -42,7 +42,7 @@ import {
   getAccessToken,
 } from "./mcp-helpers";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 const DEAD = "user@example.net";
 
 function queueMessage(body: unknown, attempts = 1) {
@@ -203,7 +203,7 @@ describe("correlation is by Message-ID only", () => {
       personId: "p-1",
       fromAddress: INBOX,
       toAddress: DEAD,
-      messageId: "<older-1@saasmail.test>",
+      messageId: "<older-1@postyard.test>",
       sentAt: now - 120,
     });
     await createTestSentEmail({
@@ -211,13 +211,13 @@ describe("correlation is by Message-ID only", () => {
       personId: "p-1",
       fromAddress: INBOX,
       toAddress: DEAD,
-      messageId: "<newer-2@saasmail.test>",
+      messageId: "<newer-2@postyard.test>",
       sentAt: now - 60,
     });
 
     // The older message's bounce, its id without angle brackets.
     const forOlder = queueMessage(
-      bouncedEvent({ eventId: "ev-older", messageId: "older-1@saasmail.test" }),
+      bouncedEvent({ eventId: "ev-older", messageId: "older-1@postyard.test" }),
       1,
     );
     await handleQueueBatch(
@@ -231,7 +231,7 @@ describe("correlation is by Message-ID only", () => {
     const forUnknown = queueMessage(
       bouncedEvent({
         eventId: "ev-unknown",
-        messageId: "<elsewhere@saasmail.test>",
+        messageId: "<elsewhere@postyard.test>",
       }),
       2,
     );
@@ -253,12 +253,12 @@ describe("correlation is by Message-ID only", () => {
       {
         id: "cloudflare:ev-older",
         sentEmailId: "se-older",
-        messageId: "<older-1@saasmail.test>",
+        messageId: "<older-1@postyard.test>",
       },
       {
         id: "cloudflare:ev-unknown",
         sentEmailId: null,
-        messageId: "<elsewhere@saasmail.test>",
+        messageId: "<elsewhere@postyard.test>",
       },
     ]);
 
@@ -274,7 +274,7 @@ describe("correlation is by Message-ID only", () => {
 describe("the MCP reply_email refusal", () => {
   const ADMIN: Credentials = {
     name: "Owner",
-    email: "owner@saasmail.test",
+    email: "owner@postyard.test",
     password: "correct-horse-battery",
   };
   let token: string;

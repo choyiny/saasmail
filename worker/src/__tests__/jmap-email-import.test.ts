@@ -38,7 +38,7 @@ import {
 
 type Responses = [string, Record<string, any>, string][];
 
-const OTHER = "privacy@saasmail.test";
+const OTHER = "privacy@postyard.test";
 const CRLF = "\r\n";
 
 const PNG = Uint8Array.from([
@@ -49,7 +49,7 @@ const PNG = Uint8Array.from([
 const PDF = Uint8Array.from({ length: 256 }, (_, i) => i);
 const FORWARDED = [
   "From: Zed <zed@example.com>",
-  "To: Hello Team <hello@saasmail.test>",
+  "To: Hello Team <hello@postyard.test>",
   "Subject: The original",
   "Content-Type: text/plain; charset=utf-8",
   "",
@@ -75,7 +75,7 @@ function headers(from = INBOX, extra: string[] = []): string[] {
     "Bcc: Carol <carol@example.com>",
     "Subject: =?UTF-8?Q?Quarterly_n=C3=BCmbers?=",
     "Date: Tue, 29 Sep 2026 10:00:00 +0000",
-    "Message-ID: <import-1@saasmail.test>",
+    "Message-ID: <import-1@postyard.test>",
     "In-Reply-To: <orig-1@example.com>",
     "References: <root-1@example.com> <orig-1@example.com>",
     "X-Mailer: aerc 0.20.1",
@@ -139,7 +139,7 @@ function plainMessage(from = INBOX, to = "alice@example.com"): string {
     `To: ${to}`,
     "Subject: From aerc",
     "Date: Tue, 29 Sep 2026 10:00:00 +0000",
-    `Message-ID: <aerc-${Math.random().toString(36).slice(2)}@saasmail.test>`,
+    `Message-ID: <aerc-${Math.random().toString(36).slice(2)}@postyard.test>`,
     "MIME-Version: 1.0",
     "Content-Type: text/plain; charset=UTF-8",
     "Content-Transfer-Encoding: 8bit",
@@ -332,7 +332,7 @@ describe("Email/import", () => {
     expect(email.bcc).toEqual([{ name: "Carol", email: "carol@example.com" }]);
     expect(email.subject).toBe("Quarterly nümbers");
     expect(email.sentAt).toBe("2026-09-29T10:00:00Z");
-    expect(email.messageId).toEqual(["import-1@saasmail.test"]);
+    expect(email.messageId).toEqual(["import-1@postyard.test"]);
     expect(email.inReplyTo).toEqual(["orig-1@example.com"]);
     expect(email.references).toEqual([
       "root-1@example.com",
@@ -385,7 +385,7 @@ describe("Email/import", () => {
       (await blobBytes(authorId, created.blobId))!,
     );
     expect(rebuilt).not.toContain("X-Mailer");
-    expect(rebuilt).toContain("Message-ID: <import-1@saasmail.test>");
+    expect(rebuilt).toContain("Message-ID: <import-1@postyard.test>");
 
     // The web lists it as a mail-client draft.
     const db = getDb();
@@ -1449,7 +1449,7 @@ describe("Email/import review fixes", () => {
         .insert(inboxPermissions)
         .values({
           userId: memberId,
-          email: `extra${i}@saasmail.test`,
+          email: `extra${i}@postyard.test`,
           createdAt: now,
           createdBy: null,
         });

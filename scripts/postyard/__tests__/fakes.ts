@@ -301,7 +301,7 @@ export function fakeCloudflare(seed: FakeCloudflareSeed = {}): FakeCloudflare {
 }
 
 /**
- * A temp saasmail package under `dir` (package.json, worker/build.json, a wrangler package with a bin).
+ * A temp postyard package under `dir` (package.json, worker/build.json, a wrangler package with a bin).
  * "nested": wrangler under <root>/node_modules; "hoisted": beside the package, as npx installs it.
  * Returns the package root.
  */
@@ -315,8 +315,8 @@ export function fakePackage(
 ): string {
   const hoisted = o.wranglerLayout === "hoisted";
   const root = hoisted
-    ? join(dir, "node_modules", "saasmail")
-    : join(dir, "saasmail");
+    ? join(dir, "node_modules", "postyard")
+    : join(dir, "postyard");
   const wranglerDir = hoisted
     ? join(dir, "node_modules", "wrangler")
     : join(root, "node_modules", "wrangler");

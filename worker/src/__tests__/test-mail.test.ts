@@ -34,9 +34,9 @@ import {
   getDb,
 } from "./helpers";
 
-const TEST_INBOX = "e2e@saasmail.test";
-const NORMAL_INBOX = "support@saasmail.test";
-const OTHER_TEST_INBOX = "qa@saasmail.test";
+const TEST_INBOX = "e2e@postyard.test";
+const NORMAL_INBOX = "support@postyard.test";
+const OTHER_TEST_INBOX = "qa@postyard.test";
 
 async function addInbox(
   email: string,
@@ -256,7 +256,7 @@ describe("GET /api/test-mail/wait", () => {
       { apiKey },
     );
     const missing = await authFetch(
-      waitUrl({ inbox: "nobody@saasmail.test", since: 0, timeout: 1 }),
+      waitUrl({ inbox: "nobody@postyard.test", since: 0, timeout: 1 }),
       {
         apiKey: (
           await createTestUser({ id: "admin-2", email: "a2@example.com" })
@@ -567,7 +567,7 @@ describe("test inbox end to end", () => {
     const since = now - 1;
     const raw = [
       "From: App <no-reply@example.com>",
-      "To: e2e+run42@saasmail.test",
+      "To: e2e+run42@postyard.test",
       "Subject: Reset your password",
       "Message-ID: <run42@example.com>",
       'Content-Type: multipart/alternative; boundary="b"',
@@ -586,7 +586,7 @@ describe("test inbox end to end", () => {
     await handleEmail(
       {
         from: "no-reply@example.com",
-        to: "e2e+run42@saasmail.test",
+        to: "e2e+run42@postyard.test",
         raw: new Response(raw).body!,
         rawSize: raw.length,
         headers: new Headers(),

@@ -451,7 +451,7 @@ describe("email templates router", () => {
           method: "POST",
           body: JSON.stringify({
             to: "nobody@example.com",
-            fromAddress: "me@saasmail.test",
+            fromAddress: "me@postyard.test",
             variables: {},
           }),
         });

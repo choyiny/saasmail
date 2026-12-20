@@ -6,7 +6,7 @@ import { users } from "../db/auth.schema";
 import { jmapDrafts } from "../db/jmap-drafts.schema";
 import { jmapMessageContent } from "../db/jmap-message-content.schema";
 
-const INBOX = "drafts@saasmail.test";
+const INBOX = "drafts@postyard.test";
 
 async function seedContent(id: string, createdBy: string | null) {
   await getDb()
@@ -21,7 +21,7 @@ async function seedContent(id: string, createdBy: string | null) {
       bccJson: "[]",
       replyToJson: null,
       subject: "",
-      messageId: `${id}@saasmail.test`,
+      messageId: `${id}@postyard.test`,
       inReplyToJson: null,
       referencesJson: null,
       sentAt: "2026-09-26T10:00:00Z",

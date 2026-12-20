@@ -98,7 +98,7 @@ describe("the delivered Message-ID of a JMAP send", () => {
     expect(sent.resendId).toBe("<cf-a@cf.test>");
     // RFC 8621 §4.1.2.1: messageId is immutable. The aliased Sent Email is the
     // draft, so it still answers with the id it had as a draft.
-    expect(logicalId).toMatch(/@saasmail\.test$/);
+    expect(logicalId).toMatch(/@postyard\.test$/);
   });
 
   it("is what a follow-up cites on the wire; the follow-up keeps its own references and thread", async () => {

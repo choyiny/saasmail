@@ -52,7 +52,7 @@ import {
   getDb,
 } from "./helpers";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -298,7 +298,7 @@ describe("the storage helpers", () => {
       receivedAt: 1_780_000_000,
       now: recent,
       source: "import",
-      ourDomains: ["saasmail.test"],
+      ourDomains: ["postyard.test"],
     });
     const [row] = await getDb()
       .select()
@@ -900,7 +900,7 @@ describe("the import job", () => {
   it("knows a JMAP send by its own Message-ID", async () => {
     await getDb().run(sql`
       INSERT INTO jmap_message_content (id, inbox, from_json, to_json, cc_json, bcc_json, subject, message_id, sent_at, parts_json, text_body_json, html_body_json, attachments_json, body_values_json, preview, thread_key, raw_r2_key, size, created_at)
-      VALUES ('c1', ${INBOX}, '{}', '[]', '[]', '[]', 'Hi', 'jmap-1@saasmail.test', '2026-06-01T10:00:00Z', '{}', '[]', '[]', '[]', '{}', '', 't1', 'k', 1, 0)
+      VALUES ('c1', ${INBOX}, '{}', '[]', '[]', '[]', 'Hi', 'jmap-1@postyard.test', '2026-06-01T10:00:00Z', '{}', '[]', '[]', '[]', '{}', '', 't1', 'k', 1, 0)
     `);
     await getDb().run(sql`
       INSERT INTO sent_emails (id, from_address, to_address, subject, message_id, status, jmap_content_id, sent_at, created_at)
@@ -912,7 +912,7 @@ describe("the import job", () => {
           from: INBOX,
           to: "bob@example.com",
           subject: "Hi",
-          id: "jmap-1@saasmail.test",
+          id: "jmap-1@postyard.test",
         }),
       ]),
     );
@@ -1064,7 +1064,7 @@ describe("the import API", () => {
       method: "POST",
       apiKey: adminKey,
       body: JSON.stringify({
-        inbox: "nobody@saasmail.test",
+        inbox: "nobody@postyard.test",
         filename: "x.mbox",
         size: 10,
       }),

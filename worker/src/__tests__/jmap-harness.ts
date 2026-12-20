@@ -22,8 +22,8 @@ import type { MethodResponse } from "../jmap/result-reference";
 import { authFetch, getDb } from "./helpers";
 import { acct, idn, sys } from "./jmap-ids";
 
-export const MINE = "mine@saasmail.test";
-export const OTHER = "other@saasmail.test";
+export const MINE = "mine@postyard.test";
+export const OTHER = "other@postyard.test";
 export const ALL_CAPABILITIES = [
   CORE_CAPABILITY,
   MAIL_CAPABILITY,

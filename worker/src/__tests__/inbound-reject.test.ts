@@ -27,7 +27,7 @@ import {
   getDb,
 } from "./helpers";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 
 function inboundMessage(options: {
   to?: string;
@@ -197,7 +197,7 @@ describe("selecting the matching rules", () => {
     await addRule({ id: "d", actions: [{ type: "archive" }], position: 3 });
 
     const matched = await selectMatchingRules(getDb(), {
-      inbox: "Support@SaaSmail.test",
+      inbox: "Support@PostYard.test",
       message,
     });
     expect(matched.map((entry) => entry.rule.id)).toEqual(["a", "c"]);
@@ -342,7 +342,7 @@ describe("mail to an address that is not an inbox", () => {
   it("is stored by default (catch-all)", async () => {
     expect(
       await deliver({
-        to: "nobody@saasmail.test",
+        to: "nobody@postyard.test",
         messageId: "u1@example.com",
       }),
     ).toEqual([]);
@@ -353,7 +353,7 @@ describe("mail to an address that is not an inbox", () => {
     await setRejectUnknownRecipients(getDb(), true);
     expect(
       await deliver({
-        to: "nobody@saasmail.test",
+        to: "nobody@postyard.test",
         messageId: "u2@example.com",
       }),
     ).toEqual(["No such mailbox"]);
@@ -366,7 +366,7 @@ describe("mail to an address that is not an inbox", () => {
     expect(event).toMatchObject({ actorType: "system", targetType: "inbox" });
     expect(JSON.parse(event.details!)).toMatchObject({
       reason: "unknown_recipient",
-      recipient: "nobody@saasmail.test",
+      recipient: "nobody@postyard.test",
     });
   });
 
@@ -375,12 +375,12 @@ describe("mail to an address that is not an inbox", () => {
     const { userId } = await createTestUser({ role: "member" });
     await getDb().insert(inboxPermissions).values({
       userId,
-      email: "sales@saasmail.test",
+      email: "sales@postyard.test",
       createdAt: 1,
       createdBy: null,
     });
     expect(
-      await deliver({ to: "Sales@saasmail.test", messageId: "u4@example.com" }),
+      await deliver({ to: "Sales@postyard.test", messageId: "u4@example.com" }),
     ).toEqual([]);
     expect((await storedCounts()).emails).toBe(1);
   });
@@ -395,7 +395,7 @@ describe("mail to an address that is not an inbox", () => {
     });
     expect(
       await deliver({
-        to: "nobody@saasmail.test",
+        to: "nobody@postyard.test",
         from: "bob@spam.example",
         messageId: "u5@spam.example",
       }),
@@ -404,8 +404,8 @@ describe("mail to an address that is not an inbox", () => {
 
   it("lists the addresses with recent mail that would start bouncing", async () => {
     const { apiKey } = await createTestUser();
-    await deliver({ to: "typo@saasmail.test", messageId: "t1@example.com" });
-    await deliver({ to: "typo@saasmail.test", messageId: "t2@example.com" });
+    await deliver({ to: "typo@postyard.test", messageId: "t1@example.com" });
+    await deliver({ to: "typo@postyard.test", messageId: "t2@example.com" });
     await deliver({ to: INBOX, messageId: "t3@example.com" });
     const res = await authFetch("/api/admin/settings/unknown-recipients", {
       apiKey,
@@ -414,7 +414,7 @@ describe("mail to an address that is not an inbox", () => {
     expect(await res.json()).toEqual({
       addresses: [
         {
-          address: "typo@saasmail.test",
+          address: "typo@postyard.test",
           count: 2,
           lastReceivedAt: expect.any(Number),
         },
@@ -426,7 +426,7 @@ describe("mail to an address that is not an inbox", () => {
     await setRejectUnknownRecipients(getDb(), true);
     expect(
       await deliver({
-        to: "Support@SaaSmail.Test",
+        to: "Support@PostYard.Test",
         messageId: "u3@example.com",
       }),
     ).toEqual([]);

@@ -1,24 +1,24 @@
 ---
-name: use-saasmail
-description: Send transactional emails and enroll recipients in drip sequences through a deployed saasmail instance's HTTP API. Use this skill whenever the user wants to programmatically send mail, fire off a template, kick off an onboarding/drip sequence, manage recipient enrollment, or integrate their app with their self-hosted saasmail server — even if they don't name the product (e.g. "send a welcome email from my Worker", "enroll this signup in my onboarding drip", "POST to /api/send", "use my mail API").
+name: use-postyard
+description: Send transactional emails and enroll recipients in drip sequences through a deployed Postyard instance's HTTP API. Use this skill whenever the user wants to programmatically send mail, fire off a template, kick off an onboarding/drip sequence, manage recipient enrollment, or integrate their app with their self-hosted Postyard server — even if they don't name the product (e.g. "send a welcome email from my Worker", "enroll this signup in my onboarding drip", "POST to /api/send", "use my mail API").
 ---
 
-# Using the saasmail HTTP API
+# Using the Postyard HTTP API
 
-saasmail is a self-hosted email server on Cloudflare Workers. Once a user has a deployed instance, they interact with it from their own apps over HTTP. This skill covers the three things callers do most:
+Postyard is a self-hosted email server on Cloudflare Workers. Once a user has a deployed instance, they interact with it from their own apps over HTTP. This skill covers the three things callers do most:
 
 1. Send a one-off email (with or without attachments).
 2. Send an email rendered from a saved **template**.
 3. Enroll a person in a **sequence** (a multi-step drip campaign), and manage that enrollment.
 
-If the user hasn't deployed saasmail yet, point them at `/saasmail-onboarding` first — without a running instance there's no API to call.
+If the user hasn't deployed Postyard yet, point them at `/postyard-onboarding` first — without a running instance there's no API to call.
 
 ## Two pieces of info you always need
 
 Before writing any request, get these from the user (or confirm them):
 
 - **Base URL** — the host their instance is deployed at, e.g. `https://mail.example.com`. There is no shared SaaS endpoint; every instance is the user's own Worker.
-- **API key** — a string like `sk_abc123...`. Generated in the saasmail UI under **Settings → API Keys** (or `POST /api/api-keys`). It's shown **once** at creation. Send it as `Authorization: Bearer sk_...` on every request.
+- **API key** — a string like `sk_abc123...`. Generated in the Postyard UI under **Settings → API Keys** (or `POST /api/api-keys`). It's shown **once** at creation. Send it as `Authorization: Bearer sk_...` on every request.
 
 If the user hasn't created a key yet, tell them where to do it rather than guessing. Keys are gated behind a passkey in non-dev environments, so they may need to register a passkey first.
 
@@ -54,7 +54,7 @@ Optional fields worth knowing:
 
 ### Always send an idempotency key
 
-Generate one key per message you intend to send (a UUID) and pass it as the `Idempotency-Key` header on every attempt of that message. If a request times out and you retry with the same key, saasmail returns the first response (with the header `Idempotency-Replayed: true`) instead of sending a second copy. The same works on `/api/send/reply/{emailId}` and `/api/email-templates/{slug}/send`.
+Generate one key per message you intend to send (a UUID) and pass it as the `Idempotency-Key` header on every attempt of that message. If a request times out and you retry with the same key, Postyard returns the first response (with the header `Idempotency-Replayed: true`) instead of sending a second copy. The same works on `/api/send/reply/{emailId}` and `/api/email-templates/{slug}/send`.
 
 - Same key, different message → `422` `IDEMPOTENCY_KEY_REUSED`: you reused a key by mistake; make a new one.
 - Same key while the first attempt is still running → `409` `IDEMPOTENCY_IN_PROGRESS` with `Retry-After: 2`: wait and retry with the same key.
@@ -67,16 +67,16 @@ Generate one key per message you intend to send (a UUID) and pass it as the `Ide
 **curl, no attachments:**
 
 ```bash
-curl -X POST "$SAASMAIL_URL/api/send" \
-  -H "Authorization: Bearer $SAASMAIL_KEY" \
+curl -X POST "$POSTYARD_URL/api/send" \
+  -H "Authorization: Bearer $POSTYARD_KEY" \
   -F 'payload={"to":"alice@example.com","fromAddress":"noreply@yourdomain.com","subject":"Welcome","bodyHtml":"<p>Hi Alice!</p>","bodyText":"Hi Alice!"}'
 ```
 
 **curl, with attachments:**
 
 ```bash
-curl -X POST "$SAASMAIL_URL/api/send" \
-  -H "Authorization: Bearer $SAASMAIL_KEY" \
+curl -X POST "$POSTYARD_URL/api/send" \
+  -H "Authorization: Bearer $POSTYARD_KEY" \
   -F 'payload={"to":"alice@example.com","fromAddress":"noreply@yourdomain.com","subject":"Your receipt","bodyHtml":"<p>See attached.</p>"}' \
   -F 'files=@receipt.pdf' \
   -F 'files=@invoice.pdf'
@@ -103,10 +103,10 @@ fd.append(
 
 // One key per message, created before the first attempt and reused on retry.
 const idempotencyKey = crypto.randomUUID();
-const res = await fetch(`${SAASMAIL_URL}/api/send`, {
+const res = await fetch(`${POSTYARD_URL}/api/send`, {
   method: "POST",
   headers: {
-    Authorization: `Bearer ${SAASMAIL_KEY}`,
+    Authorization: `Bearer ${POSTYARD_KEY}`,
     "Idempotency-Key": idempotencyKey,
   },
   body: fd,
@@ -114,7 +114,7 @@ const res = await fetch(`${SAASMAIL_URL}/api/send`, {
 const { id, resendId, status, attachmentIds } = await res.json();
 ```
 
-A successful response is `201` with `{ id, resendId, status, attachmentIds }`. `status` is `"sent"` on success, `"retrying"` if the provider failed transiently (saasmail retries every 15 minutes for about 24 hours; check GET /api/outbox or the Outbox tab for the outcome), `"failed"` if the provider rejected permanently, `"suppressed"` if every recipient was on the suppression list.
+A successful response is `201` with `{ id, resendId, status, attachmentIds }`. `status` is `"sent"` on success, `"retrying"` if the provider failed transiently (Postyard retries every 15 minutes for about 24 hours; check GET /api/outbox or the Outbox tab for the outcome), `"failed"` if the provider rejected permanently, `"suppressed"` if every recipient was on the suppression list.
 
 ### Learning what happened to it
 
@@ -128,17 +128,17 @@ Sending to a recipient **cancels any active sequence enrollment** for that perso
 
 Templates let you store the subject + HTML body once and render with variables at send time. Variables in templates use `{{name}}` syntax (Mustache-flavored, but a stricter grammar of its own).
 
-This section covers _sending_ through an existing template. To write or edit one — conditionals, loops, optional variables, escaping — use `/create-saasmail-template`, which documents the grammar and the required-vs-optional contract in full.
+This section covers _sending_ through an existing template. To write or edit one — conditionals, loops, optional variables, escaping — use `/create-postyard-template`, which documents the grammar and the required-vs-optional contract in full.
 
 ### Discover templates and their variables
 
 ```bash
 # List all templates available to this caller
-curl -H "Authorization: Bearer $SAASMAIL_KEY" "$SAASMAIL_URL/api/email-templates"
+curl -H "Authorization: Bearer $POSTYARD_KEY" "$POSTYARD_URL/api/email-templates"
 
 # Get the required variables for a given template
-curl -H "Authorization: Bearer $SAASMAIL_KEY" \
-  "$SAASMAIL_URL/api/email-templates/welcome-email/variables"
+curl -H "Authorization: Bearer $POSTYARD_KEY" \
+  "$POSTYARD_URL/api/email-templates/welcome-email/variables"
 # → { "variables": ["firstName", "verifyUrl"],   ← must supply, or the send 400s
 #     "optional":  ["couponCode"],               ← render empty when absent
 #     "sections":  [{ "name": "items", "inverted": false,
@@ -156,8 +156,8 @@ Always call the `/variables` endpoint before sending if you don't know the templ
 `POST /api/email-templates/{slug}/send` — **`application/json`** (different content type from `/api/send`!).
 
 ```bash
-curl -X POST "$SAASMAIL_URL/api/email-templates/welcome-email/send" \
-  -H "Authorization: Bearer $SAASMAIL_KEY" \
+curl -X POST "$POSTYARD_URL/api/email-templates/welcome-email/send" \
+  -H "Authorization: Bearer $POSTYARD_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "to": "alice@example.com",
@@ -177,7 +177,7 @@ Sequences are saved series of (template, delay) steps. Enrolling a person schedu
 ### Find the sequence you want
 
 ```bash
-curl -H "Authorization: Bearer $SAASMAIL_KEY" "$SAASMAIL_URL/api/sequences"
+curl -H "Authorization: Bearer $POSTYARD_KEY" "$POSTYARD_URL/api/sequences"
 ```
 
 Each item has an `id`, `name`, and `steps` (array of `{ order, templateSlug, delayHours }`). Note the `id` — that's what you enroll into.
@@ -188,7 +188,7 @@ Each item has an `id`, `name`, and `steps` (array of `{ order, templateSlug, del
 
 You can reference the recipient two ways:
 
-- `personEmail` — by email. If no person exists with that address yet, saasmail creates one.
+- `personEmail` — by email. If no person exists with that address yet, Postyard creates one.
 - `personId` — by their existing internal id (use this if you already have it).
 
 Required: `fromAddress` (a sender identity you own). Optional:
@@ -198,8 +198,8 @@ Required: `fromAddress` (a sender identity you own). Optional:
 - `delayOverrides` — object mapping step `order` (as string) → hours, to override the template-defined delay (e.g. `{ "3": 48 }` to push step 3 to 48h after step 2). The first step still sends immediately regardless of any override on it.
 
 ```bash
-curl -X POST "$SAASMAIL_URL/api/sequences/seq_abc123/enroll" \
-  -H "Authorization: Bearer $SAASMAIL_KEY" \
+curl -X POST "$POSTYARD_URL/api/sequences/seq_abc123/enroll" \
+  -H "Authorization: Bearer $POSTYARD_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "personEmail": "alice@example.com",
@@ -220,13 +220,13 @@ A person can only be in **one active sequence at a time**. Trying to enroll some
 
 ```bash
 # What's this person currently enrolled in?
-curl -H "Authorization: Bearer $SAASMAIL_KEY" \
-  "$SAASMAIL_URL/api/sequences/people/$PERSON_ID/enrollment"
+curl -H "Authorization: Bearer $POSTYARD_KEY" \
+  "$POSTYARD_URL/api/sequences/people/$PERSON_ID/enrollment"
 # → { enrollment, scheduledEmails, sequenceName }  (enrollment is null if none active)
 
 # Cancel an enrollment by id
-curl -X DELETE -H "Authorization: Bearer $SAASMAIL_KEY" \
-  "$SAASMAIL_URL/api/sequences/enrollments/$ENROLLMENT_ID"
+curl -X DELETE -H "Authorization: Bearer $POSTYARD_KEY" \
+  "$POSTYARD_URL/api/sequences/enrollments/$ENROLLMENT_ID"
 ```
 
 Cancellation also marks every pending/queued sequence email as `cancelled` — they won't fire later.
@@ -237,7 +237,7 @@ As noted above, calling `/api/send` (or `/api/send/reply/{emailId}`) for a perso
 
 ## Errors you'll actually hit
 
-- `403` on `fromAddress` — that address isn't one of this caller's allowed sender identities. Don't retry; pick a valid one or have the user add the identity in their saasmail UI.
+- `403` on `fromAddress` — that address isn't one of this caller's allowed sender identities. Don't retry; pick a valid one or have the user add the identity in their Postyard UI.
 - `400 "Missing required template variables"` — the response body includes `missingVariables` and `requiredVariables`. Use those to either supply the values or fail clearly back to the user.
 - `400 "Person is already in an active sequence"` on enroll — see above.
 - `404 "Template not found"` / `"Sequence not found"` — slug or id is wrong. List the resources to find the right one before retrying.

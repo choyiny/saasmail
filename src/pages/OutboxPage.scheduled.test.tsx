@@ -18,7 +18,7 @@ const SEND_AT = Math.floor(Date.now() / 1000) + 3600;
 const ITEM = {
   id: "sub-1",
   sentEmailId: "sent-1",
-  fromAddress: "hello@saasmail.test",
+  fromAddress: "hello@postyard.test",
   toAddress: "alice@example.com",
   subject: "Quarterly numbers",
   sendAt: SEND_AT,

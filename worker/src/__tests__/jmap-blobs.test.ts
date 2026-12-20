@@ -19,7 +19,7 @@ import {
 } from "../jmap/blobs";
 import { acct, att, upl } from "./jmap-ids";
 
-const INBOX = "mine@saasmail.test";
+const INBOX = "mine@postyard.test";
 
 async function seedUpload(userId: string, id: string, text: string) {
   const r2Key = `jmap-uploads/${userId}/${id}`;
@@ -118,7 +118,7 @@ describe("resolveReadableBlob", () => {
     expect(
       await resolveReadableBlob(
         getDb(),
-        { isAdmin: false, inboxes: ["someone-else@saasmail.test"] },
+        { isAdmin: false, inboxes: ["someone-else@postyard.test"] },
         userId,
         att("att-1"),
       ),

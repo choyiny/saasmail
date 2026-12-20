@@ -1,9 +1,9 @@
 ---
-name: update-saasmail
-description: Update a deployed saasmail instance to the latest release (npx postyard@latest upgrade), or sync a fork or local clone with https://github.com/choyiny/saasmail. Use this skill whenever the user wants to update saasmail, upgrade it, get the latest saasmail, pull upstream changes, sync or rebase on upstream, or says "/update-saasmail". For a fork it adds the upstream remote if missing, rebases local commits on upstream/main, auto-stashes uncommitted work, and prefers upstream on conflicts.
+name: update-postyard
+description: Update a deployed Postyard instance to the latest release (npx postyard@latest upgrade), or sync a fork or local clone of Postyard with https://github.com/mrkpatchaa/postyard. Use this skill whenever the user wants to update Postyard, upgrade it, get the latest Postyard, pull upstream changes, sync or rebase on upstream, or says "/update-postyard". For a fork it adds the upstream remote if missing, rebases local commits on upstream/main, auto-stashes uncommitted work, and prefers upstream on conflicts.
 ---
 
-# Update saasmail
+# Update Postyard
 
 Two paths. Pick by how the instance was installed:
 
@@ -34,11 +34,11 @@ Ask if unsure. Never deploy from a clone with `yarn deploy` for an install the p
 
 ## Sync a fork from upstream
 
-Sync the local saasmail fork with the latest changes from `choyiny/saasmail` while preserving the user's local commits on top.
+Sync the local Postyard fork or clone with the latest changes from `mrkpatchaa/postyard` while preserving the user's local commits on top.
 
 ### Why this exists
 
-The user maintains a fork (or local clone) of `https://github.com/choyiny/saasmail` with their own commits layered on top. They want a one-shot command that:
+The user maintains a fork (or local clone) of `https://github.com/mrkpatchaa/postyard` with their own commits layered on top. They want a one-shot command that:
 
 1. Grabs the latest upstream state.
 2. Replays their local commits on top (so local work stays at HEAD).
@@ -50,24 +50,25 @@ Regular `git pull` creates merge commits and doesn't give conflict preference. R
 
 Before running anything, confirm:
 
-- Working directory is the saasmail repo (check for `wrangler.jsonc` or `wrangler.jsonc.example` and `worker/` directory). If not, stop and tell the user.
+- Working directory is a Postyard checkout (check for `wrangler.jsonc` or `wrangler.jsonc.example` and `worker/` directory). If not, stop and tell the user.
 - The current branch is the one they want to update. Usually `main`. If they're on a feature branch, ask which branch to rebase onto upstream/main before proceeding.
 
 ### Steps
 
 #### 1. Ensure the `upstream` remote exists
 
-Run `git remote -v` and check for an `upstream` entry pointing at `https://github.com/choyiny/saasmail` (allow `.git` suffix and `git@github.com:choyiny/saasmail.git` SSH form).
+Run `git remote -v` and check for an `upstream` entry pointing at `https://github.com/mrkpatchaa/postyard` (allow `.git` suffix and `git@github.com:mrkpatchaa/postyard.git` SSH form).
 
-- If missing: `git remote add upstream https://github.com/choyiny/saasmail.git`
-- If present but pointing elsewhere: stop and ask the user — don't silently rewrite a remote they configured deliberately.
+- If missing: `git remote add upstream https://github.com/mrkpatchaa/postyard.git`
+- If it points at `choyiny/saasmail` (the project Postyard was renamed from; older versions of this skill added it): stop and tell the user. Rebasing onto it brings in database migrations that clash with Postyard's. Offer `git remote set-url upstream https://github.com/mrkpatchaa/postyard.git` and run it only on their yes.
+- If present but pointing anywhere else: stop and ask the user — don't silently rewrite a remote they configured deliberately.
 
 #### 2. Stash uncommitted changes if any
 
 Run `git status --porcelain`. If there is any output (tracked modifications or staged changes):
 
 ```bash
-git stash push -u -m "update-saasmail auto-stash"
+git stash push -u -m "update-postyard auto-stash"
 ```
 
 Remember that you stashed, so you can restore at the end. Untracked-but-ignored files are fine to leave alone (`-u` covers untracked, not ignored).

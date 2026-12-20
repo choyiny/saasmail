@@ -29,7 +29,7 @@ const V2_URL = "https://app.test/unsubscribe?token=v2-per-list-token";
 
 const base = {
   env: env as unknown as CloudflareBindings,
-  from: "News <news@saasmail.test>",
+  from: "News <news@postyard.test>",
   subject: "Weekly",
   transactional: false,
 };
@@ -107,7 +107,7 @@ describe("unsubscribeContext", () => {
       html: "<p>{{unsubscribe_url}}</p>",
       // Exactly what the outbox round-trips from the original attempt.
       headers: {
-        "Message-ID": "<m1@saasmail.test>",
+        "Message-ID": "<m1@postyard.test>",
         "List-Unsubscribe": `<${V2_URL}>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
       },
@@ -118,7 +118,7 @@ describe("unsubscribeContext", () => {
     expect(sent.headers?.["List-Unsubscribe"]).toBe(`<${V2_URL}>`);
     expect(sent.html).toContain(V2_URL);
     // The original Message-ID is preserved too, as it already was.
-    expect(sent.headers?.["Message-ID"]).toBe("<m1@saasmail.test>");
+    expect(sent.headers?.["Message-ID"]).toBe("<m1@postyard.test>");
   });
 
   /**
@@ -156,7 +156,7 @@ describe("unsubscribeContext", () => {
       html: "<p>Receipt</p>",
       unsubscribeContext: { url: V2_URL },
       env: env as unknown as CloudflareBindings,
-      from: "News <news@saasmail.test>",
+      from: "News <news@postyard.test>",
       subject: "Receipt",
       transactional: true,
     });

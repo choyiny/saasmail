@@ -84,6 +84,17 @@ The test database schema in `worker/src/__tests__/helpers.ts` is hand-maintained
 
 Details: [`migrations/README.md`](./migrations/README.md). Apply with `yarn db:migrate:dev` / `yarn db:migrate:prod`.
 
+## Syncing from saasmail (maintainers)
+
+Postyard started as a fork of saasmail and still takes its changes by hand. Users and forks sync from `mrkpatchaa/postyard` instead (`/update-postyard`, [Updating](./docs/updating.md#forks-and-modified-code)).
+
+1. `git fetch https://github.com/choyiny/saasmail main`, then merge `FETCH_HEAD` into a new branch off `main`. Merge, never rebase.
+2. On conflicts the fork's side wins; take upstream's one-line additions (a new import, a new key, a new list entry) by hand.
+3. Port upstream's migrations as [Upstream migrations](./docs/updating.md#upstream-migrations) describes.
+4. Land the PR with a merge commit, not a squash, so the next merge finds the common ancestor.
+
+Never run `npx saasmail upgrade` on a Postyard install: saasmail's migrations clash with Postyard's.
+
 ## API surface
 
 Backend routes are Hono + Zod OpenAPI under `worker/src/routers/`. Spec is served at `/doc` (JSON) and `/swagger-ui` (not `/openapi.json` / `/api/doc`). When changing request/response shapes, update the zod-openapi schemas so `/doc` stays accurate.

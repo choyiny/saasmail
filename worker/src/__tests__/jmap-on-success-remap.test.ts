@@ -19,7 +19,7 @@ import {
 
 type Responses = [string, Record<string, any>, string][];
 
-const OTHER = "privacy@saasmail.test";
+const OTHER = "privacy@postyard.test";
 
 async function addOtherInbox() {
   const now = Math.floor(Date.now() / 1000);
@@ -223,8 +223,8 @@ describe("plain Email/set stays strict", () => {
 });
 
 describe("remapOnSuccessPatch", () => {
-  const A = "a@saasmail.test";
-  const B = "b@saasmail.test";
+  const A = "a@postyard.test";
+  const B = "b@postyard.test";
   const descriptors = new Map<string, MailboxDescriptor>();
   for (const inbox of [A, B]) {
     for (const role of ["inbox", "drafts", "sent", "trash"] as const) {

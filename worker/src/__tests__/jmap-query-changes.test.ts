@@ -23,7 +23,7 @@ import {
 } from "./helpers";
 import { acct, mbx, rid, sys } from "./jmap-ids";
 
-const MINE = "mine@saasmail.test";
+const MINE = "mine@postyard.test";
 
 async function addIdentity(email: string) {
   const now = Math.floor(Date.now() / 1000);

@@ -161,4 +161,4 @@ block in `style="white-space: pre-line"`.
 
 ---
 
-**See also:** [Sequences](sequences.md) · [Suppressions and unsubscribe](suppressions.md) for `{{unsubscribe_url}}` · the `/create-saasmail-template` Claude Code skill
+**See also:** [Sequences](sequences.md) · [Suppressions and unsubscribe](suppressions.md) for `{{unsubscribe_url}}` · the `/create-postyard-template` Claude Code skill

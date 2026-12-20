@@ -126,17 +126,17 @@ describe("people router", () => {
       await createTestEmail({
         id: "e1",
         personId: "s1",
-        recipient: "inbox@saasmail.test",
+        recipient: "inbox@postyard.test",
       });
       await createTestEmail({
         id: "e2",
         personId: "s2",
-        recipient: "other@saasmail.test",
+        recipient: "other@postyard.test",
         messageId: "msg-2@example.com",
       });
 
       const res = await authFetch(
-        "/api/people?recipient=inbox%40saasmail.test",
+        "/api/people?recipient=inbox%40postyard.test",
         {
           apiKey,
         },
@@ -210,12 +210,12 @@ describe("people router", () => {
       await createTestEmail({
         id: "e1",
         personId: "s1",
-        recipient: "support@saasmail.test",
+        recipient: "support@postyard.test",
       });
       await createTestEmail({
         id: "e2",
         personId: "s2",
-        recipient: "alpha@saasmail.test",
+        recipient: "alpha@postyard.test",
         messageId: "msg-2@example.com",
       });
 
@@ -223,8 +223,8 @@ describe("people router", () => {
         apiKey,
       });
       const body = await res.json();
-      expect(body.data[0].recipients?.[0]).toBe("alpha@saasmail.test");
-      expect(body.data[1].recipients?.[0]).toBe("support@saasmail.test");
+      expect(body.data[0].recipients?.[0]).toBe("alpha@postyard.test");
+      expect(body.data[1].recipients?.[0]).toBe("support@postyard.test");
     });
 
     it("flips the sort order when direction=desc on inbox sort", async () => {
@@ -233,12 +233,12 @@ describe("people router", () => {
       await createTestEmail({
         id: "e1",
         personId: "s1",
-        recipient: "support@saasmail.test",
+        recipient: "support@postyard.test",
       });
       await createTestEmail({
         id: "e2",
         personId: "s2",
-        recipient: "alpha@saasmail.test",
+        recipient: "alpha@postyard.test",
         messageId: "msg-2@example.com",
       });
 
@@ -247,8 +247,8 @@ describe("people router", () => {
         { apiKey },
       );
       const body = await res.json();
-      expect(body.data[0].recipients?.[0]).toBe("support@saasmail.test");
-      expect(body.data[1].recipients?.[0]).toBe("alpha@saasmail.test");
+      expect(body.data[0].recipients?.[0]).toBe("support@postyard.test");
+      expect(body.data[1].recipients?.[0]).toBe("alpha@postyard.test");
     });
 
     it("excludes blocked senders (email + domain) from grouped results and aggregates", async () => {

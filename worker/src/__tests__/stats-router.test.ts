@@ -40,34 +40,34 @@ describe("stats router", () => {
         id: "e1",
         personId: "s1",
         isRead: 0,
-        recipient: "inbox@saasmail.test",
+        recipient: "inbox@postyard.test",
       });
       await createTestEmail({
         id: "e2",
         personId: "s2",
         isRead: 1,
         messageId: "msg-2@test.com",
-        recipient: "inbox@saasmail.test",
+        recipient: "inbox@postyard.test",
       });
       await createTestEmail({
         id: "e3",
         personId: "s1",
         isRead: 0,
         messageId: "msg-3@test.com",
-        recipient: "other@saasmail.test",
+        recipient: "other@postyard.test",
       });
       const now = Math.floor(Date.now() / 1000);
       await getDb()
         .insert(senderIdentities)
         .values([
           {
-            email: "inbox@saasmail.test",
+            email: "inbox@postyard.test",
             displayName: null,
             createdAt: now,
             updatedAt: now,
           },
           {
-            email: "other@saasmail.test",
+            email: "other@postyard.test",
             displayName: null,
             createdAt: now,
             updatedAt: now,
@@ -81,11 +81,11 @@ describe("stats router", () => {
       // One unread row (s1), even with unread mail at two inboxes.
       expect(data.unreadCount).toBe(1);
       expect(data.inboxUnread).toEqual({
-        "inbox@saasmail.test": 1,
-        "other@saasmail.test": 1,
+        "inbox@postyard.test": 1,
+        "other@postyard.test": 1,
       });
-      expect(data.recipients).toContain("inbox@saasmail.test");
-      expect(data.recipients).toContain("other@saasmail.test");
+      expect(data.recipients).toContain("inbox@postyard.test");
+      expect(data.recipients).toContain("other@postyard.test");
     });
 
     it("recipients comes from sender_identities, not received emails", async () => {
@@ -94,13 +94,13 @@ describe("stats router", () => {
       await createTestEmail({
         id: "e1",
         personId: "s1",
-        recipient: "received-only@saasmail.test",
+        recipient: "received-only@postyard.test",
       });
       // And a sender_identity that has no received mail yet — e.g. freshly
       // created via POST /api/admin/inboxes.
       const now = Math.floor(Date.now() / 1000);
       await getDb().insert(senderIdentities).values({
-        email: "created-only@saasmail.test",
+        email: "created-only@postyard.test",
         displayName: "Fresh",
         createdAt: now,
         updatedAt: now,
@@ -108,8 +108,8 @@ describe("stats router", () => {
 
       const res = await authFetch("/api/stats", { apiKey });
       const data = await res.json();
-      expect(data.recipients).toEqual(["created-only@saasmail.test"]);
-      expect(data.recipients).not.toContain("received-only@saasmail.test");
+      expect(data.recipients).toEqual(["created-only@postyard.test"]);
+      expect(data.recipients).not.toContain("received-only@postyard.test");
     });
 
     it("filters by recipient", async () => {
@@ -118,18 +118,18 @@ describe("stats router", () => {
         id: "e1",
         personId: "s1",
         isRead: 0,
-        recipient: "inbox@saasmail.test",
+        recipient: "inbox@postyard.test",
       });
       await createTestEmail({
         id: "e2",
         personId: "s1",
         isRead: 0,
         messageId: "msg-2@test.com",
-        recipient: "other@saasmail.test",
+        recipient: "other@postyard.test",
       });
 
       const res = await authFetch(
-        "/api/stats?recipient=inbox%40saasmail.test",
+        "/api/stats?recipient=inbox%40postyard.test",
         {
           apiKey,
         },
@@ -163,7 +163,7 @@ describe("stats router", () => {
         personId: "p-read",
         messageId: "g1@x",
         conversationId: "conv1",
-        recipient: "team@saasmail.test",
+        recipient: "team@postyard.test",
       });
     });
 
@@ -189,14 +189,14 @@ describe("stats router", () => {
       const data = await stats();
       expect(data.unreadCount).toBe(5);
       expect(data.inboxUnread).toEqual({
-        "inbox@saasmail.test": 4,
-        "team@saasmail.test": 1,
+        "inbox@postyard.test": 4,
+        "team@postyard.test": 1,
       });
       expect(data.unreadCount).toBe((await inboxUnreadIds()).length);
     });
 
     it("narrows unreadCount to ?recipient=", async () => {
-      const res = await authFetch("/api/stats?recipient=team%40saasmail.test", {
+      const res = await authFetch("/api/stats?recipient=team%40postyard.test", {
         apiKey,
       });
       expect((await res.json()).unreadCount).toBe(1);

@@ -19,8 +19,8 @@ const SHA = "0123456789abcdef0123456789abcdef01234567";
 
 const CONFIG = `{
   // The deployment's config.
-  "name": "saasmail",
-  "d1_databases": [{ "binding": "DB", "database_name": "saasmail-db" }],
+  "name": "postyard",
+  "d1_databases": [{ "binding": "DB", "database_name": "postyard-db" }],
   "ai": { "binding": "AI" },
   "r2_buckets": [{ "binding": "R2", "bucket_name": "att" },],
   "queues": { "producers": [{ "binding": "EMAIL_QUEUE", "queue": "q" }] },
@@ -169,8 +169,8 @@ describe("parseArgs", () => {
 describe("parseWranglerConfig", () => {
   it("parses JSONC with comments and trailing commas", () => {
     const c = parseWranglerConfig(CONFIG);
-    expect(c.name).toBe("saasmail");
-    expect(c.database).toBe("saasmail-db");
+    expect(c.name).toBe("postyard");
+    expect(c.database).toBe("postyard-db");
     expect([...c.bindings].sort()).toEqual(
       [
         "AI",
@@ -497,7 +497,7 @@ describe("main", () => {
                 matchers: [
                   { type: "literal", field: "to", value: "help@example.com" },
                 ],
-                actions: [{ type: "worker", value: ["saasmail"] }],
+                actions: [{ type: "worker", value: ["postyard"] }],
               },
             ],
           });
@@ -519,13 +519,13 @@ describe("main", () => {
 
 describe("Email Routing rules", () => {
   // Per zone: the address's literal rule (if any) wins over the catch-all, and
-  // only an action that names this Worker (`saasmail` in CONFIG) routes to it.
+  // only an action that names this Worker (`postyard` in CONFIG) routes to it.
   const toWorker = (name) => [{ type: "worker", value: [name] }];
   const ZONES = {
-    "one.test": { rules: [], catchAll: toWorker("saasmail") },
+    "one.test": { rules: [], catchAll: toWorker("postyard") },
     "two.test": {
       rules: [{ to: "b@two.test", actions: toWorker("other-worker") }],
-      catchAll: toWorker("saasmail"),
+      catchAll: toWorker("postyard"),
     },
     "three.test": { rules: [], catchAll: toWorker("other-worker") },
     "four.test": {
@@ -535,20 +535,20 @@ describe("Email Routing rules", () => {
           actions: [{ type: "forward", value: ["d@elsewhere.test"] }],
         },
       ],
-      catchAll: toWorker("saasmail"),
+      catchAll: toWorker("postyard"),
     },
     "five.test": {
-      rules: [{ to: "E@Five.test", actions: toWorker("saasmail") }],
+      rules: [{ to: "E@Five.test", actions: toWorker("postyard") }],
       catchAll: { enabled: false },
     },
     // A catch-all covers the apex only: sub.seven.test needs its own rule.
-    "seven.test": { rules: [], catchAll: toWorker("saasmail") },
+    "seven.test": { rules: [], catchAll: toWorker("postyard") },
     // A disabled literal rule is not applied: the catch-all decides.
     "six.test": {
       rules: [
         { to: "f@six.test", actions: toWorker("other-worker"), enabled: false },
       ],
-      catchAll: toWorker("saasmail"),
+      catchAll: toWorker("postyard"),
     },
   };
 
@@ -733,7 +733,7 @@ describe("the entry point", () => {
     // module path skips main() there and exits 0, so a failing deploy passes.
     const script = resolve("scripts/doctor.mjs");
     const link = join(
-      mkdtempSync(join(tmpdir(), "saasmail-doctor-")),
+      mkdtempSync(join(tmpdir(), "postyard-doctor-")),
       "doctor.mjs",
     );
     symlinkSync(script, link);

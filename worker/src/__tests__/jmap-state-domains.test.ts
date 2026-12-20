@@ -14,7 +14,7 @@ import { senderIdentities } from "../db/sender-identities.schema";
 import { recordingSender, runJmap } from "./jmap-harness";
 import { acct } from "./jmap-ids";
 
-const INBOX = "inbox@saasmail.test";
+const INBOX = "inbox@postyard.test";
 
 async function session(apiKey: string) {
   return (await authFetch("/.well-known/jmap", { apiKey })).json<
@@ -53,7 +53,7 @@ describe("JMAP state domains", () => {
     const now = Math.floor(Date.now() / 1000);
     await getDb()
       .insert(senderIdentities)
-      .values({ email: "new@saasmail.test", createdAt: now, updatedAt: now });
+      .values({ email: "new@postyard.test", createdAt: now, updatedAt: now });
     expect((await session(apiKey)).state).not.toBe(before);
   });
 

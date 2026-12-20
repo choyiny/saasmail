@@ -17,7 +17,7 @@ import { senderIdentities } from "../db/sender-identities.schema";
 import { emails } from "../db/emails.schema";
 import { pruneTestMail } from "../lib/test-mail";
 
-const INBOX = "e2e@saasmail.test";
+const INBOX = "e2e@postyard.test";
 
 function patch(apiKey: string, body: unknown, inbox = INBOX) {
   return authFetch(`/api/admin/inboxes/${encodeURIComponent(inbox)}`, {
@@ -137,7 +137,7 @@ describe("PATCH /api/admin/inboxes/{email} — purpose", () => {
     expect((await patch(apiKey, { purpose: "test" })).status).toBe(200);
 
     // Only archived and trashed received mail: not empty.
-    const ARCHIVED = "archived@saasmail.test";
+    const ARCHIVED = "archived@postyard.test";
     await createTestEmail({
       id: "archived-1",
       recipient: ARCHIVED,

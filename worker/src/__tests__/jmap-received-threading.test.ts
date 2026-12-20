@@ -91,14 +91,14 @@ describe("received In-Reply-To and References", () => {
 
   it("are stored as received, including a folded References header", async () => {
     const row = await deliver([
-      "In-Reply-To: <orig-1@saasmail.test>",
+      "In-Reply-To: <orig-1@postyard.test>",
       "References: <root-1@example.com>",
-      " <orig-1@saasmail.test>",
+      " <orig-1@postyard.test>",
     ]);
-    expect(row.inReplyTo).toBe("<orig-1@saasmail.test>");
+    expect(row.inReplyTo).toBe("<orig-1@postyard.test>");
     expect(row.referencesHeader?.split(/\s+/)).toEqual([
       "<root-1@example.com>",
-      "<orig-1@saasmail.test>",
+      "<orig-1@postyard.test>",
     ]);
   });
 
@@ -166,15 +166,15 @@ describe("received In-Reply-To and References", () => {
     await createTestEmail({
       id: "reply",
       personId: "p1",
-      recipient: "inbox@saasmail.test",
+      recipient: "inbox@postyard.test",
       messageId: "<reply@example.com>",
-      inReplyTo: "<orig@saasmail.test>",
-      referencesHeader: "<root@example.com>\r\n <orig@saasmail.test>",
+      inReplyTo: "<orig@postyard.test>",
+      referencesHeader: "<root@example.com>\r\n <orig@postyard.test>",
     });
     await createTestEmail({
       id: "plain",
       personId: "p1",
-      recipient: "inbox@saasmail.test",
+      recipient: "inbox@postyard.test",
       messageId: "<plain@example.com>",
     });
     const { sender } = recordingSender();
@@ -196,8 +196,8 @@ describe("received In-Reply-To and References", () => {
     const [reply, plain] = (response[1] as Record<string, any>).list;
     expect(reply).toMatchObject({
       messageId: ["reply@example.com"],
-      inReplyTo: ["orig@saasmail.test"],
-      references: ["root@example.com", "orig@saasmail.test"],
+      inReplyTo: ["orig@postyard.test"],
+      references: ["root@example.com", "orig@postyard.test"],
     });
     expect(plain).toMatchObject({ inReplyTo: null, references: null });
   });

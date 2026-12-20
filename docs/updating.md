@@ -18,7 +18,7 @@ It moves the installation to the package's version: applies new migrations, adds
 - **Migrations cannot be undone.** If a release is broken, the way back is the next release.
 - **A failed upgrade** prints the command to continue; `--resume` picks it up even if the site is down meanwhile.
 
-`/update-saasmail` in Claude Code runs the plan and walks you through it; you run the apply in your own terminal because it prints the setup code.
+`/update-postyard` in Claude Code runs the plan and walks you through it; you run the apply in your own terminal because it prints the setup code.
 
 ## A database without d1_migrations
 

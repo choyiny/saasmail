@@ -17,7 +17,7 @@ import {
 
 const ADMIN: Credentials = {
   name: "Owner",
-  email: "owner@saasmail.test",
+  email: "owner@postyard.test",
   password: "correct-horse-battery",
 };
 

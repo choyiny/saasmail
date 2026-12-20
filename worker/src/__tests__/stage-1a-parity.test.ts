@@ -34,7 +34,7 @@ describe("Stage 1A parity fixtures", () => {
     await db.insert(emails).values({
       id: "recv-1",
       personId: "parity-person",
-      recipient: "support@saasmail.test",
+      recipient: "support@postyard.test",
       subject: "Received subject",
       bodyHtml: "<p>Received body</p>",
       bodyText: "Received body",
@@ -50,7 +50,7 @@ describe("Stage 1A parity fixtures", () => {
     await db.insert(sentEmails).values({
       id: "sent-1",
       personId: "parity-person",
-      fromAddress: "support@saasmail.test",
+      fromAddress: "support@postyard.test",
       toAddress: "alice@example.com",
       subject: "Sent subject",
       bodyHtml: "<p>Sent body</p>",
@@ -128,7 +128,7 @@ describe("Stage 1A parity fixtures", () => {
             "id": "recv-1",
             "isRead": 0,
             "personId": "parity-person",
-            "recipient": "support@saasmail.test",
+            "recipient": "support@postyard.test",
             "replyRecipients": [],
             "replyTo": null,
             "status": null,
@@ -161,7 +161,7 @@ describe("Stage 1A parity fixtures", () => {
                 "name": "CC Out",
               },
             ],
-            "fromAddress": "support@saasmail.test",
+            "fromAddress": "support@postyard.test",
             "id": "sent-1",
             "isRead": null,
             "personId": "parity-person",
@@ -179,7 +179,7 @@ describe("Stage 1A parity fixtures", () => {
           {
             "displayMode": "chat",
             "displayName": null,
-            "email": "support@saasmail.test",
+            "email": "support@postyard.test",
           },
         ],
       }
@@ -197,7 +197,7 @@ describe("Stage 1A parity fixtures", () => {
     await db.insert(emails).values({
       id: "search-recv",
       personId: "search-person",
-      recipient: "support@saasmail.test",
+      recipient: "support@postyard.test",
       subject: "Quarterly invoice",
       bodyHtml: "<p>Invoice received</p>",
       bodyText: "Invoice details received",
@@ -212,7 +212,7 @@ describe("Stage 1A parity fixtures", () => {
     await db.insert(sentEmails).values({
       id: "search-sent",
       personId: "search-person",
-      fromAddress: "support@saasmail.test",
+      fromAddress: "support@postyard.test",
       toAddress: "searcher@example.com",
       subject: "Invoice follow-up",
       bodyHtml: "<p>Invoice sent</p>",
@@ -236,7 +236,7 @@ describe("Stage 1A parity fixtures", () => {
         "hits": [
           {
             "id": "search-recv",
-            "inbox": "support@saasmail.test",
+            "inbox": "support@postyard.test",
             "isRead": 0,
             "personEmail": "searcher@example.com",
             "personId": "search-person",
@@ -248,7 +248,7 @@ describe("Stage 1A parity fixtures", () => {
           },
           {
             "id": "search-sent",
-            "inbox": "support@saasmail.test",
+            "inbox": "support@postyard.test",
             "isRead": null,
             "personEmail": "searcher@example.com",
             "personId": "search-person",
@@ -279,7 +279,7 @@ describe("Stage 1A parity fixtures", () => {
     await db.insert(emails).values({
       id: "conv-recv",
       personId: "conversation-person",
-      recipient: "support@saasmail.test",
+      recipient: "support@postyard.test",
       subject: "Thread received",
       bodyHtml: "<p>First</p>",
       bodyText: "First",
@@ -295,7 +295,7 @@ describe("Stage 1A parity fixtures", () => {
     await db.insert(sentEmails).values({
       id: "conv-sent",
       personId: "conversation-person",
-      fromAddress: "support@saasmail.test",
+      fromAddress: "support@postyard.test",
       toAddress: "threader@example.com",
       subject: "Thread sent",
       bodyHtml: "<p>Second</p>",
@@ -344,7 +344,7 @@ describe("Stage 1A parity fixtures", () => {
       {
         "conversation": {
           "id": "conversation-parity",
-          "inbox": "support@saasmail.test",
+          "inbox": "support@postyard.test",
           "participants": [
             {
               "email": "threader@example.com",
@@ -376,7 +376,7 @@ describe("Stage 1A parity fixtures", () => {
             "id": "conv-recv",
             "isRead": 0,
             "personId": "conversation-person",
-            "recipient": "support@saasmail.test",
+            "recipient": "support@postyard.test",
             "replyRecipients": [],
             "replyTo": null,
             "subject": "Thread received",
@@ -403,7 +403,7 @@ describe("Stage 1A parity fixtures", () => {
             "bodyText": "Second",
             "cc": [],
             "deliveryProblems": [],
-            "fromAddress": "support@saasmail.test",
+            "fromAddress": "support@postyard.test",
             "id": "conv-sent",
             "isRead": null,
             "personId": "conversation-person",

@@ -61,7 +61,7 @@ let cwd: string;
 let dir: string;
 
 beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), "saasmail-apply-"));
+  root = mkdtempSync(join(tmpdir(), "postyard-apply-"));
   cwd = join(root, "repo");
   dir = join(cwd, ".postyard");
   mkdirSync(join(cwd, "migrations"), { recursive: true });

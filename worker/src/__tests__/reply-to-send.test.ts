@@ -33,8 +33,8 @@ import {
 } from "./helpers";
 
 const ADMIN = { isAdmin: true } as const;
-const INBOX = "support@saasmail.test";
-const OTHER_INBOX = "billing@saasmail.test";
+const INBOX = "support@postyard.test";
+const OTHER_INBOX = "billing@postyard.test";
 const SENDER = "noreply@acme.com";
 
 const list = (...addresses: string[]) =>
@@ -182,7 +182,7 @@ describe("replyToEmail and Reply-To", () => {
   });
 
   it("skips our own inboxes inside a longer Reply-To list", async () => {
-    await received({ replyTo: list("Billing@SaaSMail.test", "help@acme.com") });
+    await received({ replyTo: list("Billing@PostYard.test", "help@acme.com") });
 
     const { result, call } = await reply("e1");
     expect(call.to).toBe("help@acme.com");
@@ -192,10 +192,10 @@ describe("replyToEmail and Reply-To", () => {
 
   it("does not reply to the address it is sending from", async () => {
     // An admin may send from an address that is not a configured inbox.
-    await received({ replyTo: list("alias@saasmail.test") });
+    await received({ replyTo: list("alias@postyard.test") });
 
     const { result, call } = await reply("e1", {
-      fromAddress: "alias@saasmail.test",
+      fromAddress: "alias@postyard.test",
     });
     expect(call.to).toBe(SENDER);
     expect(sent(result).repliedTo).toBe("sender");

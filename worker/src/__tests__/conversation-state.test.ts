@@ -24,7 +24,7 @@ import {
   MessageStateAccessError,
 } from "../lib/messages/state";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 
 describe("conversation snooze state", () => {
   beforeAll(applyMigrations);
@@ -127,7 +127,7 @@ describe("conversation snooze state", () => {
     await createTestEmail({
       id: "other-inbox",
       personId: "p1",
-      recipient: "other@saasmail.test",
+      recipient: "other@postyard.test",
       messageId: "other@example.com",
     });
     await createTestSentEmail({

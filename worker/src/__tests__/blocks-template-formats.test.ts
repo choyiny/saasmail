@@ -305,7 +305,7 @@ describe("a block-authored campaign sends through the campaign path", () => {
         id: "list-1",
         name: "Weekly",
         description: null,
-        fromAddress: "news@saasmail.test",
+        fromAddress: "news@postyard.test",
         archivedAt: null,
         createdAt: now(),
         updatedAt: now(),

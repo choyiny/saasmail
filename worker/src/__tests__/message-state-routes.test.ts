@@ -17,7 +17,7 @@ import {
 } from "../lib/messages/state";
 import { assignConversations } from "../lib/messages/conversation-state";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 
 describe("message state routes", () => {
   beforeAll(async () => {
@@ -135,7 +135,7 @@ describe("message state routes", () => {
     });
     await getDb().insert(inboxPermissions).values({
       userId: member.userId,
-      email: "other@saasmail.test",
+      email: "other@postyard.test",
       createdAt: 1,
       createdBy: owner.userId,
     });
@@ -513,25 +513,25 @@ describe("message state routes", () => {
       .values([
         {
           userId: caller.userId,
-          email: "SUPPORT@SAASMAIL.TEST",
+          email: "SUPPORT@POSTYARD.TEST",
           createdAt: 1,
           createdBy: adminUser.userId,
         },
         {
           userId: teammate.userId,
-          email: "support@saasmail.test",
+          email: "support@postyard.test",
           createdAt: 1,
           createdBy: adminUser.userId,
         },
         {
           userId: teammate.userId,
-          email: "SUPPORT@SAASMAIL.TEST",
+          email: "SUPPORT@POSTYARD.TEST",
           createdAt: 2,
           createdBy: adminUser.userId,
         },
         {
           userId: other.userId,
-          email: "other@saasmail.test",
+          email: "other@postyard.test",
           createdAt: 1,
           createdBy: adminUser.userId,
         },
@@ -561,7 +561,7 @@ describe("message state routes", () => {
     });
     await getDb().insert(inboxPermissions).values({
       userId: member.userId,
-      email: "other@saasmail.test",
+      email: "other@postyard.test",
       createdAt: 1,
       createdBy: owner.userId,
     });

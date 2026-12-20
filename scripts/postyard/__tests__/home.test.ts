@@ -25,7 +25,7 @@ import { newState, statePath, writeState } from "../state.ts";
 
 let home: string;
 beforeEach(() => {
-  home = mkdtempSync(join(tmpdir(), "saasmail-home-"));
+  home = mkdtempSync(join(tmpdir(), "postyard-home-"));
 });
 afterEach(() => rmSync(home, { recursive: true, force: true }));
 
@@ -45,7 +45,7 @@ const put = (name: string) => {
         inboundDomains: [],
         provider: "cloudflare",
         sendDomains: [],
-        cookiePrefix: "saasmail",
+        cookiePrefix: "postyard",
       },
       names: resourceNames(name),
       baseUrl: "",

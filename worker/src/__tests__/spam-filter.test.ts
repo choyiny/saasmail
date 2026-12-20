@@ -29,7 +29,7 @@ import {
   getDb,
 } from "./helpers";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 const admin = { isAdmin: true as const };
 
 async function tokenCount(token: string) {

@@ -36,7 +36,7 @@ import { acct } from "./jmap-ids";
 import { mcpAudience, oauthIssuer } from "../mcp/resource";
 import worker from "../index";
 
-const MINE = "mine@saasmail.test";
+const MINE = "mine@postyard.test";
 
 // One hour into the current UTC day, so no state crosses a day bucket.
 const START_MS =
@@ -379,7 +379,7 @@ describe("EventSource push: disconnects, races and the query budget", () => {
   it("stays within its 40-query budget with a change on every tick: admin API key", async () => {
     const { apiKey } = await createTestUser({ id: "edge-budget-admin" });
     await addIdentity(MINE);
-    await addIdentity("second@saasmail.test");
+    await addIdentity("second@postyard.test");
     const counted = instrumentedD1();
     const { text, elapsedMs } = await runWithChangeEveryTick(
       new Request("http://localhost/jmap/eventsource/?types=*&ping=0", {
@@ -404,7 +404,7 @@ describe("EventSource push: disconnects, races and the query budget", () => {
     });
     const inboxes = Array.from(
       { length: 85 },
-      (_, index) => `box${String(index).padStart(2, "0")}@saasmail.test`,
+      (_, index) => `box${String(index).padStart(2, "0")}@postyard.test`,
     );
     await grant(userId, inboxes);
     const counted = instrumentedD1();
@@ -430,7 +430,7 @@ describe("EventSource push: disconnects, races and the query budget", () => {
     });
     const inboxes = Array.from(
       { length: 45 },
-      (_, index) => `cbox${String(index).padStart(2, "0")}@saasmail.test`,
+      (_, index) => `cbox${String(index).padStart(2, "0")}@postyard.test`,
     );
     await grant(userId, inboxes);
     const now = new Date();
@@ -461,7 +461,7 @@ describe("EventSource push: disconnects, races and the query budget", () => {
     const counted = instrumentedD1();
     const { text, elapsedMs } = await runWithChangeEveryTick(
       new Request("http://localhost/jmap/eventsource/?types=*&ping=0", {
-        headers: { Cookie: `saasmail.session_token=${token}.${signature}` },
+        headers: { Cookie: `postyard.session_token=${token}.${signature}` },
       }),
       {
         ...env,
@@ -629,7 +629,7 @@ describe("EventSource push: the budget counts from the first statement of the re
         now: () => nowMs,
         sleep: async (ms) => {
           nowMs += ms;
-          await newEmail("cbox00@saasmail.test");
+          await newEmail("cbox00@postyard.test");
         },
         waitUntil: (promise) => {
           done = promise;
@@ -684,7 +684,7 @@ describe("EventSource push: the budget counts from the first statement of the re
       userId,
       Array.from(
         { length: 45 },
-        (_, index) => `cbox${String(index).padStart(2, "0")}@saasmail.test`,
+        (_, index) => `cbox${String(index).padStart(2, "0")}@postyard.test`,
       ),
     );
     return apiKey;
@@ -758,7 +758,7 @@ describe("EventSource push: the auth instance each connect builds", () => {
 
   const INBOXES = Array.from(
     { length: 45 },
-    (_, index) => `cbox${String(index).padStart(2, "0")}@saasmail.test`,
+    (_, index) => `cbox${String(index).padStart(2, "0")}@postyard.test`,
   );
 
   /** A member of 45 inboxes signed in with a session cookie (and a passkey). */
@@ -796,7 +796,7 @@ describe("EventSource push: the auth instance each connect builds", () => {
       token,
       (env as any).BETTER_AUTH_SECRET as string,
     );
-    return `saasmail.session_token=${token}.${signature}`;
+    return `postyard.session_token=${token}.${signature}`;
   }
 
   /**

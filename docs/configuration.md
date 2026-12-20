@@ -71,7 +71,7 @@ Your Cloudflare Workers configuration. `yarn postyard install` generates it from
   [prompt-injection check](agent.md#guard_model), on the agent's provider.
   Falls back to `TRIAGE_MODEL`, then `AGENT_MODEL`. Not a secret.
 
-To rebrand the UI, drop a replacement `public/postyard-logo.png` — it's used as both the favicon and the in-app logo. Replace it before or after `yarn postyard install`; the `/saasmail-onboarding` skill can do it for you.
+To rebrand the UI, drop a replacement `public/postyard-logo.png` — it's used as both the favicon and the in-app logo. Replace it before or after `yarn postyard install`; the `/postyard-onboarding` skill can do it for you.
 
 ## .dev.vars
 

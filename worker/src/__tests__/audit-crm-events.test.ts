@@ -24,7 +24,7 @@ import {
 } from "./helpers";
 
 const ADMIN = { isAdmin: true as const };
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 
 async function events() {
   const rows = await getDb()

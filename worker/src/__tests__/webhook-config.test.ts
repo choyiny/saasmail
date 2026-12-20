@@ -161,7 +161,7 @@ describe("webhook events and auto-disable", () => {
       await recordSendWebhook(bindings, getDb(), {
         event: "message.sent",
         sentEmailId: "se-1",
-        from: "support@saasmail.test",
+        from: "support@postyard.test",
         to: "customer@example.com",
         subject: "Your invoice",
       });

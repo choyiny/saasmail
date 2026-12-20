@@ -20,8 +20,8 @@ import { snoozeConversations } from "../lib/messages/conversation-state";
  * (docs/mailbox-state.md § Rows in the inbox list).
  */
 
-const INBOX = "support@saasmail.test";
-const OTHER = "sales@saasmail.test";
+const INBOX = "support@postyard.test";
+const OTHER = "sales@postyard.test";
 const NOW = Math.floor(Date.now() / 1000);
 
 type RowRef = { type: "person" | "group"; id: string };

@@ -34,8 +34,8 @@ import {
   thread,
 } from "./jmap-ids";
 
-const MINE = "mine@saasmail.test";
-const THEIRS = "theirs@saasmail.test";
+const MINE = "mine@postyard.test";
+const THEIRS = "theirs@postyard.test";
 
 async function addIdentity(email: string, displayName = "Inbox") {
   const now = Math.floor(Date.now() / 1000);

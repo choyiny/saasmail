@@ -13,11 +13,11 @@ import {
   type Credentials,
 } from "./mcp-helpers";
 
-const TEST_INBOX = "e2e@saasmail.test";
-const NORMAL_INBOX = "support@saasmail.test";
+const TEST_INBOX = "e2e@postyard.test";
+const NORMAL_INBOX = "support@postyard.test";
 const MEMBER: Credentials = {
   name: "Test Mail Member",
-  email: "test-mail-member@saasmail.test",
+  email: "test-mail-member@postyard.test",
   password: "test-mail-member-password",
 };
 

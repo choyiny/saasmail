@@ -37,7 +37,7 @@ describe("outbox_emails table", () => {
     await db.insert(outboxEmails).values({
       id: "ob-1",
       sentEmailId: "se-1",
-      fromAddress: "me@saasmail.test",
+      fromAddress: "me@postyard.test",
       toAddress: "to@example.com",
       subject: "Hi",
       bodyHtml: "<p>Hi</p>",
@@ -101,12 +101,12 @@ describe("sendViaOutbox", () => {
       env: env as unknown as CloudflareBindings,
       sender,
       sentEmailId: "se-1",
-      fromAddress: "me@saasmail.test",
-      from: "Me <me@saasmail.test>",
+      fromAddress: "me@postyard.test",
+      from: "Me <me@postyard.test>",
       to: "to@example.com",
       subject: "Hi",
       html: "<p>Hi</p>",
-      headers: { "Message-ID": "<mid-1@saasmail.test>" },
+      headers: { "Message-ID": "<mid-1@postyard.test>" },
       transactional: true,
     };
   }
@@ -135,7 +135,7 @@ describe("sendViaOutbox", () => {
       Math.floor(Date.now() / 1000) + 60,
     );
     expect(JSON.parse(rows[0].headers!)["Message-ID"]).toBe(
-      "<mid-1@saasmail.test>",
+      "<mid-1@postyard.test>",
     );
   });
 
@@ -236,15 +236,15 @@ describe("delivery webhooks from the outbox", () => {
       env: env as unknown as CloudflareBindings,
       sender,
       sentEmailId: "se-1",
-      fromAddress: "me@saasmail.test",
-      from: "Me <me@saasmail.test>",
+      fromAddress: "me@postyard.test",
+      from: "Me <me@postyard.test>",
       to: "to@example.com",
       additionalTo: [{ email: "to2@example.com" }],
       cc: [{ email: "cc@example.com" }],
       bcc: [{ email: "secret-bcc@example.com" }],
       subject: "Hi",
       html: "<p>Hi</p>",
-      headers: { "Message-ID": "<mid-1@saasmail.test>" },
+      headers: { "Message-ID": "<mid-1@postyard.test>" },
       transactional: true,
     };
   }
@@ -270,8 +270,8 @@ describe("delivery webhooks from the outbox", () => {
     });
     expect(payload.message).toMatchObject({
       id: "se-1",
-      messageId: "<mid-1@saasmail.test>",
-      from: "me@saasmail.test",
+      messageId: "<mid-1@postyard.test>",
+      from: "me@postyard.test",
       recipients: ["to@example.com", "to2@example.com", "cc@example.com"],
     });
     expect(row.payload).not.toContain("secret-bcc");
@@ -326,7 +326,7 @@ describe("delivery webhooks from the outbox", () => {
     const now = Math.floor(Date.now() / 1000);
     await createTestSentEmail({
       id: "se-1",
-      fromAddress: "me@saasmail.test",
+      fromAddress: "me@postyard.test",
       toAddress: "to@example.com",
       status: "retrying",
     });
@@ -335,13 +335,13 @@ describe("delivery webhooks from the outbox", () => {
       .values({
         id: "ob-1",
         sentEmailId: "se-1",
-        fromAddress: "me@saasmail.test",
+        fromAddress: "me@postyard.test",
         toAddress: "to@example.com",
         cc: JSON.stringify([{ email: "cc@example.com" }]),
         bcc: JSON.stringify([{ email: "secret-bcc@example.com" }]),
         subject: "Hi",
         bodyHtml: "<p>Hi</p>",
-        headers: JSON.stringify({ "Message-ID": "<mid-1@saasmail.test>" }),
+        headers: JSON.stringify({ "Message-ID": "<mid-1@postyard.test>" }),
         transactional: 1,
         status: "pending",
         attempts: 1,

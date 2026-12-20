@@ -305,12 +305,12 @@ describe("restCloudflare: queues", () => {
             [
               {
                 queue_id: "q1",
-                queue_name: "saasmail-sequence-emails",
+                queue_name: "postyard-sequence-emails",
                 producers: [
-                  { type: "worker", script: "saasmail" },
+                  { type: "worker", script: "postyard" },
                   { type: "r2_bucket", bucket_name: "b" },
                 ],
-                consumers: [{ type: "worker", script_name: "saasmail" }],
+                consumers: [{ type: "worker", script_name: "postyard" }],
               },
             ],
             { total_pages: 2 },
@@ -336,12 +336,12 @@ describe("restCloudflare: queues", () => {
     expect(qs).toEqual([
       {
         id: "q1",
-        name: "saasmail-sequence-emails",
+        name: "postyard-sequence-emails",
         producers: [
-          { type: "worker", script: "saasmail" },
+          { type: "worker", script: "postyard" },
           { type: "r2_bucket", script: null },
         ],
-        consumers: [{ type: "worker", script: "saasmail" }],
+        consumers: [{ type: "worker", script: "postyard" }],
       },
       {
         id: "q2",
@@ -415,13 +415,13 @@ describe("restCloudflare: Email Routing", () => {
       ok({
         id: "r",
         enabled: true,
-        actions: [{ type: "worker", value: ["saasmail"] }],
+        actions: [{ type: "worker", value: ["postyard"] }],
         matchers: [{ type: "all" }],
       }),
     );
     expect(await restCloudflare("t", fetch, noSleep).catchAll("z1")).toEqual({
       enabled: true,
-      actions: [{ type: "worker", value: ["saasmail"] }],
+      actions: [{ type: "worker", value: ["postyard"] }],
     });
     expect(calls[0]!.url.pathname).toBe(
       "/client/v4/zones/z1/email/routing/rules/catch_all",
@@ -442,7 +442,7 @@ describe("restCloudflare: Email Routing", () => {
     const { fetch, calls } = fakeFetch(() => ok({}));
     await restCloudflare("t", fetch, noSleep).putCatchAllWorker(
       "z1",
-      "saasmail",
+      "postyard",
     );
     expect(calls).toHaveLength(1);
     expect(calls[0]!.method).toBe("PUT");
@@ -451,7 +451,7 @@ describe("restCloudflare: Email Routing", () => {
     );
     expect(JSON.parse(calls[0]!.body!)).toEqual({
       matchers: [{ type: "all" }],
-      actions: [{ type: "worker", value: ["saasmail"] }],
+      actions: [{ type: "worker", value: ["postyard"] }],
       enabled: true,
     });
   });
@@ -573,10 +573,10 @@ describe("fakeCloudflare", () => {
       enabled: true,
       status: "ready",
     });
-    await cf.putCatchAllWorker("z1", "saasmail");
+    await cf.putCatchAllWorker("z1", "postyard");
     expect(await cf.catchAll("z1")).toEqual({
       enabled: true,
-      actions: [{ type: "worker", value: ["saasmail"] }],
+      actions: [{ type: "worker", value: ["postyard"] }],
     });
     const sub = await cf.createSendingSubdomain("z1", "mail.example.com");
     expect((await cf.listSendingSubdomains("z1")).map((x) => x.name)).toEqual([

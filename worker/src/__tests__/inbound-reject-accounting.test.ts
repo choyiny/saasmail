@@ -20,7 +20,7 @@ vi.mock("../lib/inbound-rejection", async (importOriginal) => {
   };
 });
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 
 async function deliver(to: string, id: string) {
   const raw = [
@@ -71,7 +71,7 @@ describe("a rejection whose accounting throws", () => {
     await setRejectUnknownRecipients(getDb(), true);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const setReject = await deliver("nobody@saasmail.test", "acct-1");
+      const setReject = await deliver("nobody@postyard.test", "acct-1");
       expect(setReject).toHaveBeenCalledWith("No such mailbox");
     } finally {
       warn.mockRestore();

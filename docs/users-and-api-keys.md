@@ -100,4 +100,4 @@ send's `id` as `message.id`.
 
 ---
 
-**See also:** [MCP server](mcp.md) for OAuth-based AI assistant access · [Webhooks](webhooks.md) · the `/use-saasmail` Claude Code skill
+**See also:** [MCP server](mcp.md) for OAuth-based AI assistant access · [Webhooks](webhooks.md) · the `/use-postyard` Claude Code skill

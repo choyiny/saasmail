@@ -37,7 +37,7 @@ function cloudflare(id: string): SendEmailResult {
 
 const payload = {
   to: "to@example.com",
-  fromAddress: "me@saasmail.test",
+  fromAddress: "me@postyard.test",
   subject: "Hello",
   bodyHtml: "<p>hi</p>",
   transactional: true,
@@ -71,7 +71,7 @@ describe("the delivered Message-ID of a web send", () => {
     });
     if (!sent.ok || !sent.id) throw new Error("send failed");
     expect(first.calls[0].headers?.["Message-ID"]).toMatch(
-      /^<.+@saasmail\.test>$/,
+      /^<.+@postyard\.test>$/,
     );
     expect((await sentRow(sent.id)).messageId).toBe("<cf-1@cf.test>");
 
@@ -80,7 +80,7 @@ describe("the delivered Message-ID of a web send", () => {
       db: getDb(),
       env,
       emailId: sent.id,
-      payload: { fromAddress: "me@saasmail.test", bodyHtml: "<p>again</p>" },
+      payload: { fromAddress: "me@postyard.test", bodyHtml: "<p>again</p>" },
       files: [],
       allowed: ADMIN,
       sender: second.sender,

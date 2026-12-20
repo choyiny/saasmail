@@ -16,7 +16,7 @@ import {
   getDb,
 } from "./helpers";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 const KEY = "5b8f0c1e-6c3d-4b9a-9d2e-7f1a2b3c4d5e";
 
 const compose = (overrides: Record<string, unknown> = {}) => ({

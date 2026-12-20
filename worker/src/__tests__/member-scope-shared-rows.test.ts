@@ -19,8 +19,8 @@ import {
   getDb,
 } from "./helpers";
 
-const GRANTED = "granted@saasmail.test";
-const PRIVATE = "private@saasmail.test";
+const GRANTED = "granted@postyard.test";
+const PRIVATE = "private@postyard.test";
 const T_GRANTED = 1_800_000_000;
 const T_PRIVATE = T_GRANTED + 3600;
 

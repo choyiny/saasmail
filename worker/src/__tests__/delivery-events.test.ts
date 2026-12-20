@@ -73,9 +73,9 @@ import {
   seedAccount,
 } from "./jmap-submission-fixtures";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 const DEAD = "user@example.net";
-const MESSAGE_ID = "<cf-msg-1@saasmail.test>";
+const MESSAGE_ID = "<cf-msg-1@postyard.test>";
 const ts = () => Math.floor(Date.now() / 1000);
 
 function parse(body: unknown): DeliveryEvent {
@@ -478,7 +478,7 @@ describe("parseCloudflareEvent", () => {
       bounceType: "hard",
       messageId: MESSAGE_ID,
       recipient: DEAD,
-      sender: "support@saasmail.test",
+      sender: "support@postyard.test",
       smtpStatus: "550 5.1.1",
       detail: "550 5.1.1 User unknown",
       rejectionReason: null,
@@ -957,23 +957,23 @@ describe("reads carry deliveryProblems", () => {
       });
     }
     const sends: [string, string, string][] = [
-      ["se-1", "camp-1", "<a@saasmail.test>"],
-      ["se-2", "camp-1", "<b@saasmail.test>"],
-      ["se-3", "camp-2", "<c@saasmail.test>"],
+      ["se-1", "camp-1", "<a@postyard.test>"],
+      ["se-2", "camp-1", "<b@postyard.test>"],
+      ["se-3", "camp-2", "<c@postyard.test>"],
     ];
     for (const [id, campaignId, messageId] of sends) {
       await createTestSentEmail({ id, campaignId, messageId });
     }
     await recordDeliveryEvent(
       getDb(),
-      parse(bouncedEvent({ eventId: "e1", messageId: "<a@saasmail.test>" })),
+      parse(bouncedEvent({ eventId: "e1", messageId: "<a@postyard.test>" })),
     );
     await recordDeliveryEvent(
       getDb(),
       parse(
         complainedEvent({
           eventId: "e2",
-          messageId: "<b@saasmail.test>",
+          messageId: "<b@postyard.test>",
           recipient: "b@example.net",
         }),
       ),
@@ -983,7 +983,7 @@ describe("reads carry deliveryProblems", () => {
       parse(
         bouncedEvent({
           eventId: "e3",
-          messageId: "<c@saasmail.test>",
+          messageId: "<c@postyard.test>",
           recipient: "c@example.net",
         }),
       ),

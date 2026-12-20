@@ -33,7 +33,7 @@ import {
   thread,
 } from "./jmap-ids";
 
-const MINE = "drafts@saasmail.test";
+const MINE = "drafts@postyard.test";
 
 async function addIdentity(email = MINE, displayName = "Drafts Inbox") {
   const now = Math.floor(Date.now() / 1000);
@@ -411,7 +411,7 @@ describe("JMAP drafts", () => {
         },
       });
       expect(email.messageId).toEqual([
-        expect.stringMatching(/^[A-Za-z0-9_-]+@saasmail\.test$/),
+        expect.stringMatching(/^[A-Za-z0-9_-]+@postyard\.test$/),
       ]);
       expect(email.sentAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
       expect(email.receivedAt).toMatch(

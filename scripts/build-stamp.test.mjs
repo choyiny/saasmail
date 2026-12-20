@@ -9,7 +9,7 @@ import { computeBuildStamp } from "./build-stamp.mjs";
 import { uncoveredDirtyFiles } from "./doctor.mjs";
 
 function repoWith(files) {
-  const root = mkdtempSync(join(tmpdir(), "saasmail-stamp-"));
+  const root = mkdtempSync(join(tmpdir(), "postyard-stamp-"));
   const git = (...args) =>
     execFileSync(
       "git",

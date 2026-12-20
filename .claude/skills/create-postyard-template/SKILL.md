@@ -1,9 +1,9 @@
 ---
-name: create-saasmail-template
-description: Write, validate, and create email templates for a saasmail instance — the full `{{variable}}` interpolation grammar, conditional/repeating `{{#section}}` rendering, HTML escaping, and the required-vs-optional send contract. Use this skill whenever the user is authoring or editing a saasmail email template, or asks anything about template markup: "add a welcome email template", "loop over line items in the email", "show this block only if they have a trial", "why does my send say missing required variables", "how do I stop the HTML in this variable from being escaped", "make this template handle an empty list". Also use it when the user is designing a sequence's step templates, since sequence sends interpolate under different (laxer, more dangerous) rules than direct template sends.
+name: create-postyard-template
+description: Write, validate, and create email templates for a Postyard instance — the full `{{variable}}` interpolation grammar, conditional/repeating `{{#section}}` rendering, HTML escaping, and the required-vs-optional send contract. Use this skill whenever the user is authoring or editing a Postyard email template, or asks anything about template markup: "add a welcome email template", "loop over line items in the email", "show this block only if they have a trial", "why does my send say missing required variables", "how do I stop the HTML in this variable from being escaped", "make this template handle an empty list". Also use it when the user is designing a sequence's step templates, since sequence sends interpolate under different (laxer, more dangerous) rules than direct template sends.
 ---
 
-# Creating saasmail email templates
+# Creating Postyard email templates
 
 A template is a stored `subject` + `bodyHtml` pair rendered against caller-supplied
 variables at send time. The renderer is Mustache-_flavored_ but deliberately not
@@ -14,7 +14,7 @@ Writing a template is really writing a **contract**: the tags you use decide whi
 variable names every future caller must supply, and a caller that misses one gets
 a `400` instead of an email. Design that contract on purpose.
 
-To _send_ mail, enroll people in sequences, or manage API keys, use `/use-saasmail`
+To _send_ mail, enroll people in sequences, or manage API keys, use `/use-postyard`
 instead — this skill is about authoring the template itself.
 
 ## Workflow
@@ -250,8 +250,8 @@ there.
 `POST /api/email-templates`, `application/json`, `Authorization: Bearer sk_…`:
 
 ```bash
-curl -X POST "$SAASMAIL_URL/api/email-templates" \
-  -H "Authorization: Bearer $SAASMAIL_KEY" \
+curl -X POST "$POSTYARD_URL/api/email-templates" \
+  -H "Authorization: Bearer $POSTYARD_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "slug": "order-receipt",
@@ -277,8 +277,8 @@ still be rejected for a section left unbalanced across the pair.
 ### Verify, then test-send
 
 ```bash
-curl -H "Authorization: Bearer $SAASMAIL_KEY" \
-  "$SAASMAIL_URL/api/email-templates/order-receipt/variables"
+curl -H "Authorization: Bearer $POSTYARD_KEY" \
+  "$POSTYARD_URL/api/email-templates/order-receipt/variables"
 # → { "variables": ["storeName","firstName","items"],
 #     "optional": [],
 #     "sections": [{"name":"items","inverted":false,"variables":["name","price"]}] }
@@ -289,8 +289,8 @@ the shape of each item — here, `items` must be an array of objects with `name`
 `price`. Then send one to yourself:
 
 ```bash
-curl -X POST "$SAASMAIL_URL/api/email-templates/order-receipt/send" \
-  -H "Authorization: Bearer $SAASMAIL_KEY" -H "Content-Type: application/json" \
+curl -X POST "$POSTYARD_URL/api/email-templates/order-receipt/send" \
+  -H "Authorization: Bearer $POSTYARD_KEY" -H "Content-Type: application/json" \
   -d '{"to":"you@example.com","fromAddress":"noreply@yourdomain.com",
        "variables":{"storeName":"Acme","firstName":"Ada",
                     "items":[{"name":"Widget","price":"$9"}]}}'

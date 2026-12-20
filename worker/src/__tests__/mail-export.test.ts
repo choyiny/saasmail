@@ -40,7 +40,7 @@ import {
   getDb,
 } from "./helpers";
 
-const INBOX = "support@saasmail.test";
+const INBOX = "support@postyard.test";
 const admin = { isAdmin: true as const };
 const decoder = new TextDecoder();
 
@@ -144,11 +144,11 @@ describe("renderMessageBytes", () => {
 
   it("returns a JMAP send's stored message", async () => {
     const raw =
-      "From: support@saasmail.test\r\nSubject: Via JMAP\r\n\r\nHi\r\n";
+      "From: support@postyard.test\r\nSubject: Via JMAP\r\n\r\nHi\r\n";
     await env.R2.put("jmap/raw/c1", raw);
     await getDb().run(sql`
       INSERT INTO jmap_message_content (id, inbox, from_json, to_json, cc_json, bcc_json, subject, message_id, sent_at, parts_json, text_body_json, html_body_json, attachments_json, body_values_json, preview, thread_key, raw_r2_key, size, created_at)
-      VALUES ('c1', ${INBOX}, '{}', '[]', '[]', '[]', 'Via JMAP', 'c1@saasmail.test', '2026-10-03T10:00:00Z', '{}', '[]', '[]', '[]', '{}', '', 't1', 'jmap/raw/c1', ${raw.length}, 0)
+      VALUES ('c1', ${INBOX}, '{}', '[]', '[]', '[]', 'Via JMAP', 'c1@postyard.test', '2026-10-03T10:00:00Z', '{}', '[]', '[]', '[]', '{}', '', 't1', 'jmap/raw/c1', ${raw.length}, 0)
     `);
     await createTestSentEmail({ id: "s1", fromAddress: INBOX });
     await getDb().run(
@@ -170,7 +170,7 @@ describe("renderMessageBytes", () => {
       bodyText: "See attached.\nFrom the team",
       bodyHtml:
         '<p>See attached.</p><img src="/api/attachments/a-inline/inline">',
-      messageId: "<s1@saasmail.test>",
+      messageId: "<s1@postyard.test>",
       sentAt: 1_790_000_000,
     });
     await env.R2.put("att/invoice.pdf", new Uint8Array([1, 2, 3, 4]));
@@ -201,7 +201,7 @@ describe("renderMessageBytes", () => {
     expect(text).toContain("To: alice@example.com\r\n");
     expect(text).toContain("Cc: Carol <carol@example.com>\r\n");
     expect(text).toContain("Subject: Your invoice\r\n");
-    expect(text).toContain("Message-ID: <s1@saasmail.test>\r\n");
+    expect(text).toContain("Message-ID: <s1@postyard.test>\r\n");
     expect(text).toContain("X-Saasmail-Reconstructed: yes\r\n");
     expect(text).toContain("multipart/mixed");
     expect(text).toContain("multipart/alternative");
@@ -590,7 +590,7 @@ describe("the export job", () => {
       .set({ updatedAt: now - 8 * 24 * 60 * 60 })
       .where(eq(asyncJobs.id, old.id));
     const fresh = await startMailExport(getDb(), env, {
-      inbox: "other@saasmail.test",
+      inbox: "other@postyard.test",
       userId,
     });
     await runAll(fresh.id);
@@ -811,7 +811,7 @@ describe("the mail_export queue message", () => {
     const retried: (number | undefined)[] = [];
     return {
       batch: {
-        queue: "saasmail-sequence-emails",
+        queue: "postyard-sequence-emails",
         messages: [
           {
             id: "0",
@@ -857,7 +857,7 @@ describe("the mail_export queue message", () => {
       userId: "admin-1",
     });
     const second = await startMailExport(getDb(), env, {
-      inbox: "other@saasmail.test",
+      inbox: "other@postyard.test",
       userId: "admin-1",
     });
     const acked: number[] = [];
@@ -872,7 +872,7 @@ describe("the mail_export queue message", () => {
     }));
     await handleQueueBatch(
       {
-        queue: "saasmail-sequence-emails",
+        queue: "postyard-sequence-emails",
         messages,
         ackAll: () => {},
         retryAll: () => {},
@@ -992,7 +992,7 @@ describe("the export API", () => {
     const res = await authFetch("/api/exports", {
       method: "POST",
       apiKey: memberKey,
-      body: JSON.stringify({ inbox: "private@saasmail.test" }),
+      body: JSON.stringify({ inbox: "private@postyard.test" }),
     });
     expect(res.status).toBe(403);
     expect((await start(memberKey, { from: 10, to: 5 })).status).toBe(400);
@@ -1012,7 +1012,7 @@ describe("the export API", () => {
     expect(mine.status).toBe(200);
     expect(mine.headers.get("Content-Type")).toBe("application/mbox");
     expect(mine.headers.get("Content-Disposition")).toMatch(
-      /^attachment; filename="support@saasmail\.test-\d{4}-\d{2}-\d{2}\.mbox"$/,
+      /^attachment; filename="support@postyard\.test-\d{4}-\d{2}-\d{2}\.mbox"$/,
     );
     expect(separators(decoder.decode(await mine.arrayBuffer()))).toHaveLength(
       3,

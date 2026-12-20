@@ -23,7 +23,7 @@ import type {
 import { createTestUser, getDb } from "./helpers";
 import { sys } from "./jmap-ids";
 
-export const INBOX = "hello@saasmail.test";
+export const INBOX = "hello@postyard.test";
 export const SUBMISSION_CAPABILITY = "urn:ietf:params:jmap:submission";
 export const USING = [CORE_CAPABILITY, MAIL_CAPABILITY, SUBMISSION_CAPABILITY];
 
@@ -161,7 +161,7 @@ export async function insertTestContent(opts: ContentOptions) {
       bccJson: "[]",
       replyToJson: null,
       subject: "Hello",
-      messageId: `${opts.id}@saasmail.test`,
+      messageId: `${opts.id}@postyard.test`,
       inReplyToJson: null,
       referencesJson: null,
       sentAt: "2026-09-26T10:00:00Z",
@@ -330,7 +330,7 @@ export async function insertJmapSentRow(opts: {
       subject: "Hello",
       bodyHtml: null,
       bodyText: "hello",
-      messageId: `<${opts.contentId}@saasmail.test>`,
+      messageId: `<${opts.contentId}@postyard.test>`,
       status: opts.status ?? "sent",
       sentAt: now - 60,
       createdAt: now - 60,

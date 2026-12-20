@@ -173,8 +173,8 @@ describe("attachments router", () => {
   // Every test above authenticates as an admin, for whom scoping
   // short-circuits. These need a member.
   describe("inbox scoping", () => {
-    const MINE = "mine@saasmail.test";
-    const THEIRS = "theirs@saasmail.test";
+    const MINE = "mine@postyard.test";
+    const THEIRS = "theirs@postyard.test";
 
     async function createMember() {
       const { userId, apiKey: memberKey } = await createTestUser({

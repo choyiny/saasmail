@@ -14,7 +14,7 @@ import {
   truncateAndReseed,
 } from "../support/reset-db";
 
-const BUCKET = "saasmail-attachments";
+const BUCKET = "postyard-attachments";
 const run = promisify(execFile);
 
 /** Copies these files of a backup out of the local bucket, eight at a time. */
@@ -69,7 +69,7 @@ test.describe.serial("database backups", () => {
     ).toBeGreaterThan(0);
 
     // Copy the whole backup out of the local bucket.
-    const dir = mkdtempSync(join(tmpdir(), "saasmail-backup-"));
+    const dir = mkdtempSync(join(tmpdir(), "postyard-backup-"));
     await download(
       prefix,
       [

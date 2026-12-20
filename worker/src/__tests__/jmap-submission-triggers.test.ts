@@ -17,7 +17,7 @@ function submissionRow(
     draftId: "draft-1",
     contentId: "content-1",
     identityId: "iIdentity",
-    identityEmail: "mine@saasmail.test",
+    identityEmail: "mine@postyard.test",
     emailId: "Ddraft-1",
     threadId: "Tddraft-1",
     sentEmailId: `sent-${id}`,
@@ -67,9 +67,9 @@ describe("jmap_submissions change triggers", () => {
         row.op,
       ]),
     ).toEqual([
-      ["submission", "submission:s1", "mine@saasmail.test", userId, "c"],
-      ["submission", "submission:s2", "mine@saasmail.test", userId, "c"],
-      ["submission", "submission:s1", "mine@saasmail.test", userId, "d"],
+      ["submission", "submission:s1", "mine@postyard.test", userId, "c"],
+      ["submission", "submission:s2", "mine@postyard.test", userId, "c"],
+      ["submission", "submission:s1", "mine@postyard.test", userId, "d"],
     ]);
   });
 });

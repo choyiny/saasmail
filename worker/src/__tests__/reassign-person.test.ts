@@ -276,14 +276,14 @@ describe("reassign email to person", () => {
     await createTestEmail({
       id: "e1",
       personId: "p-old",
-      recipient: "support@saasmail.test",
+      recipient: "support@postyard.test",
     });
     const { apiKey: memberKey } = await createTestUser({
       id: "member-1",
       role: "member",
       email: "member@example.com",
     });
-    // member has no grant for support@saasmail.test
+    // member has no grant for support@postyard.test
     const res = await reassign("e1", memberKey, { email: "real@example.com" });
     expect(res.status).toBe(404);
   });
@@ -293,14 +293,14 @@ describe("reassign email to person", () => {
     await createTestEmail({
       id: "e1",
       personId: "p-old",
-      recipient: "support@saasmail.test",
+      recipient: "support@postyard.test",
     });
     const { userId, apiKey: memberKey } = await createTestUser({
       id: "member-2",
       role: "member",
       email: "member2@example.com",
     });
-    await grantInbox(userId, "support@saasmail.test");
+    await grantInbox(userId, "support@postyard.test");
 
     const res = await reassign("e1", memberKey, { email: "real@example.com" });
     expect(res.status).toBe(200);
@@ -374,8 +374,8 @@ async function createSent(opts: {
     .values({
       id: opts.id,
       personId: opts.personId ?? null,
-      fromAddress: opts.fromAddress ?? "support@saasmail.test",
-      toAddress: opts.toAddress ?? "support@saasmail.test",
+      fromAddress: opts.fromAddress ?? "support@postyard.test",
+      toAddress: opts.toAddress ?? "support@postyard.test",
       subject: "Sent subject",
       bodyHtml: "<p>hi</p>",
       bodyText: "hi",
@@ -399,12 +399,12 @@ describe("reassign sent message (re-target recipient)", () => {
 
   it("re-targets a sent message: sets person and rewrites toAddress", async () => {
     // Contact-form pattern: sent from support@ to support@, real person in body.
-    await createTestPerson({ id: "p-support", email: "support@saasmail.test" });
+    await createTestPerson({ id: "p-support", email: "support@postyard.test" });
     await createSent({
       id: "s1",
       personId: "p-support",
-      fromAddress: "support@saasmail.test",
-      toAddress: "support@saasmail.test",
+      fromAddress: "support@postyard.test",
+      toAddress: "support@postyard.test",
     });
 
     const res = await reassign("s1", apiKey, {
@@ -439,14 +439,14 @@ describe("reassign sent message (re-target recipient)", () => {
   });
 
   it("changes the sending identity when fromAddress is provided", async () => {
-    await grantInbox("test-user-1", "other@saasmail.test");
+    await grantInbox("test-user-1", "other@postyard.test");
     await createSent({
       id: "s1",
-      fromAddress: "support@saasmail.test",
+      fromAddress: "support@postyard.test",
       toAddress: "x@example.com",
     });
     const res = await reassign("s1", apiKey, {
-      fromAddress: "other@saasmail.test",
+      fromAddress: "other@postyard.test",
     });
     expect(res.status).toBe(200);
     const db = getDb();
@@ -455,12 +455,12 @@ describe("reassign sent message (re-target recipient)", () => {
       .from(sentEmails)
       .where(eq(sentEmails.id, "s1"))
       .get();
-    expect(sent?.fromAddress).toBe("other@saasmail.test");
+    expect(sent?.fromAddress).toBe("other@postyard.test");
     expect(sent?.toAddress).toBe("x@example.com"); // unchanged
   });
 
   it("404s when the caller does not own the sending inbox", async () => {
-    await createSent({ id: "s1", fromAddress: "support@saasmail.test" });
+    await createSent({ id: "s1", fromAddress: "support@postyard.test" });
     const { apiKey: memberKey } = await createTestUser({
       id: "member-s",
       role: "member",

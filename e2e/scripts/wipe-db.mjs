@@ -12,7 +12,7 @@ const REPO_ROOT = resolve(__dirname, "../..");
 function getDbName() {
   const raw = readFileSync(resolve(REPO_ROOT, "wrangler.jsonc"), "utf-8");
   const match = raw.match(/"database_name"\s*:\s*"([^"]+)"/);
-  return match?.[1] ?? "saasmail-db";
+  return match?.[1] ?? "postyard-db";
 }
 
 const dbName = getDbName();

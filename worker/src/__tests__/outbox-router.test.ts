@@ -26,7 +26,7 @@ async function seedRow(
   await db.insert(sentEmails).values({
     id: `sent-${id}`,
     personId: null,
-    fromAddress: opts.fromAddress ?? "me@saasmail.test",
+    fromAddress: opts.fromAddress ?? "me@postyard.test",
     toAddress: "to@example.com",
     subject: "Hi",
     status: "retrying",
@@ -36,7 +36,7 @@ async function seedRow(
   await db.insert(outboxEmails).values({
     id,
     sentEmailId: `sent-${id}`,
-    fromAddress: opts.fromAddress ?? "me@saasmail.test",
+    fromAddress: opts.fromAddress ?? "me@postyard.test",
     toAddress: "to@example.com",
     subject: "Hi",
     bodyHtml: "<p>Hi</p>",
@@ -80,8 +80,8 @@ describe("outbox router", () => {
   });
 
   it("scopes the list to allowed inboxes for members", async () => {
-    await seedRow("ob-1", { fromAddress: "me@saasmail.test" });
-    await seedRow("ob-2", { fromAddress: "other@saasmail.test" });
+    await seedRow("ob-1", { fromAddress: "me@postyard.test" });
+    await seedRow("ob-2", { fromAddress: "other@postyard.test" });
     const { apiKey: memberKey, userId } = await createTestUser({
       id: "member-1",
       role: "member",
@@ -90,7 +90,7 @@ describe("outbox router", () => {
     const db = getDb();
     await db.insert(inboxPermissions).values({
       userId,
-      email: "me@saasmail.test",
+      email: "me@postyard.test",
       createdAt: Math.floor(Date.now() / 1000),
     });
     const res = await authFetch("/api/outbox", { apiKey: memberKey });
@@ -125,7 +125,7 @@ describe("outbox router", () => {
   });
 
   it("403s cancel/retry for rows outside a member's inboxes", async () => {
-    await seedRow("ob-1", { fromAddress: "other@saasmail.test" });
+    await seedRow("ob-1", { fromAddress: "other@postyard.test" });
     const { apiKey: memberKey } = await createTestUser({
       id: "member-2",
       role: "member",
@@ -275,7 +275,7 @@ describe("outbox router", () => {
     await db.insert(sentEmails).values({
       id: "sent-midclaim",
       personId: null,
-      fromAddress: "me@saasmail.test",
+      fromAddress: "me@postyard.test",
       toAddress: "to@example.com",
       subject: "Hi",
       status: "retrying",
@@ -285,7 +285,7 @@ describe("outbox router", () => {
     await db.insert(outboxEmails).values({
       id: "ob-midclaim",
       sentEmailId: "sent-midclaim",
-      fromAddress: "me@saasmail.test",
+      fromAddress: "me@postyard.test",
       toAddress: "to@example.com",
       subject: "Hi",
       bodyHtml: "<p>Hi</p>",

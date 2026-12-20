@@ -49,7 +49,7 @@ describe("emails router", () => {
       await db.insert(sentEmails).values({
         id: "se1",
         personId: "s1",
-        fromAddress: "me@saasmail.test",
+        fromAddress: "me@postyard.test",
         toAddress: "a@test.com",
         subject: "Reply",
         bodyHtml: "<p>Reply</p>",
@@ -82,7 +82,7 @@ describe("emails router", () => {
       await db.insert(sentEmails).values({
         id: "se-failed",
         personId: "s1",
-        fromAddress: "me@saasmail.test",
+        fromAddress: "me@postyard.test",
         toAddress: "a@test.com",
         subject: "Rejected",
         bodyHtml: "<p>nope</p>",
@@ -108,14 +108,14 @@ describe("emails router", () => {
       await createTestEmail({
         id: "e1",
         personId: "s1",
-        recipient: "inbox@saasmail.test",
+        recipient: "inbox@postyard.test",
       });
 
       const now = Math.floor(Date.now() / 1000);
       await db.insert(sentEmails).values({
         id: "se1",
         personId: "s1",
-        fromAddress: "inbox@saasmail.test",
+        fromAddress: "inbox@postyard.test",
         toAddress: "a@test.com",
         subject: "Re: Test Subject",
         bodyHtml: "<p>Reply</p>",
@@ -128,7 +128,7 @@ describe("emails router", () => {
 
       // Filter by recipient (inbox address) — sent replies should still appear
       const res = await authFetch(
-        "/api/emails/by-person/s1?recipient=inbox@saasmail.test",
+        "/api/emails/by-person/s1?recipient=inbox@postyard.test",
         { apiKey },
       );
       expect(res.status).toBe(200);
@@ -187,14 +187,14 @@ describe("emails router", () => {
       await createTestEmail({
         id: "e1",
         personId: "s1",
-        recipient: "support@saasmail.test",
+        recipient: "support@postyard.test",
       });
 
       const now = Math.floor(Date.now() / 1000);
       await db.insert(sentEmails).values({
         id: "se1",
         personId: "s1",
-        fromAddress: "sales@saasmail.test",
+        fromAddress: "sales@postyard.test",
         toAddress: "a@test.com",
         subject: "Hi",
         bodyHtml: "<p>Hi</p>",
@@ -208,7 +208,7 @@ describe("emails router", () => {
       // Set support@ to thread mode (override the new default); sales@ has
       // no row so it falls back to the default ("chat").
       await db.insert(senderIdentities).values({
-        email: "support@saasmail.test",
+        email: "support@postyard.test",
         displayName: null,
         displayMode: "thread",
         createdAt: now,
@@ -226,8 +226,8 @@ describe("emails router", () => {
         }>;
       };
       const byEmail = Object.fromEntries(body.inboxes.map((i) => [i.email, i]));
-      expect(byEmail["support@saasmail.test"]?.displayMode).toBe("thread");
-      expect(byEmail["sales@saasmail.test"]?.displayMode).toBe("chat");
+      expect(byEmail["support@postyard.test"]?.displayMode).toBe("thread");
+      expect(byEmail["sales@postyard.test"]?.displayMode).toBe("chat");
     });
   });
 
@@ -313,7 +313,7 @@ describe("emails router", () => {
       await db.insert(sentEmails).values({
         id: "se-thread",
         personId: "s1",
-        fromAddress: "inbox@saasmail.test",
+        fromAddress: "inbox@postyard.test",
         toAddress: "a@test.com",
         subject: "Re: Feature request",
         bodyHtml: "<p>thanks for the suggestion</p>",
@@ -329,7 +329,7 @@ describe("emails router", () => {
       const data = (await res.json()) as any;
       expect(data.id).toBe("se-thread");
       expect(data.type).toBe("sent");
-      expect(data.fromAddress).toBe("inbox@saasmail.test");
+      expect(data.fromAddress).toBe("inbox@postyard.test");
       expect(data.toAddress).toBe("a@test.com");
       expect(data.subject).toBe("Re: Feature request");
       expect(data.recipient).toBeNull();
@@ -722,7 +722,7 @@ describe("send stores generated message-id", () => {
   });
 
   describe("PATCH /api/emails/bulk", () => {
-    async function seedTwoUnread(recipient = "inbox@saasmail.test") {
+    async function seedTwoUnread(recipient = "inbox@postyard.test") {
       await createTestPerson({ id: "p-bulk", unreadCount: 2, totalCount: 2 });
       await createTestEmail({
         id: "b1",
@@ -769,19 +769,19 @@ describe("send stores generated message-id", () => {
         role: "member",
         email: "member@test.com",
       });
-      await grantInbox(userId, "mine@saasmail.test");
+      await grantInbox(userId, "mine@postyard.test");
 
       await createTestPerson({ id: "p-bulk", unreadCount: 2, totalCount: 2 });
       await createTestEmail({
         id: "mine",
         personId: "p-bulk",
-        recipient: "mine@saasmail.test",
+        recipient: "mine@postyard.test",
         messageId: "m@example.com",
       });
       await createTestEmail({
         id: "theirs",
         personId: "p-bulk",
-        recipient: "theirs@saasmail.test",
+        recipient: "theirs@postyard.test",
         messageId: "t@example.com",
       });
 

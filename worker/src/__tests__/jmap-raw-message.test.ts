@@ -20,12 +20,12 @@ const textLeaf: ContentPart = {
 function input(overrides: Partial<RawMessageInput> = {}): RawMessageInput {
   return {
     contentId: "c1",
-    from: { name: "Ada", email: "ada@saasmail.test" },
+    from: { name: "Ada", email: "ada@postyard.test" },
     to: [{ name: null, email: "bob@example.com" }],
     cc: [],
     replyTo: null,
     subject: "Hi",
-    messageId: "m1@saasmail.test",
+    messageId: "m1@postyard.test",
     inReplyTo: null,
     references: null,
     sentAt: "2026-09-26T10:00:00Z",
@@ -42,10 +42,10 @@ describe("buildRawMessage", () => {
     expect(decode(buildRawMessage(input(), new Map()))).toBe(
       [
         "Date: Sat, 26 Sep 2026 10:00:00 +0000",
-        "From: Ada <ada@saasmail.test>",
+        "From: Ada <ada@postyard.test>",
         "To: bob@example.com",
         "Subject: Hi",
-        "Message-ID: <m1@saasmail.test>",
+        "Message-ID: <m1@postyard.test>",
         "MIME-Version: 1.0",
         "Content-Type: text/plain; charset=utf-8",
         "Content-Transfer-Encoding: base64",
@@ -68,7 +68,7 @@ describe("buildRawMessage", () => {
     const text = decode(
       buildRawMessage(
         input({
-          from: { name: "Zoë", email: "zoe@saasmail.test" },
+          from: { name: "Zoë", email: "zoe@postyard.test" },
           to: [
             { name: "Doe, John", email: "john@example.com" },
             { name: null, email: "amy@example.com" },
@@ -83,7 +83,7 @@ describe("buildRawMessage", () => {
     );
     expect(text).toContain("Date: Sat, 26 Sep 2026 12:00:00 +0200\r\n");
     expect(text).toContain(
-      "From: =?UTF-8?B?Wm/Dqw==?= <zoe@saasmail.test>\r\n",
+      "From: =?UTF-8?B?Wm/Dqw==?= <zoe@postyard.test>\r\n",
     );
     expect(text).toContain(
       'To: "Doe, John" <john@example.com>,\r\n amy@example.com\r\n',

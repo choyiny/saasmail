@@ -39,8 +39,8 @@ import {
 import { ALL_CAPABILITIES, recordingSender, runJmap } from "./jmap-harness";
 import { acct, rid, thread } from "./jmap-ids";
 
-const INBOX = "support@saasmail.test";
-const OTHER_INBOX = "billing@saasmail.test";
+const INBOX = "support@postyard.test";
+const OTHER_INBOX = "billing@postyard.test";
 const ADMIN = { isAdmin: true } as const;
 const bindings = env as unknown as CloudflareBindings;
 
@@ -230,16 +230,16 @@ describe("resolveThreadKey", () => {
   });
 
   it("crosses received and sent mail, and a JMAP send's own Message-ID", async () => {
-    await sent("s1", { messageId: "<ours@saasmail.test>", threadKey: "t:s" });
+    await sent("s1", { messageId: "<ours@postyard.test>", threadKey: "t:s" });
     expect(
       await resolveThreadKey(db(), {
         inbox: INBOX,
         messageId: "<c@x>",
-        citedIds: ["ours@saasmail.test"],
+        citedIds: ["ours@postyard.test"],
       }),
     ).toBe("t:s");
 
-    await jmapContent("c1", "client-id@saasmail.test", "t:j");
+    await jmapContent("c1", "client-id@postyard.test", "t:j");
     await sent("s2", {
       messageId: "<provider-id@cloudflare>",
       threadKey: "t:j",
@@ -249,7 +249,7 @@ describe("resolveThreadKey", () => {
       await resolveThreadKey(db(), {
         inbox: INBOX,
         messageId: "<d@x>",
-        citedIds: ["client-id@saasmail.test"],
+        citedIds: ["client-id@postyard.test"],
       }),
     ).toBe("t:j");
   });
@@ -485,12 +485,12 @@ describe("switching an inbox's conversation mode", () => {
     await received("c", { messageId: "<c@x>", inReplyTo: "<p@x>", at: 100 });
     await received("p", { messageId: "<p@x>", at: 200 });
     await sent("s", {
-      messageId: "<s@saasmail.test>",
+      messageId: "<s@postyard.test>",
       inReplyTo: "<p@x>",
       at: 250,
       jmapContentId: "content-s",
     });
-    await jmapContent("content-s", "s-own@saasmail.test", "p:p1");
+    await jmapContent("content-s", "s-own@postyard.test", "p:p1");
     await received("g", {
       messageId: "<g@x>",
       inReplyTo: "<c@x>",

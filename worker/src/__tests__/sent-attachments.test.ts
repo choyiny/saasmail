@@ -192,7 +192,7 @@ describe("sent attachment lifecycle", () => {
     await stageSentAttachments(db, env, "se-has-outbox", [file("b.txt")], old);
     await db.insert(sentEmails).values({
       id: "se-has-sent",
-      fromAddress: "me@saasmail.test",
+      fromAddress: "me@postyard.test",
       toAddress: "to@example.com",
       subject: "Hi",
       status: "sent",
@@ -202,7 +202,7 @@ describe("sent attachment lifecycle", () => {
     await db.insert(outboxEmails).values({
       id: "ob-live",
       sentEmailId: "se-has-outbox",
-      fromAddress: "me@saasmail.test",
+      fromAddress: "me@postyard.test",
       toAddress: "to@example.com",
       subject: "Hi",
       transactional: 1,

@@ -351,7 +351,7 @@ export async function createTestEmail(
   const email = {
     id: opts.id ?? "email-1",
     personId: opts.personId ?? "sender-1",
-    recipient: opts.recipient ?? "inbox@saasmail.test",
+    recipient: opts.recipient ?? "inbox@postyard.test",
     subject: opts.subject ?? "Test Subject",
     bodyHtml: "<p>Hello</p>",
     bodyText: opts.bodyText ?? "Hello",
@@ -395,7 +395,7 @@ export async function createTestSentEmail(
   const email = {
     id: opts.id ?? "sent-email-1",
     personId: opts.personId ?? null,
-    fromAddress: opts.fromAddress ?? "inbox@saasmail.test",
+    fromAddress: opts.fromAddress ?? "inbox@postyard.test",
     toAddress: opts.toAddress ?? "alice@example.com",
     subject: opts.subject ?? "Test Subject",
     bodyHtml: opts.bodyHtml ?? "<p>Hello</p>",

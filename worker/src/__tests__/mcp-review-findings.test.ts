@@ -26,12 +26,12 @@ const OTHER = "other@x.com";
 
 const ADMIN: Credentials = {
   name: "Owner",
-  email: "owner@saasmail.test",
+  email: "owner@postyard.test",
   password: "correct-horse-battery",
 };
 const MEMBER: Credentials = {
   name: "Member",
-  email: "member@saasmail.test",
+  email: "member@postyard.test",
   password: "member-password-123",
 };
 
@@ -127,7 +127,7 @@ describe("review findings", () => {
       await createUserWithPassword(
         {
           name: "Ungranted",
-          email: "none@saasmail.test",
+          email: "none@postyard.test",
           password: "pw-12345678",
         },
         "member",
@@ -135,7 +135,7 @@ describe("review findings", () => {
       const token = await getAccessToken(
         {
           name: "Ungranted",
-          email: "none@saasmail.test",
+          email: "none@postyard.test",
           password: "pw-12345678",
         },
         ALL_SCOPES,
@@ -229,7 +229,7 @@ describe("review findings", () => {
         subject: "With attachment",
         bodyHtml: "<p>see attached</p>",
         bodyText: "see attached",
-        messageId: "s-1@saasmail.test",
+        messageId: "s-1@postyard.test",
         status: "sent",
         sentAt: now,
         createdAt: now,

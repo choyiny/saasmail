@@ -70,7 +70,7 @@ describe("0039 sequence provenance backfill", () => {
         personId: "person-linked",
         status: "completed",
         variables: "{}",
-        fromAddress: "sales@saasmail.test",
+        fromAddress: "sales@postyard.test",
         enrolledAt: 1,
       },
       {
@@ -79,7 +79,7 @@ describe("0039 sequence provenance backfill", () => {
         personId: "person-outbox",
         status: "active",
         variables: "{}",
-        fromAddress: "sales@saasmail.test",
+        fromAddress: "sales@postyard.test",
         enrolledAt: 1,
       },
       {
@@ -88,7 +88,7 @@ describe("0039 sequence provenance backfill", () => {
         personId: "person-unlinked",
         status: "completed",
         variables: "{}",
-        fromAddress: "sales@saasmail.test",
+        fromAddress: "sales@postyard.test",
         enrolledAt: 1,
       },
     ]);
@@ -96,7 +96,7 @@ describe("0039 sequence provenance backfill", () => {
     await db.insert(sentEmails).values([
       {
         id: "sent-linked",
-        fromAddress: "sales@saasmail.test",
+        fromAddress: "sales@postyard.test",
         toAddress: "linked@example.com",
         subject: "Linked",
         status: "sent",
@@ -105,7 +105,7 @@ describe("0039 sequence provenance backfill", () => {
       },
       {
         id: "sent-outbox",
-        fromAddress: "sales@saasmail.test",
+        fromAddress: "sales@postyard.test",
         toAddress: "outbox@example.com",
         subject: "Outbox",
         status: "retrying",
@@ -114,7 +114,7 @@ describe("0039 sequence provenance backfill", () => {
       },
       {
         id: "sent-unlinked",
-        fromAddress: "sales@saasmail.test",
+        fromAddress: "sales@postyard.test",
         toAddress: "unlinked@example.com",
         subject: "Unlinked",
         status: "failed",
@@ -156,7 +156,7 @@ describe("0039 sequence provenance backfill", () => {
       id: "outbox-history",
       sentEmailId: "sent-outbox",
       sequenceEmailId: "step-outbox",
-      fromAddress: "sales@saasmail.test",
+      fromAddress: "sales@postyard.test",
       toAddress: "outbox@example.com",
       subject: "Outbox",
       status: "pending",

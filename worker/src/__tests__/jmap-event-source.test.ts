@@ -27,7 +27,7 @@ import {
 } from "./helpers";
 import { acct } from "./jmap-ids";
 
-const MINE = "mine@saasmail.test";
+const MINE = "mine@postyard.test";
 
 // One hour into the current UTC day: every state the stream builds over its
 // five minutes has the same issuedAt as a state the API returns right now.

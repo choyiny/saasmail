@@ -33,13 +33,13 @@ const OTHER = "other@x.com";
 
 const ADMIN: Credentials = {
   name: "Owner",
-  email: "owner@saasmail.test",
+  email: "owner@postyard.test",
   password: "correct-horse-battery",
 };
 
 const MEMBER: Credentials = {
   name: "Member",
-  email: "member@saasmail.test",
+  email: "member@postyard.test",
   password: "member-password-123",
 };
 
@@ -69,7 +69,7 @@ async function insertSentEmail(
       subject: "Outgoing",
       bodyHtml: "<p>Outgoing</p>",
       bodyText: "Outgoing",
-      messageId: `${id}@saasmail.test`,
+      messageId: `${id}@postyard.test`,
       status: "sent",
       sentAt: now,
       createdAt: now,

@@ -36,4 +36,4 @@ with no durable backlink remains `NULL` by design.
 
 ---
 
-**See also:** [Email templates](templates.md) · [Suppressions and unsubscribe](suppressions.md) · the `/use-saasmail` Claude Code skill for enrolling contacts over the API
+**See also:** [Email templates](templates.md) · [Suppressions and unsubscribe](suppressions.md) · the `/use-postyard` Claude Code skill for enrolling contacts over the API

@@ -376,7 +376,7 @@ describe("restore-backup", () => {
       lastMigration: "0080_spam_filter",
     });
     await expect(
-      main(["--from", dir, "--database", "saasmail", "--yes"], {
+      main(["--from", dir, "--database", "postyard", "--yes"], {
         wrangler,
         log: () => {},
       }),
@@ -393,7 +393,7 @@ describe("restore-backup", () => {
         "--from",
         dir,
         "--database",
-        "saasmail",
+        "postyard",
         "--tables",
         "people",
         "--dry-run",
@@ -419,7 +419,7 @@ describe("restore-backup", () => {
     const failing = stubWrangler({ failFile: 2 });
     let error;
     try {
-      await main(["--from", dir, "--database", "saasmail", "--yes"], {
+      await main(["--from", dir, "--database", "postyard", "--yes"], {
         wrangler: failing.wrangler,
         log: () => {},
       });
@@ -431,7 +431,7 @@ describe("restore-backup", () => {
 
     const resumed = stubWrangler();
     const result = await main(
-      ["--from", dir, "--database", "saasmail", "--yes", "--from-file", "2"],
+      ["--from", dir, "--database", "postyard", "--yes", "--from-file", "2"],
       { wrangler: resumed.wrangler, log: () => {} },
     );
     const loaded = resumed.calls.filter((args) => args.includes("--file"));
@@ -439,7 +439,7 @@ describe("restore-backup", () => {
     expect(loaded[0]).toEqual([
       "d1",
       "execute",
-      "saasmail",
+      "postyard",
       "--remote",
       "--file",
       result.paths[1],
@@ -448,12 +448,12 @@ describe("restore-backup", () => {
 
     // No terminal and no --yes: refused, not silently skipped.
     await expect(
-      main(["--from", dir, "--database", "saasmail"], {
+      main(["--from", dir, "--database", "postyard"], {
         wrangler: stubWrangler().wrangler,
         log: () => {},
       }),
     ).rejects.toThrow("Not confirmed");
-    const declined = await main(["--from", dir, "--database", "saasmail"], {
+    const declined = await main(["--from", dir, "--database", "postyard"], {
       wrangler: stubWrangler().wrangler,
       log: () => {},
       confirm: async () => false,
