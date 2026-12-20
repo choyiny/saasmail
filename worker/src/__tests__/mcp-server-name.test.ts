@@ -47,7 +47,7 @@ async function initialize(accessToken: string) {
 }
 
 /**
- * Every deployment used to advertise the hardcoded name "saasmail", so an
+ * Every deployment used to advertise the hardcoded name "saasmail" (the old product name), so an
  * operator connecting two instances to the same client got two servers it
  * could not tell apart. The instance's `brand_name` setting names it instead.
  */
@@ -71,11 +71,11 @@ describe("MCP server identity", () => {
     expect(serverInfo.title).toBe("Acme Mail");
   });
 
-  it("falls back to saasmail when no brand name is set", async () => {
+  it("falls back to Postyard when no brand name is set", async () => {
     const token = await getAccessToken(ADMIN, ALL_SCOPES);
 
     const serverInfo = await initialize(token);
-    expect(serverInfo.name).toBe("saasmail");
+    expect(serverInfo.name).toBe("Postyard");
   });
 
   it("publishes the brand name as RFC 9728 resource_name", async () => {
@@ -90,6 +90,6 @@ describe("MCP server identity", () => {
   it("defaults resource_name when no brand name is set", async () => {
     const res = await req("/.well-known/oauth-protected-resource/mcp");
     const meta = (await res.json()) as { resource_name: string };
-    expect(meta.resource_name).toBe("saasmail");
+    expect(meta.resource_name).toBe("Postyard");
   });
 });

@@ -3,7 +3,7 @@ export interface SuggestedReplyReadyEvent {
   emailId: string;
 }
 
-const EVENT_NAME = "saasmail:suggested-reply-ready";
+const EVENT_NAME = "postyard:suggested-reply-ready";
 
 export function dispatchSuggestedReplyReady(
   detail: SuggestedReplyReadyEvent,

@@ -1,5 +1,5 @@
 /**
- * Decide which saasmail inbox(es) a message from a connected Gmail account
+ * Decide which Postyard inbox(es) a message from a connected Gmail account
  * belongs to.
  *
  * One Google mailbox can back several inboxes: the account's own address plus
@@ -18,7 +18,7 @@
  * same mailbox, so a sender who forges `To: hello@` gets exactly what they
  * would by mailing `hello@` directly. A forged header can only move the
  * forger's OWN message between inboxes the same team already reads; it cannot
- * redirect anyone else's mail. (saasmail's trust model is one team.)
+ * redirect anyone else's mail. (Postyard's trust model is one team.)
  *
  * Google Group mappings (`gmailGroupAddress !== null`) are still not accepted
  * by the admin route and are ignored here.

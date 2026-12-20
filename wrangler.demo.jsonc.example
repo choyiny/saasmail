@@ -2,7 +2,7 @@
   // Copy this file to wrangler.demo.jsonc and fill in your values.
   // wrangler.demo.jsonc is gitignored so each deployer has their own config.
   //
-  // Demo deploy — DB-only sample of saasmail.
+  // Demo deploy — DB-only sample of Postyard.
   //
   // This config intentionally omits queues, the cron trigger, the
   // `send_email` binding, and `email_routing` so the worker can be

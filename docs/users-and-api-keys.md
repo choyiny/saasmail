@@ -1,4 +1,4 @@
-[saasmail](../README.md) › [Docs](README.md) › **Users and API keys**
+[Postyard](../README.md) › [Docs](README.md) › **Users and API keys**
 
 # Users and API keys
 
@@ -17,7 +17,7 @@ In production every account must register a passkey before it can use the
 app or the API. After a new member's first password sign-in the web app takes
 them to passkey setup; until they have one, their session can sign out, read
 itself and register a passkey, and everything else answers
-`403 PASSKEY_REQUIRED`, on saasmail's routes and better-auth's alike. From then
+`403 PASSKEY_REQUIRED`, on Postyard's routes and better-auth's alike. From then
 on the password no longer signs in, only the passkey does
 (`403 PASSKEY_REQUIRED_FOR_SIGNIN`).
 
@@ -67,7 +67,7 @@ every retry of that message.
   template variable, an inbox you may not send from) releases the key, so the
   corrected request can use it.
 - Once the provider has the message, the key belongs to that send for good. If
-  the request fails after that point (a 5xx while saasmail records the send),
+  the request fails after that point (a 5xx while Postyard records the send),
   retrying with the key answers `{ id, status, incomplete: true }` instead of
   sending a second copy.
 - Keys belong to the user behind the API key and are kept 24 hours. A key is 1
@@ -85,8 +85,8 @@ the header wins when both are present. The web app does this for you: every
 compose and reply window sends one key per message.
 
 ```bash
-curl -X POST "$SAASMAIL_URL/api/send" \
-  -H "Authorization: Bearer $SAASMAIL_KEY" \
+curl -X POST "$POSTYARD_URL/api/send" \
+  -H "Authorization: Bearer $POSTYARD_KEY" \
   -H "Idempotency-Key: $(uuidgen)" \
   -F 'payload={"to":"alice@example.com","fromAddress":"noreply@yourdomain.com","subject":"Welcome","bodyHtml":"<p>Hi</p>"}'
 ```

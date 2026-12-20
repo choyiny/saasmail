@@ -24,7 +24,7 @@ export interface AgentPlan {
   result?: string;
 }
 
-export const AGENT_PLAN_EVENT = "saasmail:agent-plan";
+export const AGENT_PLAN_EVENT = "postyard:agent-plan";
 
 // Latest plan, kept so the AgentPlan view can render immediately on mount even
 // though the events that carry it are transient.

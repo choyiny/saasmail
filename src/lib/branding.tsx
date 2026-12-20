@@ -17,7 +17,7 @@ interface Branding {
 
 const DEFAULT_BRANDING: Branding = {
   passkeyRequired: true,
-  brandName: "saasmail",
+  brandName: "Postyard",
   webmcpEnabled: true,
   outboundPaused: false,
 };

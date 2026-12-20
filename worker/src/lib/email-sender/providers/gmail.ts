@@ -198,7 +198,7 @@ export class GmailSender implements EmailSender {
             id: null,
             error: {
               message:
-                "Gmail rejected saasmail's access to this mailbox and " +
+                "Gmail rejected Postyard's access to this mailbox and " +
                 "re-authorizing it failed. The Google grant looks revoked — " +
                 "reconnect this mailbox under Gmail settings.",
               transient: false,
@@ -215,7 +215,7 @@ export class GmailSender implements EmailSender {
             id: null,
             error: {
               message:
-                "Gmail rejected saasmail's access to this mailbox even " +
+                "Gmail rejected Postyard's access to this mailbox even " +
                 `after re-authorizing (${extractGmailError(res, data)}). ` +
                 "Reconnect this mailbox under Gmail settings.",
               transient: false,

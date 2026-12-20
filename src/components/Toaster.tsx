@@ -18,7 +18,7 @@ const KIND_META: Record<ToastKind, { Icon: React.ElementType; tone: string }> =
 
 /**
  * Mount once near the root (DashboardLayout). Listens for
- * `saasmail:toast` custom events and renders a small stack of
+ * `postyard:toast` custom events and renders a small stack of
  * dismissible cards anchored to the bottom-left so they don't
  * collide with the bottom-right tray modals.
  */

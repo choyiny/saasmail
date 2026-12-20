@@ -1,4 +1,4 @@
-[saasmail](../README.md) › [Docs](README.md) › **Customers and linked addresses**
+[Postyard](../README.md) › [Docs](README.md) › **Customers and linked addresses**
 
 # Customers and linked addresses
 

@@ -122,7 +122,7 @@
 
     // Prefix for better-auth session cookies. Changing it on a running
     // instance signs everyone out. Drop a replacement logo into
-    // public/saasmail-logo.png to rebrand the favicon and in-app logo.
+    // public/postyard-logo.png to rebrand the favicon and in-app logo.
     "COOKIE_PREFIX": "postyard",
 
     // Drizzle SQL logging is disabled by default. Enabling it logs bound

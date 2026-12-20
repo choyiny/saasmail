@@ -1,5 +1,5 @@
 //
-// End-to-end check of JMAP sending against a running saasmail deployment
+// End-to-end check of JMAP sending against a running Postyard deployment
 // (docs/superpowers/specs/2026-09-25-jmap-email-submission-design.md §7).
 // It SENDS REAL EMAIL to JMAP_TO (and JMAP_CC when set), including one delayed
 // send (HOLDFOR=20) that the queue releases while the script waits.
@@ -14,7 +14,7 @@
 //   JMAP_CC                  one Cc recipient
 //   JMAP_OLD_ACCOUNT_ID      an account id from before a reset (the user id, or a previous
 //                            version's hashed id); checks it is rejected
-//   JMAP_EXPECT_DELIVERY=1   poll JMAP_TO's saasmail inbox (the key's user must be able to read it),
+//   JMAP_EXPECT_DELIVERY=1   poll JMAP_TO's Postyard inbox (the key's user must be able to read it),
 //                            and send one more message: a follow-up to the first, whose delivered
 //                            In-Reply-To must be the Message-ID the first was delivered with
 //   JMAP_DELIVERY_TIMEOUT_S  delivery polling budget in seconds (default 120)
@@ -124,7 +124,7 @@ export function readConfig(env) {
   }
   const apiKey = env.JMAP_API_KEY.trim();
   if (!apiKey.startsWith("sk_")) {
-    return { error: "JMAP_API_KEY must be a saasmail API key (sk_...)" };
+    return { error: "JMAP_API_KEY must be a Postyard API key (sk_...)" };
   }
   const timeout = Number(env.JMAP_DELIVERY_TIMEOUT_S ?? "120");
   if (!Number.isInteger(timeout) || timeout <= 0) {
@@ -1182,7 +1182,7 @@ async function stepSent(ctx, env, sent) {
     inline?.type === "image/png" &&
       inline.size === PNG_BYTES.byteLength &&
       // Still text/plain: Cloudflare appends a line break to text parts, and
-      // saasmail must not "fix" that by disguising them as octet-streams.
+      // Postyard must not "fix" that by disguising them as octet-streams.
       notes?.type === "text/plain",
     `${inline?.name ?? "?"} (cid ${INLINE_CID}), notes.txt`,
     JSON.stringify(parts),
@@ -1450,7 +1450,7 @@ async function stepFlagVariant(ctx, env, blobs) {
 
 /**
  * Several To and a Bcc in one send: JMAP_TO and JMAP_CC (when set) as To, the
- * sending address itself as Bcc (its saasmail inbox is readable with this key).
+ * sending address itself as Bcc (its Postyard inbox is readable with this key).
  */
 async function stepMultiRecipient(ctx, env, blobs) {
   const { client, report, config } = ctx;

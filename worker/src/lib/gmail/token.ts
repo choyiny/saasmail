@@ -19,7 +19,7 @@ export type GmailAuthConfig = {
 /**
  * Drop the cached access token so the next `getAccessToken` MUST refresh.
  *
- * Google kills the access token the moment a grant is revoked, but saasmail
+ * Google kills the access token the moment a grant is revoked, but Postyard
  * cannot see that happen: until `expiresAt` passes, `getAccessToken` keeps
  * handing back a token Google has already invalidated, no refresh is ever
  * attempted, and nothing writes `lastError`. A 401 from Gmail is the only

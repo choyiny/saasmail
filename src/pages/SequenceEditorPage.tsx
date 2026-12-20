@@ -177,7 +177,7 @@ export default function SequenceEditorPage() {
         subtitle={
           isEditing
             ? `${totalSteps} step${totalSteps === 1 ? "" : "s"} · spans ${formatDelay(totalHours)}`
-            : "Build a multi-step drip — saasmail schedules each email automatically."
+            : "Build a multi-step drip — Postyard schedules each email automatically."
         }
         action={
           <div className="flex items-center gap-2">

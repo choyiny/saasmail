@@ -1,8 +1,8 @@
-[saasmail](../README.md) › [Docs](README.md) › **Export, import and backups**
+[Postyard](../README.md) › [Docs](README.md) › **Export, import and backups**
 
 # Export, import and backups
 
-Your mail is yours to take elsewhere, and to bring with you. saasmail exports
+Your mail is yours to take elsewhere, and to bring with you. Postyard exports
 an inbox as one mbox file, the format Thunderbird, Apple Mail, Gmail and most
 mail servers import, and any single message as an `.eml` file; admins can
 [import](#import-mail) an mbox or `.eml` file into an inbox, and keep daily
@@ -20,13 +20,13 @@ Inboxes page, which opens the same form with that inbox chosen.
   left out unless you tick them: a newsletter to 10,000 people would be 10,000
   near-identical messages. Snoozed mail is included.
 - **How each message is written:** exactly as it arrived or was sent when
-  saasmail kept the original (received mail since migration 0068, and mail
+  Postyard kept the original (received mail since migration 0068, and mail
   sent from a JMAP client). Older received mail and mail sent from the web
   app, the API, MCP, sequences and campaigns is rebuilt from what was stored:
   its headers, text and HTML bodies and attachments. A rebuilt message carries
   `X-Saasmail-Reconstructed: yes`.
-- **saasmail's own state** goes in headers other mail programs ignore, so a
-  later import into saasmail can restore it:
+- **Postyard's own state** goes in headers other mail programs ignore, so a
+  later import into Postyard can restore it:
 
   | Header                    | Value                                                                                                                                                                               |
   | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -292,14 +292,18 @@ database replaces it.
    migration (`manifest.json` → `lastMigration`); a newer one is fine, and
    columns added since get their defaults.
 2. Copy the backup out of the bucket into a local directory, for example
-   `rclone copy r2:saasmail-backups/backups/2026-10-04T0300Z-xyz/ ./backup/`,
+   `rclone copy r2:postyard-backups/backups/2026-10-04T0300Z-xyz/ ./backup/`,
    or `wrangler r2 object get <bucket>/<prefix><file> --remote --file ./backup/<file>`
    for `manifest.json`, `manifest.sha256` and each table's file.
 3. Check the plan without loading anything:
 
    ```bash
-   node scripts/restore-backup.mjs --from ./backup --database saasmail-db --dry-run
+   node scripts/restore-backup.mjs --from ./backup --database postyard-db --dry-run
    ```
+
+   `postyard-db` stands for your instance's own D1 database name (the
+   `database_name` in its `wrangler.jsonc`; an instance set up before the
+   rename is usually `saasmail-db`).
 
    It verifies the manifest and every file's parts against their hashes,
    decrypts with `--key <hex>` when the backup is encrypted (and refuses

@@ -278,7 +278,7 @@ function validateMailboxTarget(
  * The Sent rules of spec §3.3 for a draft's target state inside the
  * file-to-Sent window: one Sent-or-Trash mailbox of its own inbox, any custom
  * folders of that inbox, and only `$seen`/`$flagged`. `$seen` is implied rather
- * than required (plan Decision 6): a Sent Email is always seen in saasmail, and
+ * than required (plan Decision 6): a Sent Email is always seen in Postyard, and
  * RFC 8621's example patch only removes `$draft`. The caller applies the
  * returned keyword set.
  */

@@ -1,10 +1,10 @@
-[saasmail](../README.md) › [Docs](README.md) › **WebMCP**
+[Postyard](../README.md) › [Docs](README.md) › **WebMCP**
 
 # WebMCP (in-page AI agent access)
 
 ![Agent Plan with live plan and activity feed](screenshots/agent-plan.jpg)
 
-Separate from the [`/mcp` server](mcp.md), saasmail also implements
+Separate from the [`/mcp` server](mcp.md), Postyard also implements
 [WebMCP](https://github.com/webmachinelearning/webmcp) — a W3C proposal that
 lets a page register tools directly on `document.modelContext` /
 `navigator.modelContext` for an AI agent already embedded in the browser to
@@ -31,12 +31,12 @@ the signed-in user.
 WebMCP is early and not yet in a browser by default. Two ways to test it today:
 
 - **Chrome 149+** — enable `chrome://flags/#enable-webmcp-testing`, then sign
-  in to saasmail and open a conversation with a page-aware agent.
-- **ChatGPT's in-app browser** — open your saasmail instance inside it while
+  in to Postyard and open a conversation with a page-aware agent.
+- **ChatGPT's in-app browser** — open your Postyard instance inside it while
   signed in.
 
 If neither the native `document.modelContext` API nor `navigator.modelContext`
-is present, saasmail falls back to loading the
+is present, Postyard falls back to loading the
 [`@mcp-b/global`](https://www.npmjs.com/package/@mcp-b/global) polyfill so the
 same tools still register.
 

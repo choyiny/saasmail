@@ -52,7 +52,7 @@ Prefer `wrangler.jsonc.ci` for unit tests (placeholders tuned for the pool). Use
 | CodeQL → `Analyze (javascript-typescript)`          | Runs on PRs to `main`. A new alert is posted as a review comment and fails a separate `CodeQL` check even when `Analyze` passes — test code included. Fix the flagged code rather than treating the red check as noise                                 |
 | Release Drafter → `update_release_draft`            | Updates draft release notes; not a content gate                                                                                                                                                                                                        |
 
-Semver labels drive [release-drafter](./.github/release-drafter.yml). Dependabot PRs already get `patch`. **Maintainers** apply `major` / `minor` / `patch` on human PRs — external fork openers generally cannot set labels on `choyiny/saasmail`. Docs-only → `patch`.
+Semver labels drive [release-drafter](./.github/release-drafter.yml). Dependabot PRs already get `patch`. **Maintainers** apply `major` / `minor` / `patch` on human PRs — external fork openers generally cannot set labels on `mrkpatchaa/postyard`. Docs-only → `patch`.
 
 ## Pull requests
 

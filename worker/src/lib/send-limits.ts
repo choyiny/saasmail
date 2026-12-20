@@ -1,5 +1,5 @@
 // Per-message limits every send path enforces. They are Cloudflare Email
-// Service's, the strictest provider saasmail supports, so a message accepted
+// Service's, the strictest provider Postyard supports, so a message accepted
 // here is accepted by every provider.
 // https://developers.cloudflare.com/email-service/api/send-emails/workers-api/
 

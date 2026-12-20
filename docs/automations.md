@@ -1,10 +1,10 @@
-[saasmail](../README.md) › [Docs](README.md) › **Automations**
+[Postyard](../README.md) › [Docs](README.md) › **Automations**
 
 # Automations
 
 ![Automations](screenshots/automations.jpg)
 
-Saasmail has one rules engine for inbound routing and future automation uses.
+Postyard has one rules engine for inbound routing and future automation uses.
 Which rules match a received message is decided before it is stored (a
 [`reject`](#rejecting-mail) rule refuses it there); the other actions run once
 the message and its mailbox state are stored, before conversation wake-up and
@@ -137,7 +137,7 @@ notification follows.
   check runs before the blocklist.)
 - A rejection is decided before the inbox spam threshold, so a matching reject
   rule refuses mail the threshold would have filed to Junk.
-- A message sent to several of your addresses at once reaches saasmail once
+- A message sent to several of your addresses at once reaches Postyard once
   per address. Cloudflare does not document how a rejection for one of them
   combines with the others (SMTP refuses a message as a whole once its content
   has been sent), so the sender may get a bounce even though another inbox
@@ -178,7 +178,7 @@ to its `Reply-To`. That header is written by whoever sent the message, and an
 automatic response should not be steered by it (RFC 3834). Replies a person
 sends do follow it: see [Replying](inboxes.md#replying).
 
-Before scheduling a send, saasmail skips automated/list/bounce mail, mail from
+Before scheduling a send, Postyard skips automated/list/bounce mail, mail from
 any configured sender identity, blocked or suppressed senders, messages already
 in Junk, and a sender already auto-replied to by the same rule in the previous
 24 hours. The shared automated-mail guard used by both auto-replies and
@@ -190,7 +190,7 @@ It also rejects senders whose local part is `mailer-daemon`, `postmaster`,
 `noreply`, `no-reply`, or `do-not-reply` (case-insensitive, including
 `+tag` variants).
 
-For person-to-person mail sent through saasmail's `/api/send` endpoint or MCP
+For person-to-person mail sent through Postyard's `/api/send` endpoint or MCP
 `send_email`, pass `transactional: true`. That avoids the
 `List-Unsubscribe` header/footer that intentionally marks marketing mail as
 automated, while also bypassing the suppression list.

@@ -2,9 +2,9 @@
 
 ## Reporting a Vulnerability
 
-If you believe you've found a security vulnerability in saasmail, please **do not** open a public GitHub issue.
+If you believe you've found a security vulnerability in Postyard, please **do not** open a public GitHub issue.
 
-Instead, report it privately by emailing the maintainer at the address listed on the [project's GitHub profile](https://github.com/choyiny), or by opening a [private security advisory](https://github.com/choyiny/saasmail/security/advisories/new) on the repository.
+Instead, report it privately by opening a [private security advisory](https://github.com/mrkpatchaa/postyard/security/advisories/new) on the repository.
 
 Please include:
 
@@ -18,7 +18,7 @@ You can expect an initial response within a few business days. Fixes for confirm
 
 In scope:
 
-- The saasmail worker (`worker/`)
+- The Postyard worker (`worker/`)
 - The web UI (`src/`)
 - The deployment templates (`wrangler.jsonc.example`, `.dev.vars.example`)
 
@@ -29,4 +29,4 @@ Out of scope:
 
 ## Supported Versions
 
-saasmail is distributed as source. Security fixes land on `main`. Deployers are responsible for pulling updates and redeploying their own instance.
+Postyard is distributed as source. Security fixes land on `main`. Deployers are responsible for pulling updates and redeploying their own instance.

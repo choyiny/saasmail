@@ -1,4 +1,4 @@
-[saasmail](../README.md) › [Docs](README.md) › **Sending controls**
+[Postyard](../README.md) › [Docs](README.md) › **Sending controls**
 
 # Sending controls
 

@@ -60,7 +60,7 @@ const PROVIDERS = {
     disconnect: disconnectOutlookAccount,
     startConnect: startOutlookConnect,
     revokeHint:
-      "remove saasmail under Apps at myaccount.microsoft.com, or in Microsoft Entra for a work account.",
+      "remove Postyard under Apps at myaccount.microsoft.com, or in Microsoft Entra for a work account.",
   },
 } as const;
 
@@ -498,7 +498,7 @@ export default function ConnectedMailboxes({
             No {ui.label} mailbox connected
           </p>
           <p className="mx-auto max-w-lg text-xs text-text-tertiary">
-            Connecting a mailbox lets saasmail read its mail and send as that
+            Connecting a mailbox lets Postyard read its mail and send as that
             address. New mail syncs going forward, and the last year is imported
             once in the background.
           </p>
@@ -606,7 +606,7 @@ export default function ConnectedMailboxes({
                       This deletes the stored credentials for this mailbox and
                       stops it syncing. Mail already synced stays; nothing new
                       arrives. It does <span className="font-medium">not</span>{" "}
-                      revoke saasmail&apos;s access at {ui.label} — to do that,{" "}
+                      revoke Postyard&apos;s access at {ui.label} — to do that,{" "}
                       {ui.revokeHint}
                     </p>
                   )}

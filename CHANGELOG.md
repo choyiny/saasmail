@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Upgrading: the project is now Postyard
+
+- This fork of saasmail is now called **Postyard**. An instance that never set a brand name shows "Postyard" instead of "saasmail" after deploying (the top-nav wordmark, the login screen, invitation emails and the MCP server name); set `brand_name` in Settings to keep another name.
+- The npm package and the CLI are `postyard` (`npx postyard install`, `npx postyard@latest upgrade`, `yarn postyard` in a clone). Existing installs, webhooks, sessions and backups keep working; see [Renamed from saasmail](docs/updating.md#renamed-from-saasmail) for what changed and what still answers to the old names.
+
 ### Upgrading to the mailbox/agent/JMAP release
 
 - Public subscribe forms are removed (see Removed). Apply migrations `0090` and `0091` with `yarn db:migrate:prod` **before** deploying the new Worker, and deploy it straight after: the old Worker fails on the new `list_members` table and the new Worker fails on the old one. `0090` deletes members still waiting for a double opt-in confirmation.

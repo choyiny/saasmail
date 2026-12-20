@@ -243,7 +243,7 @@ describe("ConnectedMailboxes", () => {
     // only drops the stored row. Promising a revocation we never perform is
     // the worst kind of security claim to leave in.
     const confirmCopy = screen.getByTestId("gmail-account-acct_2").textContent;
-    expect(confirmCopy).not.toMatch(/revokes saasmail/i);
+    expect(confirmCopy).not.toMatch(/revokes Postyard/i);
     expect(confirmCopy).toMatch(/stored credentials|stored token/i);
     expect(confirmCopy).toMatch(/separate step|your Google account/i);
 

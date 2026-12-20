@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security vulnerability
-    url: https://github.com/choyiny/saasmail/security/advisories/new
+    url: https://github.com/mrkpatchaa/postyard/security/advisories/new
     about: Please report security issues privately via GitHub Security Advisories. See SECURITY.md.
   - name: Question or discussion
-    url: https://github.com/choyiny/saasmail/discussions
+    url: https://github.com/mrkpatchaa/postyard/discussions
     about: For general questions, ideas, or show-and-tell, start a discussion.

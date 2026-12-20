@@ -1,4 +1,4 @@
-[saasmail](../README.md) › [Docs](README.md) › **Newsletters**
+[Postyard](../README.md) › [Docs](README.md) › **Newsletters**
 
 # Newsletters
 
@@ -8,7 +8,7 @@ Lists and campaigns — bulk marketing mail, kept deliberately separate from the
 
 ## Contacts are not people
 
-A newsletter subscriber is a `contacts` row, not a `people` row. `people` is the inbox side of saasmail: it drives the conversation list, which is ordered by last contact. Importing ten thousand subscribers into it would bury every real correspondent.
+A newsletter subscriber is a `contacts` row, not a `people` row. `people` is the inbox side of Postyard: it drives the conversation list, which is ordered by last contact. Importing ten thousand subscribers into it would bury every real correspondent.
 
 The two are linked, never merged. `contacts.personId` is filled in only when a `people` row for that address **already exists** — a campaign send never creates one, and the hourly pass backfills the link for subscribers who later become correspondents on their own. A campaign send to someone already in your inbox shows up in their timeline; a send to a stranger leaves your contact list exactly as it was.
 
@@ -32,7 +32,7 @@ CSV export is formula-injection-safe: a cell starting `=`, `+`, `-` or `@` (incl
 
 ## Adding subscribers
 
-Only an authenticated member of your team can put an address on a list: one at a time from the list page, in bulk with a CSV import, or through `POST /api/lists/{id}/members`. Each records its `consentSource` and `consentAt`. saasmail has no public signup endpoint — nothing lets an anonymous caller add an address to a list or make the instance send mail to an address they choose.
+Only an authenticated member of your team can put an address on a list: one at a time from the list page, in bulk with a CSV import, or through `POST /api/lists/{id}/members`. Each records its `consentSource` and `consentAt`. Postyard has no public signup endpoint — nothing lets an anonymous caller add an address to a list or make the instance send mail to an address they choose.
 
 To take signups on your own website, post them from your backend to `POST /api/lists/{id}/members` with an [API key](users-and-api-keys.md). Keep the key on the server, and do any bot protection and confirmation you need before calling it.
 

@@ -7,7 +7,7 @@
  * no prop-drilling.
  */
 
-export const TOAST_EVENT = "saasmail:toast";
+export const TOAST_EVENT = "postyard:toast";
 
 export type ToastKind = "info" | "success" | "warning" | "error";
 

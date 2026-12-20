@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Loads a saasmail database backup into a D1 database.
+// Loads a Postyard database backup into a D1 database.
 //
 //   node scripts/restore-backup.mjs --from <dir> --database <d1 name>
 //     [--key <64 hex>] [--tables a,b] [--local [--persist-to <dir>]]
@@ -585,7 +585,7 @@ export async function main(argv, deps = {}) {
   }
 
   // Write the SQL to files, table by table, without holding a table.
-  const dir = mkdtempSync(join(tmpdir(), "saasmail-restore-"));
+  const dir = mkdtempSync(join(tmpdir(), "postyard-restore-"));
   const paths = [];
   const writer = new SqlWriter(manifest, target.columns, {
     partial: options.tables !== null,

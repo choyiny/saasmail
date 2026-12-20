@@ -42,7 +42,7 @@ Ask the inputs one at a time:
    - `none`: sending fails until a provider is configured.
 6. **Cookie prefix** (rarely changed; `--cookie-prefix`, default `saasmail`): only for several deployments on sibling subdomains that must not share cookies.
 
-Optional: the logo. saasmail ships `public/saasmail-logo.png` (favicon and in-app logo). If they want their own, ask them to drag a PNG into the chat or say "skip", then `cp <their-file> public/saasmail-logo.png` **before** the apply, since it is deployed with the worker. The npm package ships the default logo, so a custom one means a clone install (`yarn postyard install`). Wide logos (about 3:1 to 4:1, icon on the left) look best.
+Optional: the logo. saasmail ships `public/postyard-logo.png` (favicon and in-app logo). If they want their own, ask them to drag a PNG into the chat or say "skip", then `cp <their-file> public/postyard-logo.png` **before** the apply, since it is deployed with the worker. The npm package ships the default logo, so a custom one means a clone install (`yarn postyard install`). Wide logos (about 3:1 to 4:1, icon on the left) look best.
 
 ## Deployment
 

@@ -1,8 +1,8 @@
-[saasmail](../README.md) › [Docs](README.md) › **JMAP**
+[Postyard](../README.md) › [Docs](README.md) › **JMAP**
 
 # JMAP mail access and sending
 
-saasmail exposes a bounded subset of [JMAP Core (RFC 8620)](https://www.rfc-editor.org/rfc/rfc8620) and [JMAP Mail (RFC 8621)](https://www.rfc-editor.org/rfc/rfc8621), including message submission. A standards JMAP client can read the mail of the inboxes you can access, change message state, keep drafts, attach files, and send from those inboxes. It works on the same mail and the same permission model as the web UI, the HTTP API and MCP.
+Postyard exposes a bounded subset of [JMAP Core (RFC 8620)](https://www.rfc-editor.org/rfc/rfc8620) and [JMAP Mail (RFC 8621)](https://www.rfc-editor.org/rfc/rfc8621), including message submission. A standards JMAP client can read the mail of the inboxes you can access, change message state, keep drafts, attach files, and send from those inboxes. It works on the same mail and the same permission model as the web UI, the HTTP API and MCP.
 
 ## Endpoints
 
@@ -16,7 +16,7 @@ Authenticate with the same credentials as the HTTP API: either a signed-in sessi
 
 Method names are case-sensitive in the `methodCalls` array, and a method that is not implemented for the account answers `unknownMethod` rather than acting partially. A method whose capability is missing from `using` is `unknownMethod` too: the `EmailSubmission/*` methods and `Identity/set` need `urn:ietf:params:jmap:submission`, everything else `urn:ietf:params:jmap:mail`.
 
-There is one JMAP account per saasmail user. Its account id is a derived, opaque value (not the user id), and it is advertised as personal and writable. JMAP writes are deliberately limited to drafts, message state and sending: destroying received or sent mail and mailbox administration remain unsupported.
+There is one JMAP account per Postyard user. Its account id is a derived, opaque value (not the user id), and it is advertised as personal and writable. JMAP writes are deliberately limited to drafts, message state and sending: destroying received or sent mail and mailbox administration remain unsupported.
 
 ## Ids and account (breaking in this release)
 
@@ -38,7 +38,7 @@ The web UI, the HTTP API and MCP are unaffected: the internal message references
 
 The Session advertises `urn:ietf:params:jmap:core`, `urn:ietf:params:jmap:mail` and `urn:ietf:params:jmap:submission`, and the account is primary for mail and submission.
 
-| Capability value                          | saasmail                                                 |
+| Capability value                          | Postyard                                                 |
 | ----------------------------------------- | -------------------------------------------------------- |
 | core `maxSizeUpload`                      | the configured provider's attachment limit (table below) |
 | core `maxConcurrentUpload`                | 4                                                        |
@@ -78,7 +78,7 @@ Every provider also gets Cloudflare's per-message counts, the strictest of the f
 
 `Mailbox/queryChanges`, `Thread/queryChanges`, `EmailSubmission/queryChanges`, `Identity/changes` and `Identity/queryChanges` return `cannotCalculateChanges`.
 
-`Identity/set` never changes anything: a create is refused with `forbidden`; an update or destroy returns `notFound` for an unknown id and `forbidden` for a known one. Identities are managed in the saasmail web UI.
+`Identity/set` never changes anything: a create is refused with `forbidden`; an update or destroy returns `notFound` for an unknown id and `forbidden` for a known one. Identities are managed in the Postyard web UI.
 
 Result references (`#property` with JSON-pointer paths, including `*` wildcards) and creation references (`#creationId`, RFC 8620 §3.3) are supported. A creation id from `Email/set` or `Email/import` can be used in a later call's `ids`, in `Email/set` `update` keys and `destroy`, and in `EmailSubmission/set`'s `emailId`. The response echoes `createdIds` when the request sent it.
 
@@ -94,7 +94,7 @@ Counts cost four D1 queries a mailbox, so `Mailbox/get` computes them only for t
 
 Email ids are derived from the underlying message: `R…` for received mail, `S…` for sent mail and `D…` for drafts. They are not the internal `received:<id>` / `sent:<id>` references the HTTP API uses.
 
-`Email/get` exposes addresses, subject, dates, preview, keywords, mailbox membership, text/HTML body structure, optional body values, and attachment blob ids. For Emails that saasmail created through JMAP (drafts and everything sent from them), every property is modeled from the stored message: `blobId` (the raw RFC 5322 message), exact `size`, `messageId`, `inReplyTo`, `references`, `sender`, `bcc`, `replyTo`, names on every address, and the full `bodyStructure`. Received mail lists every address of its To header in `to`, and other sent mail every To and its Bcc. Received mail also has the `inReplyTo` and `references` it arrived with, its Reply-To list in `replyTo` (`null` when it had none), and mail received since saasmail began keeping it has a raw-message `blobId` (the message exactly as it arrived, kept for as long as the Email exists) and an exact `size`. For other received and sent mail, properties the unified mail model can't supply cheaply (raw-message `blobId` of older received mail and of sent mail, `references` of sent mail, `sender`, `replyTo` of sent mail, `bodyStructure`, `headers` and `header:*` selectors) are returned as `null`, a deliberate deviation from the stricter RFC field types. `Email/get` accepts the full RFC 8621 property-name set, including well-formed `header:{name}[:as{Form}][:all]` selectors; names outside it return `invalidArguments`.
+`Email/get` exposes addresses, subject, dates, preview, keywords, mailbox membership, text/HTML body structure, optional body values, and attachment blob ids. For Emails that Postyard created through JMAP (drafts and everything sent from them), every property is modeled from the stored message: `blobId` (the raw RFC 5322 message), exact `size`, `messageId`, `inReplyTo`, `references`, `sender`, `bcc`, `replyTo`, names on every address, and the full `bodyStructure`. Received mail lists every address of its To header in `to`, and other sent mail every To and its Bcc. Received mail also has the `inReplyTo` and `references` it arrived with, its Reply-To list in `replyTo` (`null` when it had none), and mail received since Postyard began keeping it has a raw-message `blobId` (the message exactly as it arrived, kept for as long as the Email exists) and an exact `size`. For other received and sent mail, properties the unified mail model can't supply cheaply (raw-message `blobId` of older received mail and of sent mail, `references` of sent mail, `sender`, `replyTo` of sent mail, `bodyStructure`, `headers` and `header:*` selectors) are returned as `null`, a deliberate deviation from the stricter RFC field types. `Email/get` accepts the full RFC 8621 property-name set, including well-formed `header:{name}[:as{Form}][:all]` selectors; names outside it return `invalidArguments`.
 
 An Email's `threadId` follows its inbox's [conversation mode](inboxes.md#conversations-by-customer-or-by-thread): grouped by customer, a thread is the conversation with that customer (or group); grouped by thread, it is the reply chain, so `Thread/get` returns only the messages linked by `In-Reply-To` and `References`.
 
@@ -116,18 +116,18 @@ A client creates a draft with `Email/set` `create`:
 - The body is given either as `textBody`/`htmlBody`/`attachments` with `bodyValues`, or as `bodyStructure` with `bodyValues`, never both (`invalidProperties` on `bodyStructure`). Supported `bodyStructure` shapes: a single `text/plain` or `text/html` part; `multipart/alternative` (text + HTML or HTML + `multipart/related`); `multipart/related` (HTML plus inline `cid` parts); and `multipart/mixed` with such a body plus attachment parts. Text is stored and sent as UTF-8. `headers` is never accepted, on the Email or on any part, and neither is any `header:*` property.
 - Every attachment `blobId` is resolved at creation: your own uploads, attachments of messages you can read, and parts or raw blobs of Emails you can read. If any is missing, the create fails with `blobNotFound`, and `notFound` lists every missing blob id. The client's `name`, `type`, `cid` and `disposition` are kept; sizes are measured by the server. The bytes are copied into the draft, so the draft keeps its attachments after the upload expires or the source message is deleted. The total must fit `maxSizeAttachmentsPerEmail`, otherwise the create fails with `tooLarge`.
 - The create response carries `id` (`D…`), `blobId` (the raw message), `threadId` and `size`.
-- A draft that replies to a message you can see (matched by Message-ID in `inReplyTo` or `references`) joins that message's thread. Otherwise it joins the conversation its recipients would form in saasmail, and failing that it starts its own thread (`Td…`).
+- A draft that replies to a message you can see (matched by Message-ID in `inReplyTo` or `references`) joins that message's thread. Otherwise it joins the conversation its recipients would form in Postyard, and failing that it starts its own thread (`Td…`).
 
 Drafts are visible only to their author, and only while the author can still access the draft's inbox.
 
 ### Importing a message (`Email/import`)
 
-Some clients, aerc among them, write the whole RFC 5322 message themselves, upload it, and `Email/import` it into Drafts before sending it (RFC 8621 §4.8). saasmail imports **drafts only**: `keywords` must include `$draft` and `mailboxIds` must name a Drafts mailbox and no other system mailbox, otherwise the import fails with `forbidden` ("Email/import only creates drafts"). Custom folders of the draft's inbox may be named next to Drafts.
+Some clients, aerc among them, write the whole RFC 5322 message themselves, upload it, and `Email/import` it into Drafts before sending it (RFC 8621 §4.8). Postyard imports **drafts only**: `keywords` must include `$draft` and `mailboxIds` must name a Drafts mailbox and no other system mailbox, otherwise the import fails with `forbidden` ("Email/import only creates drafts"). Custom folders of the draft's inbox may be named next to Drafts.
 
-The message is not stored as uploaded. It is parsed into saasmail's own draft structure and created through the same path as an `Email/set` create, so every draft rule above applies:
+The message is not stored as uploaded. It is parsed into Postyard's own draft structure and created through the same path as an `Email/set` create, so every draft rule above applies:
 
 - Kept: `From`, `To`, `Cc`, `Bcc` and `Reply-To` with their names, `Subject`, `Date` (as `sentAt`, when valid), `Message-ID`, `In-Reply-To` and `References` (the last 100 ids), the text and HTML bodies, and every other part as an attachment or, inside `multipart/related` or marked inline, an inline part, with its name, type, `cid` and disposition. An attached `message/rfc822` is kept as an attachment with its bytes unchanged.
-- Dropped: every other header (`X-Mailer`, `User-Agent`, `Autocrypt`, custom headers) and the message's original MIME layout, which saasmail rebuilds.
+- Dropped: every other header (`X-Mailer`, `User-Agent`, `Autocrypt`, custom headers) and the message's original MIME layout, which Postyard rebuilds.
 - The created Email's `blobId` is that rebuilt message, not the uploaded blob, which is left to expire like any upload. `receivedAt` is the one given, or the time of import.
 
 An import is refused, with nothing stored, when:
@@ -143,12 +143,12 @@ An import is refused, with nothing stored, when:
 | A part (or the message itself) with more than one `Content-Type`, `Content-Transfer-Encoding` or `Content-Disposition` header (RFC 2045 allows one each) | `invalidEmail`                                              |
 | A `Content-Type` or `Content-Disposition` outside the strict grammar below, at any depth                                                                 | `invalidEmail`                                              |
 | A `Content-Transfer-Encoding` other than `7bit`, `8bit`, `binary`, `base64` or `quoted-printable` (a trailing comment such as `base64 (x)` is fine)      | `invalidEmail`                                              |
-| A header saasmail can't store as a draft (for example a subject over 900 characters or a malformed address)                                              | `invalidEmail` naming the header                            |
+| A header Postyard can't store as a draft (for example a subject over 900 characters or a malformed address)                                              | `invalidEmail` naming the header                            |
 | The From isn't one of your usable identities                                                                                                             | `invalidProperties`, `properties: ["from"]`, as `Email/set` |
 
 Signed and encrypted mail is refused because rebuilding the message would break its signature or lose its content. The parts of an attached `message/rfc822` are not inspected.
 
-Every `Content-Type` and `Content-Disposition` must fit one strict grammar, because saasmail reads the MIME structure itself and postal-mime converts the parts, and the two must never read a part differently (a second `boundary` that one of them ignores could hide a signed part). After RFC 822 comments are removed, a `Content-Type` is `type/subtype` (both RFC 2045 tokens) and a `Content-Disposition` a single token, each followed by `; attribute=value` parameters: the attribute a token, the value a token or a quoted string (backslash escapes allowed), with optional whitespace around each `;` and one trailing `;` allowed. Refused: a parameter without `=` or without a value, an unterminated quoted string or anything but whitespace or `;` after one, an attribute given twice in any case (`filename` next to `filename*` counts), and every RFC 2231 extended or continued parameter (`boundary*0`, `charset*`) except `name*` on `Content-Type` and `filename*` on `Content-Disposition`, which carry non-ASCII file names. A `boundary` must be 1 to 70 RFC 2046 characters (letters, digits, space and `'()+_,-./:=?`, not ending in a space), and a non-ASCII byte anywhere in `Content-Type`, `Content-Disposition` or `Content-Transfer-Encoding` is refused except inside a `name` or `filename` value. Every header line of every part must be `Name: value`, the name printable ASCII with nothing before the colon, or a continuation line (starting with a space or tab) right after one; any other line in a header block is refused. Header values elsewhere may hold 8-bit text or RFC 2047 encoded words. A message of more than 100 parts is refused as soon as the 101st is found, however many more follow.
+Every `Content-Type` and `Content-Disposition` must fit one strict grammar, because Postyard reads the MIME structure itself and postal-mime converts the parts, and the two must never read a part differently (a second `boundary` that one of them ignores could hide a signed part). After RFC 822 comments are removed, a `Content-Type` is `type/subtype` (both RFC 2045 tokens) and a `Content-Disposition` a single token, each followed by `; attribute=value` parameters: the attribute a token, the value a token or a quoted string (backslash escapes allowed), with optional whitespace around each `;` and one trailing `;` allowed. Refused: a parameter without `=` or without a value, an unterminated quoted string or anything but whitespace or `;` after one, an attribute given twice in any case (`filename` next to `filename*` counts), and every RFC 2231 extended or continued parameter (`boundary*0`, `charset*`) except `name*` on `Content-Type` and `filename*` on `Content-Disposition`, which carry non-ASCII file names. A `boundary` must be 1 to 70 RFC 2046 characters (letters, digits, space and `'()+_,-./:=?`, not ending in a space), and a non-ASCII byte anywhere in `Content-Type`, `Content-Disposition` or `Content-Transfer-Encoding` is refused except inside a `name` or `filename` value. Every header line of every part must be `Name: value`, the name printable ASCII with nothing before the colon, or a continuation line (starting with a space or tab) right after one; any other line in a header block is refused. Header values elsewhere may hold 8-bit text or RFC 2047 encoded words. A message of more than 100 parts is refused as soon as the 101st is found, however many more follow.
 
 **Another inbox's Drafts.** A client that keeps one Drafts mailbox for the whole account (aerc does) may import a message from one inbox into another inbox's Drafts. When `mailboxIds` names exactly one Drafts mailbox and it belongs to another inbox you can access, the draft is created in the Drafts of its From's inbox instead. Custom folders are not remapped, so they must still belong to the From's inbox. A plain `Email/set` never remaps.
 
@@ -156,7 +156,7 @@ A call takes up to `maxObjectsInSet` messages (`requestTooLarge` beyond that), h
 
 ### Drafts written in the web UI
 
-A draft written in the saasmail web composer also appears in JMAP, as an ordinary draft in its inbox's Drafts mailbox. Its content is immutable like any Email's, so the web publishes it as a new revision at coarse moments, not on every keystroke: when the composer closes, and after a minute without edits. Each revision is a new `D…` Email; the previous one is destroyed, so a client sees `destroyed: [old]` and `created: [new]` in `Email/changes`. A revision keeps the custom folders and `$flagged` the client gave the previous one.
+A draft written in the Postyard web composer also appears in JMAP, as an ordinary draft in its inbox's Drafts mailbox. Its content is immutable like any Email's, so the web publishes it as a new revision at coarse moments, not on every keystroke: when the composer closes, and after a minute without edits. Each revision is a new `D…` Email; the previous one is destroyed, so a client sees `destroyed: [old]` and `created: [new]` in `Email/changes`. A revision keeps the custom folders and `$flagged` the client gave the previous one.
 
 - A draft is published once it has a From that is one of your identities and a complete To address; until then it stays web-only.
 - A web reply draft carries `inReplyTo` and `references` of the message it answers, so it joins that thread.
@@ -202,9 +202,9 @@ The message carries the draft's From name, every To and Cc with their display na
 Some providers replace the `Message-ID` a message is sent with. **Cloudflare Email Service always does**: it generates its own and doesn't let the caller set it ([Email headers](https://developers.cloudflare.com/email-service/reference/headers/)). A message sent through JMAP therefore has two ids:
 
 - **The Email's own `messageId`**, the one `Email/get` returns. It is set when the draft is created and never changes: filing the draft into Sent, or a separate `S…` Email, keeps it (RFC 8621 lets a server alter headers when it submits a message).
-- **The delivered Message-ID**, the one recipients received. saasmail records it on the sent message; the web UI's replies use it.
+- **The delivered Message-ID**, the one recipients received. Postyard records it on the sent message; the web UI's replies use it.
 
-Clients keep citing the Email's own id. When a draft's `inReplyTo` or `references` cites the own id of a message sent through JMAP, the message goes out citing that message's delivered id instead, so the recipient's client threads it; the stored draft and its `blobId` keep what the client wrote. A draft that cites either id joins the sent message's thread. With Postmark, Resend and Bavimail, saasmail records the id it sent, and the two are the same.
+Clients keep citing the Email's own id. When a draft's `inReplyTo` or `references` cites the own id of a message sent through JMAP, the message goes out citing that message's delivered id instead, so the recipient's client threads it; the stored draft and its `blobId` keep what the client wrote. A draft that cites either id joins the sent message's thread. With Postmark, Resend and Bavimail, Postyard records the id it sent, and the two are the same.
 
 A submission is accepted when the provider accepted the message, or when the provider failed temporarily and the outbox owns the retries. Accepted submissions have `undoStatus: "final"` (sent messages can't be recalled), `deliveryStatus: null` and `sendAt`; a delayed one is `pending` until then. The submission's `emailId` stays the draft's `D…` id even after that Email is destroyed or filed into Sent. A permanently refused message creates no Sent Email and leaves no stored attachments behind; the draft is left as it was. A draft whose send is still in flight is locked: a second `EmailSubmission/set` for it is `forbiddenToSend` until the send settles, after which the draft can be submitted again, updated or destroyed.
 
@@ -226,7 +226,7 @@ In the web UI, **Outbox → Scheduled** lists your own delayed sends with their 
 
 These run exactly as RFC 8621 §7.5 describes. After **all** creates in the `EmailSubmission/set` call have run, one implicit `Email/set` is built from the accepted submissions' `onSuccessUpdateEmail` patches and `onSuccessDestroyEmail` ids. Its response follows the `EmailSubmission/set` response with the same method call id. Keys may be submission creation references (`"#sub"`); a key naming a submission from an earlier call never applies. A create that failed is skipped, and the successful ones are still applied. It is an ordinary `Email/set`, so the mailbox and keyword rules below apply to it, and a patch that breaks them fails with `invalidProperties` while the send itself stands.
 
-- **Filing the draft into Sent** (for example `{"keywords/$draft": null, "mailboxIds/<Drafts>": null, "mailboxIds/<Sent>": true}`): the same `D…` Email becomes the Sent Email. Its id and every immutable property (`blobId`, `size`, `threadId`, `receivedAt`, `messageId`, addresses and names, `subject`, `references`, body structure, attachments with `cid`) are unchanged; only `mailboxIds` and `keywords` change. The rest of the patch (a custom folder, `$flagged`) applies to it. `$seen` is implied rather than required, because a Sent Email is always seen in saasmail, so RFC 8621's own example patch — which only removes `$draft` — works unchanged.
+- **Filing the draft into Sent** (for example `{"keywords/$draft": null, "mailboxIds/<Drafts>": null, "mailboxIds/<Sent>": true}`): the same `D…` Email becomes the Sent Email. Its id and every immutable property (`blobId`, `size`, `threadId`, `receivedAt`, `messageId`, addresses and names, `subject`, `references`, body structure, attachments with `cid`) are unchanged; only `mailboxIds` and `keywords` change. The rest of the patch (a custom folder, `$flagged`) applies to it. `$seen` is implied rather than required, because a Sent Email is always seen in Postyard, so RFC 8621's own example patch — which only removes `$draft` — works unchanged.
 - **A patch that keeps it a draft** (`$flagged`, or moving it to Trash) applies to the draft, and the Sent message appears as a separate `S…` Email.
 - **`onSuccessDestroyEmail`** destroys the draft, and the Sent message appears as a separate `S…` Email. If the same submission is also in `onSuccessUpdateEmail`, the destroy wins and the update is reported `notUpdated` with `willDestroy`.
 - **Neither argument:** the draft stays as it was and the Sent message appears as `S…`.
@@ -247,7 +247,7 @@ One set of rules applies to every `Email/set` update, whether the client sends i
 
 A draft can move into Sent only inside the implicit update of its own accepted or delayed submission (the patch must also remove `$draft`). Outside that window, filing a draft into Sent or Inbox, or removing `$draft`, is `invalidProperties`. The one move back, Sent to Drafts, is for a canceled delayed send ([Delayed send](#delayed-send)). A draft's custom folders are personal, like the draft: other members don't see it in them. When a draft is filed into Sent, ordinary patch rules decide its folders: a patch that doesn't remove a folder keeps it on the Sent Email, and a full `mailboxIds` keeps only what it lists. Deleting a custom folder takes it off every draft filed in it.
 
-`Email/set` `destroy` removes drafts. Destroying a received or sent Email returns `forbidden`: saasmail doesn't delete mail over JMAP.
+`Email/set` `destroy` removes drafts. Destroying a received or sent Email returns `forbidden`: Postyard doesn't delete mail over JMAP.
 
 ## Blobs: upload and download
 
@@ -270,7 +270,7 @@ Mailbox/get, Email/get, Thread/get, Email/set, the EmailSubmission methods, and 
 
 Two states are not mail state and follow their own objects. The Session's `state` changes only when the Session does (the account, the username, or the inboxes it covers), not when mail arrives. The Identity `state` (`Identity/get`, and `Identity/set`'s `ifInState`) is a hash of the identities you see, so it moves with any visible change to them.
 
-Email/changes coalesces repeated activity for an Email into created/updated/destroyed ids and supports paging through an intermediate state. Mailbox/changes also reports mailbox count changes caused by Email activity. Because mailbox counts are small, saasmail does not page Mailbox/changes: if the result would exceed `maxChanges`, it returns `cannotCalculateChanges` instead.
+Email/changes coalesces repeated activity for an Email into created/updated/destroyed ids and supports paging through an intermediate state. Mailbox/changes also reports mailbox count changes caused by Email activity. Because mailbox counts are small, Postyard does not page Mailbox/changes: if the result would exceed `maxChanges`, it returns `cannotCalculateChanges` instead.
 
 `Email/queryChanges` takes the same filter and sort as `Email/query`, with the same validation and errors, plus `sinceQueryState`, `maxChanges` and `calculateTotal`. A state `Email/changes` would refuse gets `cannotCalculateChanges`, as does a query whose result is larger than 10,000. The server reads the current state first, then the change log and the current results. Every Email changed since the state is in `removed`, except one created since (it can't have been in the old results), and every changed or created Email in the current results is in `added` with its index; so `removed` may list Emails that were never in the old results, which RFC 8620 allows. A write that lands while the answer is being assembled can show up in `added` and again in the next call's answer, which is harmless for a client applying it; it is never missed. `maxChanges` counts `removed` and `added` together, and more changes than that is `tooManyChanges`. `upToId` is accepted and ignored: RFC 8620 only lets a server use it for immutable filters and sorts, and these filters can match on keywords and mailboxes.
 
@@ -304,7 +304,7 @@ An hourly recovery pass finishes submissions that a Worker crash interrupted: it
 
 One window stays open: if the provider accepted a message and the Worker died before recording it, the outbox still sees the attempt as pending and sends it again. On **Resend** that retry carries the same idempotency key (one per outbox row), so Resend returns its original answer instead of sending twice, for 24 hours. Cloudflare, Postmark and Bavimail offer no such key, so there the recipient may get a duplicate.
 
-## Pointing a client at saasmail
+## Pointing a client at Postyard
 
 Use the deployment origin as the JMAP host. A client that supports automatic JMAP discovery should request:
 
@@ -318,7 +318,7 @@ To check a deployment end to end, run `yarn jmap:e2e` (`scripts/jmap-send-e2e.mj
 
 ## Identities are read-only
 
-`Identity/set` answers `forbidden` for every create, update and destroy, on purpose. A saasmail identity is a shared inbox, not a personal sending profile: it carries organization-wide settings (display name, signature, forwarding, spam threshold, agent instructions) that everyone using the inbox shares. Letting any member change them from a mail client would change them for everyone, so they are managed in saasmail's settings. Per-user identity preferences would be a separate, future layer.
+`Identity/set` answers `forbidden` for every create, update and destroy, on purpose. A Postyard identity is a shared inbox, not a personal sending profile: it carries organization-wide settings (display name, signature, forwarding, spam threshold, agent instructions) that everyone using the inbox shares. Letting any member change them from a mail client would change them for everyone, so they are managed in Postyard's settings. Per-user identity preferences would be a separate, future layer.
 
 ## Known gaps
 
@@ -326,13 +326,13 @@ To check a deployment end to end, run `yarn jmap:e2e` (`scripts/jmap-send-e2e.mj
 - A canceled delayed send whose Sent copy is a separate `S…` Email (the submission didn't file the draft into Sent) can't be destroyed over JMAP; move it to Trash.
 - Raw-message `blobId` for sent mail that wasn't created through JMAP, and for mail received before the raw message was kept (it stays `null`).
 - Drafts made in a JMAP client are read-only in the web UI (edit and send them in the client), and a web draft's attachments aren't published to JMAP ([Drafts written in the web UI](#drafts-written-in-the-web-ui)).
-- A send whose Worker stopped after the provider accepted it but before saasmail wrote the provider's answer down records the Message-ID saasmail submitted, since the delivered one was never saved. Crash recovery and the campaign sweep otherwise use the delivered id kept on the held outbox row.
-- Mailbox thread counts group JMAP-sent mail by its saasmail conversation, not by its JMAP `threadId`.
+- A send whose Worker stopped after the provider accepted it but before Postyard wrote the provider's answer down records the Message-ID Postyard submitted, since the delivered one was never saved. Crash recovery and the campaign sweep otherwise use the delivered id kept on the held outbox row.
+- Mailbox thread counts group JMAP-sent mail by its Postyard conversation, not by its JMAP `threadId`.
 - Search snippets, mailbox mutation and `Email/copy`. `Email/import` creates drafts only, and signed or encrypted mail can't be imported ([Importing a message](#importing-a-message-emailimport)).
 - `Identity/changes` and query changes other than `Email/queryChanges`. `Thread/changes` never reports a destroyed thread.
 - `to`, `cc` and `header` filters, `OR` and `NOT` filter operators, and sorts other than `receivedAt` descending.
 
-The API keeps no separate mailbox state; reads go through the same `queryMessages()` and state tables the saasmail UI and HTTP API use. Drafts and the stored form of JMAP-sent messages live in their own tables, and sending goes through the same outbox as the web composer.
+The API keeps no separate mailbox state; reads go through the same `queryMessages()` and state tables the Postyard UI and HTTP API use. Drafts and the stored form of JMAP-sent messages live in their own tables, and sending goes through the same outbox as the web composer.
 
 ## Upgrading and rollback
 

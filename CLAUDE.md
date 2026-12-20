@@ -1,4 +1,4 @@
-# saasmail
+# Postyard
 
 Self-hosted email server on Cloudflare Workers. README.md is the overview; full documentation lives in **[docs/](./docs/README.md)** (setup, configuration, architecture, and one page per feature).
 
@@ -20,7 +20,7 @@ Contributor and coding-agent conventions (CI gates, Prettier, PR semver labels, 
 
 ## Skills
 
-- `/saasmail-onboarding` — Guides `yarn postyard install` (plan, then the user applies it in their own terminal) to deploy a new saasmail instance
-- `/use-saasmail` — How to call a deployed saasmail instance's HTTP API to send emails (raw or via templates) and enroll recipients in sequences
+- `/saasmail-onboarding` — Guides `yarn postyard install` (plan, then the user applies it in their own terminal) to deploy a new Postyard instance
+- `/use-saasmail` — How to call a deployed Postyard instance's HTTP API to send emails (raw or via templates) and enroll recipients in sequences
 - `/create-saasmail-template` — Authoring email templates: the `{{variable}}` grammar, conditional and repeating `{{#section}}` rules, escaping, and the required-vs-optional send contract
 - `/update-saasmail` — Rebase a fork onto `upstream/main` (links the upstream remote if needed)

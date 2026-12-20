@@ -177,7 +177,7 @@ export default function DataExports({
         <p className="mt-1 text-xs font-light text-text-secondary">
           One mbox file with the inbox's received and sent mail, oldest first,
           that Thunderbird, Apple Mail and most providers can import. Mail is
-          exported as it arrived when saasmail kept the original. You get a
+          exported as it arrived when Postyard kept the original. You get a
           notice when it is ready; the file is kept for 7 days.
         </p>
 

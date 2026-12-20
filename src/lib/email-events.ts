@@ -10,7 +10,7 @@
  * — keeps cross-tree wiring zero-dependency.
  */
 
-export const EMAIL_SENT_EVENT = "saasmail:email-sent";
+export const EMAIL_SENT_EVENT = "postyard:email-sent";
 
 export interface EmailSentDetail {
   /** The inbox the message was sent from. Always set. */

@@ -2,7 +2,7 @@ import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { senderIdentities } from "../db/sender-identities.schema";
 
 /**
- * The domains saasmail itself owns, derived from every sender identity.
+ * The domains Postyard itself owns, derived from every sender identity.
  *
  * This is the input to `externalsOnly`, which is the input to
  * `computeConversationId` — so it decides which participants define a

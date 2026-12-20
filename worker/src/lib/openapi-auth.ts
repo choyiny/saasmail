@@ -2,7 +2,7 @@
 
 export const BEARER_AUTH_SCHEME = "BearerAuth";
 
-export const openapiInfoDescription = `Self-hosted email API for a single saasmail Worker deployment.
+export const openapiInfoDescription = `Self-hosted email API for a single Postyard Worker deployment.
 
 ## Authentication
 

@@ -429,7 +429,7 @@ app.get("/swagger-ui", swaggerUI({ url: "/doc" }));
 app.doc("/doc", {
   openapi: "3.0.0",
   info: {
-    title: "saasmail API",
+    title: "Postyard API",
     version: "1.0.0",
     description: openapiInfoDescription,
   },

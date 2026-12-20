@@ -1,4 +1,4 @@
-// One message addressed to two saasmail inboxes is stored once per inbox. The
+// One message addressed to two Postyard inboxes is stored once per inbox. The
 // dedupe used to be global per Message-ID, so the second inbox's copy was
 // dropped as a "duplicate" (found live with a JMAP To + Bcc send, 2026-09-28).
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";

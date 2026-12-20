@@ -1,4 +1,4 @@
-[saasmail](../README.md) › [Docs](README.md) › **Configuration**
+[Postyard](../README.md) › [Docs](README.md) › **Configuration**
 
 # Configuration
 
@@ -37,8 +37,10 @@ Your Cloudflare Workers configuration. `yarn postyard install` generates it from
   sends you to the production callback.
 - `vars.TRUSTED_ORIGINS` — CORS allowed origins. The installer sets it to `BASE_URL` only; add localhost origins in `.dev.vars` for local work.
 - `vars.COOKIE_PREFIX` — Prefix for better-auth session cookies
-- `vars.SAASMAIL_INSTALLATION` / `vars.SAASMAIL_VERSION` — written by
-  `yarn postyard install`; public `GET /.well-known/saasmail` reports the
+- `vars.POSTYARD_INSTALLATION` / `vars.POSTYARD_VERSION` — written by
+  `yarn postyard install` (an install from before the rename keeps
+  `SAASMAIL_INSTALLATION` / `SAASMAIL_VERSION`, which are still read); public
+  `GET /.well-known/postyard` reports the
   installation id, version and schema digest from them (never the ownership
   nonce). Leave blank when deploying by hand.
 - `vars.DB_LOG_QUERIES` — Optional Drizzle query logging toggle. It is off by
@@ -69,7 +71,7 @@ Your Cloudflare Workers configuration. `yarn postyard install` generates it from
   [prompt-injection check](agent.md#guard_model), on the agent's provider.
   Falls back to `TRIAGE_MODEL`, then `AGENT_MODEL`. Not a secret.
 
-To rebrand the UI, drop a replacement `public/saasmail-logo.png` — it's used as both the favicon and the in-app logo. Replace it before or after `yarn postyard install`; the `/saasmail-onboarding` skill can do it for you.
+To rebrand the UI, drop a replacement `public/postyard-logo.png` — it's used as both the favicon and the in-app logo. Replace it before or after `yarn postyard install`; the `/saasmail-onboarding` skill can do it for you.
 
 ## .dev.vars
 

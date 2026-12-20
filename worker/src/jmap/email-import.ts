@@ -1022,7 +1022,7 @@ async function importOne(
 
 /**
  * RFC 8621 §4.8 Email/import, drafts only (spec 2026-09-28): each message is
- * parsed into saasmail's own draft structure and created through the
+ * parsed into Postyard's own draft structure and created through the
  * Email/set create path, so every draft rule applies. The created Email's
  * blobId is the rebuilt message, not the uploaded blob.
  */

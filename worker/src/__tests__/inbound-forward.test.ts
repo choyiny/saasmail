@@ -246,7 +246,7 @@ describe("buildForwardMessage — body", () => {
 
   it("builds a plain-text alternative with the same header block", () => {
     const { message } = ok();
-    expect(message.text).toContain("Forwarded by saasmail");
+    expect(message.text).toContain("Forwarded by Postyard");
     expect(message.text).toContain("From: Jane Customer <jane@example.com>");
     expect(message.text).toContain("Hi, I can't log in");
   });

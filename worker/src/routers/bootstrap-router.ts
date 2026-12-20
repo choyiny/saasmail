@@ -36,8 +36,8 @@ const ConfigSchema = z.object({
   }),
   brandName: z.string().openapi({
     description:
-      'Instance display name from app settings. Defaults to "saasmail" when unset.',
-    example: "saasmail",
+      'Instance display name from app settings. Defaults to "Postyard" when unset.',
+    example: "Postyard",
   }),
   webmcpEnabled: z.boolean().openapi({
     description:

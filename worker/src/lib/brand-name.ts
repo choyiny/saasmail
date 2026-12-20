@@ -10,7 +10,7 @@ import { appSettings } from "../db/app-settings.schema";
  * copy of the fallback rule. Kept here so "unset, NULL, and empty string all
  * mean the default" is stated once.
  */
-export const DEFAULT_BRAND_NAME = "saasmail";
+export const DEFAULT_BRAND_NAME = "Postyard";
 
 /** Apply the fallback to a raw `brand_name` cell. */
 export function resolveBrandName(value: string | null | undefined): string {

@@ -384,7 +384,7 @@ export function parseLabels(value: string): string[] {
     .filter((label) => label !== "");
 }
 
-/** Gmail's and saasmail's own labels that are not folders. */
+/** Gmail's and Postyard's own labels that are not folders. */
 const SYSTEM_LABELS = new Set([
   "inbox",
   "sent",

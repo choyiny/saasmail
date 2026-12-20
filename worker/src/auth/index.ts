@@ -11,7 +11,7 @@ import { MCP_SCOPES } from "./scopes";
 import { mcpAudience, oauthIssuer } from "../mcp/resource";
 
 /**
- * Scopes advertised to OAuth clients: the OpenID set plus saasmail's own
+ * Scopes advertised to OAuth clients: the OpenID set plus Postyard's own
  * capability scopes. MCP tools are gated on the latter (see auth/scopes.ts).
  */
 export const OAUTH_SCOPES = [

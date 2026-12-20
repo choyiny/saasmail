@@ -29,7 +29,7 @@ export default function Footer() {
           </Link>
         </nav>
 
-        <div className="tabular">© {new Date().getFullYear()} saasmail</div>
+        <div className="tabular">© {new Date().getFullYear()} Postyard</div>
 
         <div className="flex items-center gap-1">
           <span>Sponsored by</span>

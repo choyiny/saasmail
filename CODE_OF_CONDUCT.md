@@ -2,7 +2,7 @@
 
 This project adopts the [Contributor Covenant, version 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/) as its Code of Conduct.
 
-We expect everyone participating in the saasmail community — on GitHub, in pull requests, issues, discussions, and any other project space — to follow it.
+We expect everyone participating in the Postyard community — on GitHub, in pull requests, issues, discussions, and any other project space — to follow it.
 
 ## Summary
 
@@ -15,7 +15,7 @@ The full text of the Contributor Covenant v2.1 applies and can be read at the li
 
 ## Reporting
 
-If you experience or witness behavior that violates this Code of Conduct, please report it privately to the maintainer at the email address listed on the [project's GitHub profile](https://github.com/choyiny), or by opening a [private security advisory](https://github.com/choyiny/saasmail/security/advisories/new) on the repository (the same private channel used for security reports).
+If you experience or witness behavior that violates this Code of Conduct, please report it privately by opening a [private security advisory](https://github.com/mrkpatchaa/postyard/security/advisories/new) on the repository (the same private channel used for security reports).
 
 Reports will be reviewed promptly and kept confidential. The maintainer may take any action deemed appropriate, up to and including a permanent ban from project spaces.
 

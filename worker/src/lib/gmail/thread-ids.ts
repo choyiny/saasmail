@@ -22,7 +22,7 @@ import { sentEmails } from "../../db/sent-emails.schema";
  * manual D1 UPDATE.
  *
  * Clearing them costs the Gmail-side threading on old conversations: replies
- * start a new Gmail thread, and the saasmail timeline (grouped by person and
+ * start a new Gmail thread, and the Postyard timeline (grouped by person and
  * `conversation_id`, not by this column) does not move. That is the same
  * trade `threadIdForSender` already makes when a thread belongs to another
  * inbox — losing the threading beats a reply that can never be sent.

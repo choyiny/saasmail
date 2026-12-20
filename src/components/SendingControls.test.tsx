@@ -26,7 +26,7 @@ vi.mock("@/lib/api", async (importOriginal) => ({
 vi.mock("@/lib/branding", () => ({
   useBranding: () => ({
     passkeyRequired: false,
-    brandName: "saasmail",
+    brandName: "Postyard",
     webmcpEnabled: false,
     loaded: true,
     ...branding,
@@ -45,7 +45,7 @@ const SINCE = Math.floor(Date.now() / 1000) - 600;
 
 function settings(overrides: Record<string, unknown> = {}) {
   return {
-    brandName: "saasmail",
+    brandName: "Postyard",
     outboundPaused: false,
     outboundPause: null,
     dailySendLimits: { web: null, api: null, mcp: 200, jmap: null },

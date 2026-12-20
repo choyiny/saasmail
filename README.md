@@ -1,23 +1,23 @@
 <p align="center">
-  <img src="public/saasmail-logo.png" alt="saasmail" width="480" />
+  <img src="public/postyard-logo.png" alt="Postyard" width="480" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/choyiny/saasmail/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/choyiny/saasmail/actions/workflows/test.yml/badge.svg" /></a>
-  <a href="https://github.com/choyiny/saasmail/actions/workflows/e2e.yml"><img alt="E2E" src="https://github.com/choyiny/saasmail/actions/workflows/e2e.yml/badge.svg" /></a>
-  <a href="https://github.com/choyiny/saasmail/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/choyiny/saasmail/actions/workflows/codeql.yml/badge.svg" /></a>
-  <a href="https://github.com/choyiny/saasmail/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/choyiny/saasmail?sort=semver" /></a>
+  <a href="https://github.com/mrkpatchaa/postyard/actions/workflows/test.yml"><img alt="Tests" src="https://github.com/mrkpatchaa/postyard/actions/workflows/test.yml/badge.svg" /></a>
+  <a href="https://github.com/mrkpatchaa/postyard/actions/workflows/e2e.yml"><img alt="E2E" src="https://github.com/mrkpatchaa/postyard/actions/workflows/e2e.yml/badge.svg" /></a>
+  <a href="https://github.com/mrkpatchaa/postyard/actions/workflows/codeql.yml"><img alt="CodeQL" src="https://github.com/mrkpatchaa/postyard/actions/workflows/codeql.yml/badge.svg" /></a>
+  <a href="https://github.com/mrkpatchaa/postyard/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/mrkpatchaa/postyard?sort=semver" /></a>
   <a href="LICENSE"><img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache%202.0-blue.svg" /></a>
   <a href="https://workers.cloudflare.com/"><img alt="Cloudflare Workers" src="https://img.shields.io/badge/runs%20on-Cloudflare%20Workers-F38020?logo=cloudflare&logoColor=white" /></a>
 </p>
 
 **The centralized inbox for SaaS teams.** One unified timeline per customer — marketing, notifications, and support emails collapsed into a single view, per person.
 
-Every interaction with a customer matters, and context compounds. saasmail pulls the promo blast, the billing receipt, and the support thread into the same conversation, so anyone on your team can respond with the full history already in hand.
+Every interaction with a customer matters, and context compounds. Postyard pulls the promo blast, the billing receipt, and the support thread into the same conversation, so anyone on your team can respond with the full history already in hand.
 
 Self-hosted on Cloudflare Workers. Receive with **Cloudflare Email Workers**. Send with **Cloudflare Email Sending**, **Resend**, **Bavimail**, or **Postmark**.
 
-![saasmail: one customer's mail across four inboxes in a single timeline](docs/screenshots/inbox-timeline.jpg)
+![Postyard: one customer's mail across four inboxes in a single timeline](docs/screenshots/inbox-timeline.jpg)
 
 ## Who this is for
 
@@ -63,8 +63,8 @@ Full docs live in **[docs/](docs/README.md)**.
 ## Architecture at a glance
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/saasmail-architecture-dark.png">
-  <img alt="Inbound customer email arrives through Cloudflare Email Routing into a single saasmail Worker, which keeps mail and contacts in D1, attachments in R2, and scheduled sequence steps in a Queue; replies leave through one outbound provider - Cloudflare Email Sending, Resend, Bavimail, or Postmark - and land back with the customer." src="docs/diagrams/saasmail-architecture.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/postyard-architecture-dark.png">
+  <img alt="Inbound customer email arrives through Cloudflare Email Routing into a single Postyard Worker, which keeps mail and contacts in D1, attachments in R2, and scheduled sequence steps in a Queue; replies leave through one outbound provider - Cloudflare Email Sending, Resend, Bavimail, or Postmark - and land back with the customer." src="docs/diagrams/postyard-architecture.png">
 </picture>
 
 Everything runs inside a single Cloudflare Worker — no separate mail server to operate. See [Architecture](docs/architecture.md) for the full diagram and the component-by-component breakdown.
@@ -121,7 +121,7 @@ https://github.com/user-attachments/assets/937d45e9-744e-461f-83fd-71e90a4c38b0
 - <a id="thread-or-chat-per-inbox"></a>**[Thread or chat, per inbox](docs/inboxes.md#thread-or-chat-per-inbox)** — formal threading for `marketing@`, iMessage-style bubbles for `support@`.
 - <a id="conversations-per-inbox"></a>**[Conversations by customer or by thread](docs/inboxes.md#conversations-by-customer-or-by-thread)** — one conversation per customer, or threads by `In-Reply-To`/`References` like a mail client, per inbox.
 - <a id="per-inbox-forwarding"></a>**[Per-inbox forwarding](docs/inboxes.md#per-inbox-forwarding)** — re-send inbound mail to any address through your own provider, sidestepping the IP blocks that break Email Routing forwards.
-- <a id="gmail-integration"></a>**[Gmail integration](docs/gmail.md)** — put a Google Workspace mailbox on a saasmail timeline without moving its MX records: mail syncs in over the Gmail API, replies go back out as that mailbox, and anything typed in Gmail shows up too. [Local setup guide](docs/gmail-local-setup.md).
+- <a id="gmail-integration"></a>**[Gmail integration](docs/gmail.md)** — put a Google Workspace mailbox on a Postyard timeline without moving its MX records: mail syncs in over the Gmail API, replies go back out as that mailbox, and anything typed in Gmail shows up too. [Local setup guide](docs/gmail-local-setup.md).
 - **[Customers and linked addresses](docs/customers.md)** — link several addresses to one customer without merging the people or widening anyone's inbox access.
 - **[Mailbox view](docs/mailbox-state.md#conventional-mailbox-ui)** — a conventional three-pane mail client at `/mail` over the same mail: Inbox, Starred, Snoozed, Sent, Drafts, Archive, Junk, Trash and custom folders, bulk actions, keyboard shortcuts, and a spam filter that learns from the team's marks.
 - **[JMAP](docs/jmap.md)** — RFC 8620/8621 access for standard mail clients: read, search, drafts, attachments, live push and sending, under the same permissions as the web app.
@@ -164,8 +164,10 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). All participants are expected to follow 
 
 This repo ships a `CLAUDE.md` at the project root with a few notes the maintainer uses when pairing with [Claude Code](https://claude.ai/claude-code). It's harmless to ignore if you're not using Claude Code.
 
+## Origins
+
+Postyard is a fork of [saasmail](https://github.com/choyiny/saasmail) by its authors, used under the Apache License 2.0. The Postyard contributors have modified its files since; see [NOTICE](NOTICE).
+
 ## License
 
 [Apache License 2.0](LICENSE)
-
-The name "saasmail" and the saasmail logo are used by the original project to identify it. You are free to fork and redistribute the source under the Apache 2.0 license, but please rename your fork (and replace `public/saasmail-logo.png`) if you run it as a branded product, so users aren't confused about which project they're installing.

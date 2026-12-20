@@ -200,7 +200,7 @@ function NotificationsSection() {
         <p className="text-sm text-text-secondary">Loading…</p>
       ) : pushEnabled === false ? (
         <p className="text-sm text-text-secondary">
-          Push notifications are not configured on this saasmail deployment.
+          Push notifications are not configured on this Postyard deployment.
         </p>
       ) : (
         <div className="space-y-5">
@@ -433,7 +433,7 @@ function AppBrandingSection() {
       <div className="rounded-2xl bg-card p-5 border border-border shadow-card">
         <p className="text-xs text-text-secondary">
           The app name appears in the top-nav wordmark, the login screen, and
-          invitation emails. Defaults to <code>saasmail</code>.
+          invitation emails. Defaults to <code>Postyard</code>.
         </p>
         <div className="mt-4 space-y-2">
           <label

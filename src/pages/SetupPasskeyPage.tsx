@@ -32,7 +32,7 @@ export default function SetupPasskeyPage() {
             Register a passkey
           </h2>
           <p className="mt-1.5 text-[13.5px] leading-relaxed text-text-secondary">
-            For security, you must register a passkey before accessing saasmail.
+            For security, you must register a passkey before accessing Postyard.
           </p>
         </div>
         {error && (

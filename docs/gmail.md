@@ -1,4 +1,4 @@
-[saasmail](../README.md) › [Docs](README.md) › **Gmail integration**
+[Postyard](../README.md) › [Docs](README.md) › **Gmail integration**
 
 # Gmail integration
 
@@ -6,16 +6,16 @@
 
 A domain has exactly one set of MX records. If a root domain like `example.com`
 already runs on Google Workspace, mail reaches Google and never reaches
-Cloudflare Email Routing, so saasmail cannot receive it there. Rather than
-competing for delivery, saasmail reads the mailbox through the Gmail API while
+Cloudflare Email Routing, so Postyard cannot receive it there. Rather than
+competing for delivery, Postyard reads the mailbox through the Gmail API while
 Google keeps handling delivery. That lets marketing and in-app email sent
-through saasmail's API share a domain with ordinary human correspondence, and
+through Postyard's API share a domain with ordinary human correspondence, and
 land on one customer timeline.
 
 ## What this release ships
 
 An admin can connect a Google mailbox from the **Inboxes** page, point a
-saasmail inbox at it, and its mail starts appearing on that inbox's timeline.
+Postyard inbox at it, and its mail starts appearing on that inbox's timeline.
 Connecting, reconnecting, disconnecting, and mapping an inbox to a mailbox are
 all done on `/inboxes` in the admin UI. The HTTP endpoints behind those
 controls are unchanged and still usable directly — see
@@ -36,7 +36,7 @@ controls are unchanged and still usable directly — see
   Group addresses are still rejected — see
   [Google Groups aren't mailboxes](#google-groups-arent-mailboxes) below.
 - **Replies now travel both ways for a mapped inbox.** A reply typed in
-  saasmail to a Gmail-mapped inbox sends through that mailbox's real Gmail
+  Postyard to a Gmail-mapped inbox sends through that mailbox's real Gmail
   account instead of the configured provider — landing in its own Sent
   folder, threaded. A reply typed directly in Gmail appears on the customer
   timeline within the next poll (up to an hour), mirrored from that
@@ -77,11 +77,11 @@ tick. Those are in
    <BASE_URL>/api/admin/gmail/callback
    ```
 
-   `BASE_URL` is the `wrangler.jsonc` var, and saasmail builds the URI by
+   `BASE_URL` is the `wrangler.jsonc` var, and Postyard builds the URI by
    appending that path to it. Google matches it character for character, so
    the two must agree exactly — including the scheme, the port, and
    `localhost` versus `127.0.0.1`. `BASE_URL` is a prerequisite for this
-   feature even though nothing refuses to start without it: unset, saasmail
+   feature even though nothing refuses to start without it: unset, Postyard
    sends Google a relative redirect URI and Google answers with its own error
    page.
 
@@ -128,7 +128,7 @@ tick. Those are in
    prevent were possible then. Check before applying:
 
    ```bash
-   wrangler d1 execute saasmail-db --remote --command \
+   wrangler d1 execute postyard-db --remote --command \
      "select gmail_message_id, from_address, count(*) c from sent_emails \
       where gmail_message_id is not null \
       group by gmail_message_id, from_address having c > 1"
@@ -137,7 +137,7 @@ tick. Those are in
    Any rows returned are duplicate mirrors of one Gmail message on one
    timeline; delete all but one of each group, then re-run the migration.
 
-6. Sign in to the saasmail web app as an admin and open **Inboxes**
+6. Sign in to the Postyard web app as an admin and open **Inboxes**
    (`/inboxes`). The rest of the setup happens there — see
    [Connecting a mailbox](#connecting-a-mailbox) and
    [Pointing an inbox at a mailbox](#pointing-an-inbox-at-a-mailbox).
@@ -158,7 +158,7 @@ browser to it. If that call fails, the page says so and stays put rather than
 navigating; on an instance with no OAuth secrets that reads "Gmail
 integration is not configured".
 
-Use a browser that is signed in to saasmail as an admin — Google redirects
+Use a browser that is signed in to Postyard as an admin — Google redirects
 back to the callback from step 3, which sits behind the same admin guard as every
 other `/api/admin/*` route, and a browser navigation carries cookies rather
 than an `Authorization` header, so an API key cannot stand in for the session
@@ -193,7 +193,7 @@ resurrect a stale banner.
 clock skew). A consent screen left open longer than that comes back as a bare
 `?gmail=error` with nothing to distinguish it from any other failure; start
 the flow again. The same banner is also what you get when Google returns no
-refresh token — saasmail refuses a grant it cannot refresh rather than storing
+refresh token — Postyard refuses a grant it cannot refresh rather than storing
 a connection that dies with the first access token.
 
 ### What a Reconnect prompt means
@@ -204,11 +204,11 @@ stopped for that mailbox and will not resume on its own.
 
 **Reconnect is offered only for the errors a fresh grant can actually fix**:
 a revoked or broken grant, and anything else Google reports, since that set
-is open-ended. For the codes saasmail raises itself the button is hidden
+is open-ended. For the codes Postyard raises itself the button is hidden
 and the note says what to do instead, because a consent round trip would
 change nothing:
 
-- `no_personal_inbox` — no saasmail inbox is mapped to this mailbox yet. Map
+- `no_personal_inbox` — no Postyard inbox is mapped to this mailbox yet. Map
   one (below).
 - `history_gap` — sync already recovered by re-seeding from the present; the
   next successful sync clears this. Mail from inside the gap is gone — see
@@ -316,7 +316,7 @@ whole year; what it already has is skipped by the dedupe.
 
 ## Several inboxes on one mailbox
 
-A Google mailbox can feed more than one saasmail inbox. Every address you
+A Google mailbox can feed more than one Postyard inbox. Every address you
 map has to be one the account can send as (see
 [A mapping is verified before it is saved](#a-mapping-is-verified-before-it-is-saved)),
 which in practice means the account's own address plus its aliases. Each
@@ -347,8 +347,8 @@ tell the aliases apart.
 ### Disconnecting
 
 **Disconnect** arms an inline confirm rather than acting immediately.
-Confirming deletes saasmail's stored row, including the encrypted refresh
-token, so saasmail can no longer reach the mailbox; mail already synced stays
+Confirming deletes Postyard's stored row, including the encrypted refresh
+token, so Postyard can no longer reach the mailbox; mail already synced stays
 on the timeline. Any inbox that read from that mailbox is switched back to
 **Cloudflare** in the same request, since a mapping pointing at a deleted
 mailbox is an inbox that silently receives nothing.
@@ -359,10 +359,10 @@ disconnected is a claim the next mailbox cannot honour — handing one to a
 different account's send endpoint is a `4xx`, and a `4xx` from Gmail is
 terminal and never queued, which would leave every pre-existing conversation
 permanently unreplyable. Clearing them costs the Gmail-side threading on those
-old conversations: replies start a new Gmail thread. The saasmail timeline
+old conversations: replies start a new Gmail thread. The Postyard timeline
 groups by person and conversation, not by this id, so nothing moves there.
 
-It does **not** revoke the grant at Google — saasmail makes no revocation
+It does **not** revoke the grant at Google — Postyard makes no revocation
 call, whatever the confirm text says. The refresh token stays valid on
 Google's side until the mailbox owner removes it by hand under their Google
 Account's third-party access settings
@@ -406,7 +406,7 @@ disconnect as well as on first load, so a blip on either can produce this.
 
 ### A mapping is verified before it is saved
 
-saasmail asks Gmail for the connected account's "Send mail as" list and
+Postyard asks Gmail for the connected account's "Send mail as" list and
 refuses the mapping unless the inbox address is one that account can actually
 send from (which is not quite the same as being on the list — see below). The
 check runs whenever
@@ -433,7 +433,7 @@ dropdown snaps back, and the server's own message is printed under it:
 
 The `400` catches a mapping that would otherwise look fine and then die on the
 first real reply. One thing to know about it: **an address can be in the "Send
-mail as" list and still be refused.** saasmail drops every entry Gmail reports
+mail as" list and still be refused.** Postyard drops every entry Gmail reports
 with `verificationStatus: "pending"` — an alias you added but have not
 confirmed from the verification mail — because Gmail will not send from one.
 That is the only status dropped: the account's own address and
@@ -449,14 +449,14 @@ admin:
 
 - `GET /api/admin/gmail/connect` → `{ "authUrl": "..." }`. You can call this
   with an admin API key, but the `authUrl` must then be opened in a browser
-  signed in to saasmail — see [above](#connecting-a-mailbox). Pass
+  signed in to Postyard — see [above](#connecting-a-mailbox). Pass
   `?email=<address>` to reconnect one specific mailbox: the address becomes
   Google's `login_hint` and is sealed into the signed `state`, and the
   callback refuses to write anything if a different account is granted.
 - `GET /api/admin/gmail` lists connected mailboxes, each with `id`,
   `emailAddress`, `lastSyncedAt`, `lastError`, `lastGapAt`, `createdAt`, and
   `connectedBy` — `{ id, name, email }` for the admin who last connected or
-  reconnected it. `connectedBy` is null on a mailbox connected before saasmail
+  reconnected it. `connectedBy` is null on a mailbox connected before Postyard
   recorded it, and its `name`/`email` are null if that admin has since been
   deleted: the column holds an id, not a foreign key, so the mailbox outlives
   the account. The mailbox row on `/inboxes` renders this as "Added 3 days ago
@@ -479,18 +479,18 @@ admin:
 
 ## Sending through Gmail
 
-### Replies typed in saasmail
+### Replies typed in Postyard
 
-When a saasmail inbox is mapped to a Gmail account (its **Source** on
+When a Postyard inbox is mapped to a Gmail account (its **Source** on
 `/inboxes` set to that mailbox), a reply typed in
-saasmail through `POST /api/send/reply/{emailId}` sends through that Gmail
+Postyard through `POST /api/send/reply/{emailId}` sends through that Gmail
 account instead of the configured provider (Resend, Postmark, Bavimail, or
 Cloudflare Email Sending). It:
 
 - sends from the real Workspace address, not a look-alike;
 - lands in that mailbox's own Gmail Sent folder;
 - threads onto the Gmail conversation the original message belongs to, when
-  saasmail knows one.
+  Postyard knows one.
 
 The reply is written to the timeline in the same request, so it doesn't wait
 for a poll. Only replies take this path — new mail composed via `/api/send`,
@@ -510,10 +510,10 @@ described above, watching for the mailbox's own `SENT`-labeled mail alongside
 inbound mail.
 
 **A reply typed in Gmail cancels that person's active sequences**, exactly as
-an inbound reply or a reply typed in saasmail does. A rep who answers a lead
+an inbound reply or a reply typed in Postyard does. A rep who answers a lead
 from their phone has made contact, so the automated follow-ups stop; without
 this the customer keeps getting nudged about a question a human already
-answered. It only applies when saasmail recognises the recipient — a message
+answered. It only applies when Postyard recognises the recipient — a message
 to an address it has never heard from has no timeline and no enrollments to
 cancel. See [Sequences](sequences.md).
 
@@ -535,9 +535,9 @@ send and the human who owns that Gmail account.
 
 ### A failed Gmail reply is not retried
 
-Every other send in saasmail that fails is queued in the outbox and retried
+Every other send in Postyard that fails is queued in the outbox and retried
 automatically through the configured provider. A reply that fails to send
-through Gmail is not: saasmail returns an error (`502`) and the reply is not
+through Gmail is not: Postyard returns an error (`502`) and the reply is not
 queued anywhere — no `sent_emails` row, no outbox row.
 
 This is deliberate. The retry queue resends through the _configured_
@@ -561,7 +561,7 @@ reply: the daily cap for its channel (a `429` once it is reached) and the
   nothing is sent, stored or queued. Send it again once sending resumes.
 - **When the outcome is unknown, a retry does not send it again.** If Gmail
   answers with a `5xx`, or the connection drops after the request went out,
-  the reply may have been sent. saasmail answers `502` with `SEND_FAILED` and
+  the reply may have been sent. Postyard answers `502` with `SEND_FAILED` and
   a message to check the mailbox's Sent folder, and keeps that answer for the
   request's `Idempotency-Key`: a retry with the same key gets the same `502`
   and sends nothing, and the attempt still counts towards the daily cap. If
@@ -569,7 +569,7 @@ reply: the daily cap for its channel (a `429` once it is reached) and the
   key). A `4xx` from Gmail, or a refusal before the request (such as a
   message over Gmail's size limit), means nothing was sent: the key is
   released and a retry with it sends.
-- **When Gmail accepted the reply but saasmail could not finish recording
+- **When Gmail accepted the reply but Postyard could not finish recording
   it**, the answer is also a kept `502` `SEND_FAILED`, with a message that
   the reply was sent and must not be sent again (and, when the Sent row could
   not be written, that it is missing from Sent). The key and the daily-cap
@@ -598,14 +598,14 @@ Gmail-mapped and cannot produce a token is refused: a revoked grant, a
 mailbox that was disconnected while an inbox still pointed at it, or Google
 being unreachable.
 
-A revocation is discovered when saasmail next refreshes the access token,
+A revocation is discovered when Postyard next refreshes the access token,
 which is either when the cached one expires or when Gmail rejects it
 mid-send. Either way that reply is refused with the `502` above and an error
 telling you to reconnect the mailbox rather than to resend. The account's
 `lastError` records the refresh failure and `GET /api/admin/gmail` surfaces
 it, the same as it does for a sync failure. (Unset secrets are a
 configuration problem, not an account one: they are logged, but nothing is
-written to `lastError`, because saasmail never reaches the account row to
+written to `lastError`, because Postyard never reaches the account row to
 write it.)
 
 When a reply does go out through the configured provider, all four — Resend,
@@ -615,18 +615,18 @@ fixed.)
 
 ### A `2xx` with no message id counts as delivered
 
-If Gmail accepts a reply but returns no message id, saasmail treats it as
+If Gmail accepts a reply but returns no message id, Postyard treats it as
 **delivered**, not as something to retry, and the error it returns says so
 instead of telling you to send it again — a resend would put a second copy of
-a real reply in the customer's mailbox. What is lost is saasmail's own
+a real reply in the customer's mailbox. What is lost is Postyard's own
 `sent_emails` record of it; the Sent-folder mirror puts the message back on
 the timeline on the next poll.
 
 ### No duplicates
 
-saasmail's own Gmail replies come back through the Sent-folder mirror like
+Postyard's own Gmail replies come back through the Sent-folder mirror like
 any other Gmail-typed reply. They are recognised by the Gmail message id
-saasmail already recorded when it sent them, and skipped — so they never
+Postyard already recorded when it sent them, and skipped — so they never
 appear twice on the timeline.
 
 ## Limits
@@ -658,7 +658,7 @@ at least once.
   25 MB message, but the send endpoint carries the whole RFC822 message
   base64url-encoded inside a JSON body and the attachment is already base64
   inside that message, so a byte of attachment costs about 1.78 bytes on the
-  wire. saasmail budgets against the encoded size. A Gmail-mapped inbox
+  wire. Postyard budgets against the encoded size. A Gmail-mapped inbox
   therefore has a **different**, lower attachment ceiling than the configured
   provider, and because a Gmail reply is never queued, a `413` here is a dead
   end rather than something to retry.
@@ -702,7 +702,7 @@ collector's own mailbox, which the API can read normally. This slice does
 if you try to set `gmailGroupAddress`. This isn't a "not implemented yet, try
 anyway" gap — it was attempted and deliberately withdrawn. A collector's
 mailbox holds mail for every Group it belongs to, so routing its messages to
-the right saasmail inbox requires figuring out, per message, which Group it
+the right Postyard inbox requires figuring out, per message, which Group it
 came in on. The only signals available on the message itself for that —
 `List-ID` and the `Delivered-To` header — are both attacker-controlled: an
 outside sender can set `List-ID` directly, and can forge `Delivered-To` by
@@ -743,7 +743,7 @@ recovering it — but it is not silent: the reconnect stamps `lastGapAt` too.
 account, in unix seconds. `GET /api/admin/gmail` exposes it as `lastGapAt`,
 and the mailbox's row on `/inboxes` shows an amber **Sync gap** notice, with
 how long ago it happened, saying that mail from that window was never synced
-and cannot be recovered in saasmail — it is still in Gmail.
+and cannot be recovered in Postyard — it is still in Gmail.
 
 **That notice never goes away, and that is deliberate.** Nothing clears
 `lastGapAt`: not a later successful sync, and not reconnecting the mailbox —

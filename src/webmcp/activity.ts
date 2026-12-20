@@ -8,7 +8,7 @@ import type { WebMcpToolDescriptor } from "./types";
  * these events and renders a bottom-right stack so the user can watch what the
  * agent is doing in real time.
  */
-export const WEBMCP_ACTIVITY_EVENT = "saasmail:webmcp-activity";
+export const WEBMCP_ACTIVITY_EVENT = "postyard:webmcp-activity";
 
 export type WebMcpActivityPhase = "running" | "success" | "error";
 

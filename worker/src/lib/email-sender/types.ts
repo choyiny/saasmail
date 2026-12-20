@@ -35,7 +35,7 @@ export interface SendEmailParams {
   /**
    * The same on the first attempt and every retry of one message, so a
    * provider that supports it (Resend, for 24 hours) sends it at most once even
-   * if an earlier attempt succeeded without saasmail learning so. Others ignore it.
+   * if an earlier attempt succeeded without Postyard learning so. Others ignore it.
    */
   idempotencyKey?: string;
   /**

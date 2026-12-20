@@ -1,8 +1,8 @@
-[saasmail](../README.md) › [Docs](README.md) › **Gmail on a local instance**
+[Postyard](../README.md) › [Docs](README.md) › **Gmail on a local instance**
 
 # Gmail on a local instance
 
-How to get a Google Workspace mailbox syncing into a saasmail running on your
+How to get a Google Workspace mailbox syncing into a Postyard running on your
 own machine. [Gmail integration](gmail.md) explains what the feature does and
 why; this page is the sequence of steps that makes it work locally, including
 the two things that only matter locally — the redirect URI Google must accept,
@@ -24,7 +24,7 @@ that far.
   Gmail-mapped inbox is the only way to see real inbound mail arrive; for
   everything else the local database is seeded by hand
   (`yarn db:seed:dev`, see [Local development](development.md)).
-- Budget ten minutes in the Google Cloud console and ten in saasmail.
+- Budget ten minutes in the Google Cloud console and ten in Postyard.
 
 ## Step 1 — Google Cloud
 
@@ -50,15 +50,15 @@ that far.
    https://<your-deployed-host>/api/admin/gmail/callback
    ```
 
-   saasmail builds this URI by appending `/api/admin/gmail/callback` to
+   Postyard builds this URI by appending `/api/admin/gmail/callback` to
    `BASE_URL`, and Google matches it character for character. `8080` is the
    port `yarn dev` serves on. Google also treats `http://127.0.0.1` as a
    different host from `http://localhost` — if you browse to one, register
    that one.
 
-5. Scopes: saasmail requests `gmail.modify` and `gmail.send`, and nothing
+5. Scopes: Postyard requests `gmail.modify` and `gmail.send`, and nothing
    else. You do not add them in the console — they are in the consent URL
-   saasmail builds. `gmail.modify` is also what authorises the `settings/sendAs`
+   Postyard builds. `gmail.modify` is also what authorises the `settings/sendAs`
    read used to verify a mapping, so you do not need to add
    `gmail.settings.basic` on top of it.
 
@@ -114,7 +114,7 @@ openssl rand -base64 32 | wrangler secret put TOKEN_ENCRYPTION_KEY
 `BASE_URL` lives in `wrangler.jsonc` `vars`, not in `.dev.vars`, and it is a
 Gmail prerequisite even though no route refuses to start without it.
 [Setup](setup.md) tells you to point `BASE_URL` at your deployed URL — if you
-leave it there while working locally, the consent URL saasmail builds carries
+leave it there while working locally, the consent URL Postyard builds carries
 your **production** callback, and Google will send you there instead of back
 to your machine.
 
@@ -133,7 +133,7 @@ Restart `yarn dev` after editing either file.
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Any of the three Gmail secrets                    | **Connect a Google mailbox** fails with `503 "Gmail integration is not configured"`; mapping an inbox returns the same `503`; the cron sync silently does nothing; a reply from a Gmail-mapped inbox falls back to the configured provider with only a log line |
 | `TOKEN_ENCRYPTION_KEY` of the wrong length        | Connect **starts** normally — the state is HMAC'd with any-length key — and fails at the callback. You land on `/inboxes?gmail=error` with no explanation; the reason is in the `yarn dev` terminal only                                                        |
-| `BASE_URL` unset, or still pointing at production | No `503`. Google answers with its own `redirect_uri_mismatch` (or sends you to your production host). Nothing in saasmail reports it                                                                                                                            |
+| `BASE_URL` unset, or still pointing at production | No `503`. Google answers with its own `redirect_uri_mismatch` (or sends you to your production host). Nothing in Postyard reports it                                                                                                                            |
 | `DISABLE_PASSKEY_GATE`                            | The callback is refused with `403` before it can store anything, if your admin user has no passkey registered                                                                                                                                                   |
 
 ## Step 3 — Local runtime
@@ -170,7 +170,7 @@ curl "http://localhost:8080/cdn-cgi/mf/scheduled"
 local dev server was running when this page was written. Confirm it on your
 first run: a successful trigger answers with the body `ok` and a `200`, and
 the `yarn dev` terminal prints the sync's own log lines. A `404`, HTML, or the
-saasmail SPA coming back means the request did not reach the handler; in that
+Postyard SPA coming back means the request did not reach the handler; in that
 case fall back to waiting for the real hourly tick. The endpoint also
 accepts `?cron=…` and `?time=<unix-ms>` to set what the handler sees, and
 `?format=json` for a JSON outcome.
@@ -181,7 +181,7 @@ a local instance with seeded sequence data, expect those to run too.
 
 ## Step 4 — Connect a mailbox
 
-1. Go to **Inboxes** (`/inboxes`) in the browser you are signed into saasmail
+1. Go to **Inboxes** (`/inboxes`) in the browser you are signed into Postyard
    with, as an admin.
 2. **Connect a Google mailbox** in the **Connected Google mailboxes** section.
    The button asks the API for a consent URL and then navigates there itself —
@@ -234,7 +234,7 @@ completed), `503` (Gmail integration is not configured).
 3. Check the account: `GET /api/admin/gmail` as an admin. `lastSyncedAt`
    should have moved and `lastError` should be null.
 4. The message should be on the customer's timeline under the mapped inbox.
-5. Reply from saasmail. It should appear in that Gmail account's own **Sent**
+5. Reply from Postyard. It should appear in that Gmail account's own **Sent**
    folder, threaded.
 6. Reply **in Gmail**. Fire the cron again; it should land on the same
    timeline.
@@ -246,7 +246,7 @@ works, not that mail arrived.
 Raw state, if you want to look at the row directly:
 
 ```bash
-wrangler d1 execute saasmail-db --local --command \
+wrangler d1 execute postyard-db --local --command \
   "select email_address, history_id, last_synced_at, last_error, last_gap_at from gmail_accounts"
 ```
 

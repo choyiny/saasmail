@@ -8,7 +8,7 @@ import { inlineDataImages } from "../inline-images";
  * than structured fields: Gmail (`messages.send`) and Outlook (`sendMail`).
  * Headers from `params.headers` — Message-ID, In-Reply-To, References — are
  * written as given, which is what threads the reply and what lets the
- * provider's Sent copy be recognised as saasmail's own.
+ * provider's Sent copy be recognised as Postyard's own.
  */
 export function buildMimeMessage(input: SendEmailParams): string {
   const params = inlineDataImages(input);

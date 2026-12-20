@@ -235,7 +235,7 @@ afterEach(() => {
 describe("syncAccount — mirroring the Sent folder", () => {
   it("cancels the recipient's active sequences, like every other contact path", async () => {
     // A rep answering a lead from their phone is contact. Inbound mail
-    // cancels sequences (email-handler.ts) and so does every saasmail send;
+    // cancels sequences (email-handler.ts) and so does every Postyard send;
     // without this the customer keeps getting automated nudges about a
     // question a human already answered.
     await seedAccount();
@@ -445,7 +445,7 @@ describe("syncAccount — mirroring the Sent folder", () => {
     ).toBe(true);
   });
 
-  it("mirrors a SENT message we did not send from saasmail", async () => {
+  it("mirrors a SENT message we did not send from Postyard", async () => {
     await seedAccount();
     await seedInbox();
     await seedPerson("jane@example.com");
@@ -489,7 +489,7 @@ describe("syncAccount — mirroring the Sent folder", () => {
     expect(await getDb().select().from(emails)).toHaveLength(0);
   });
 
-  it("suppresses the echo of a reply saasmail itself sent through Gmail", async () => {
+  it("suppresses the echo of a reply Postyard itself sent through Gmail", async () => {
     await seedAccount();
     await seedInbox();
     await seedPerson("jane@example.com");
@@ -502,8 +502,8 @@ describe("syncAccount — mirroring the Sent folder", () => {
       fromAddress: "support@acme.dev",
       toAddress: "jane@example.com",
       subject: "Re: your question",
-      bodyHtml: "<p>sent by saasmail</p>",
-      bodyText: "sent by saasmail",
+      bodyHtml: "<p>sent by Postyard</p>",
+      bodyText: "sent by Postyard",
       messageId: "<s1@acme.dev>",
       status: "sent",
       gmailMessageId: "m1",

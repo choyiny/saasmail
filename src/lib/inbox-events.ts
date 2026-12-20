@@ -7,7 +7,7 @@
  * Same zero-dependency custom-event pattern as lib/email-events.ts.
  */
 
-export const INBOX_REFRESH_EVENT = "saasmail:inbox-refresh";
+export const INBOX_REFRESH_EVENT = "postyard:inbox-refresh";
 
 export function dispatchInboxRefresh(): void {
   if (typeof window === "undefined") return;

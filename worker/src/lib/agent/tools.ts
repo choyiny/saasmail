@@ -560,7 +560,7 @@ export function createAgentTools({
 
     get_playbook: tool({
       description:
-        "Return the shared saasmail operating playbook or a named workflow.",
+        "Return the shared Postyard operating playbook or a named workflow.",
       inputSchema: z.object({
         workflow: z.enum(["summarize_unread", "reply_unread"]).optional(),
       }),

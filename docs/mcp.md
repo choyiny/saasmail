@@ -1,8 +1,8 @@
-[saasmail](../README.md) › [Docs](README.md) › **MCP server**
+[Postyard](../README.md) › [Docs](README.md) › **MCP server**
 
 # MCP server (AI assistant access)
 
-Connect Claude, or any other MCP client, directly to your inbox. saasmail
+Connect Claude, or any other MCP client, directly to your inbox. Postyard
 exposes a [Model Context Protocol](https://modelcontextprotocol.io) endpoint at
 `/mcp` over streamable HTTP, secured with OAuth 2.1.
 
@@ -19,10 +19,10 @@ For the in-page variant that runs in the browser tab instead, see
 **Claude Code**
 
 ```bash
-claude mcp add --transport http saasmail https://your-domain.com/mcp
+claude mcp add --transport http postyard https://your-domain.com/mcp
 ```
 
-Then run `/mcp` inside Claude Code and choose `saasmail` to finish the browser
+Then run `/mcp` inside Claude Code and choose `postyard` to finish the browser
 login. Add `--scope user` to the command to make the connection available in
 every project rather than only the current one.
 
@@ -36,7 +36,7 @@ streamable HTTP as the transport. Clients configured by file usually want:
 ```json
 {
   "mcpServers": {
-    "saasmail": {
+    "postyard": {
       "type": "http",
       "url": "https://your-domain.com/mcp"
     }
@@ -58,13 +58,13 @@ that user stops working, and the user connects it again.
 ## Naming the connection
 
 The server identifies itself with this instance's **brand name** (Settings →
-brand name, the `brand_name` app setting; defaults to `saasmail`), both in the
+brand name, the `brand_name` app setting; defaults to `Postyard`), both in the
 MCP handshake and as `resource_name` in its OAuth discovery document. Set a
 distinct brand name on each instance and clients that name a connector from
-discovery will keep two saasmail deployments apart.
+discovery will keep two Postyard deployments apart.
 
-Clients that ask _you_ for the name still win: the `saasmail` in
-`claude mcp add … saasmail …` and the key in the `mcpServers` block above are
+Clients that ask _you_ for the name still win: the `postyard` in
+`claude mcp add … postyard …` and the key in the `mcpServers` block above are
 local labels. Change those too when you connect more than one instance.
 
 ## Prerequisites

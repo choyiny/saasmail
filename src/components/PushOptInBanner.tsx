@@ -39,7 +39,7 @@ export function PushOptInBanner({ onClose }: { onClose: () => void }) {
             </p>
           ) : (
             <p className="mt-1 text-xs text-text-secondary">
-              saasmail can send browser push notifications when a new email
+              Postyard can send browser push notifications when a new email
               arrives.
             </p>
           )}

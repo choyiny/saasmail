@@ -1,4 +1,4 @@
-[saasmail](../README.md) › [Docs](README.md) › **Email templates**
+[Postyard](../README.md) › [Docs](README.md) › **Email templates**
 
 # Email templates
 

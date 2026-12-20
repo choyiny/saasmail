@@ -208,7 +208,7 @@ function labelText(name: string): string {
 }
 
 /**
- * What saasmail knows about a message beyond its bytes, as headers an import
+ * What Postyard knows about a message beyond its bytes, as headers an import
  * can read back (other clients ignore them). Labels follow Gmail's
  * `X-Gmail-Labels`: the system folder (none for archived mail), Starred,
  * then custom folders. Seen and Starred are the requester's.

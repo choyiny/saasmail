@@ -34,7 +34,7 @@ export function createReadTools(deps: ReadDeps): WebMcpToolDescriptor[] {
     {
       name: "get_playbook",
       description:
-        "READ THIS FIRST, before any other tool. Returns how to operate saasmail plus step-by-step plans for common workflows (summarize unread, reply to unread, enroll contacts by criteria). Pass a `workflow` for its steps. It requires you to call visualize_plan with your intended steps BEFORE you read, reply, or enroll anything.",
+        "READ THIS FIRST, before any other tool. Returns how to operate Postyard plus step-by-step plans for common workflows (summarize unread, reply to unread, enroll contacts by criteria). Pass a `workflow` for its steps. It requires you to call visualize_plan with your intended steps BEFORE you read, reply, or enroll anything.",
       inputSchema: {
         type: "object",
         properties: {

@@ -482,7 +482,7 @@ const sendTemplateRoute = createRoute({
         resendId: z.string().nullable(),
         status: z.string().openapi({
           description:
-            'Delivery status. "sent" = delivered; "retrying" = transient provider failure — saasmail queues this in the outbox and retries automatically; "failed" = provider permanently rejected; "suppressed" = every recipient was on the suppression list.',
+            'Delivery status. "sent" = delivered; "retrying" = transient provider failure — Postyard queues this in the outbox and retries automatically; "failed" = provider permanently rejected; "suppressed" = every recipient was on the suppression list.',
         }),
         delivered: z.array(z.string()),
         suppressed: z.array(z.string()),

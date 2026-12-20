@@ -1,7 +1,7 @@
 import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 
 /**
- * One row per connected Google mailbox — not per saasmail inbox. A single
+ * One row per connected Google mailbox — not per Postyard inbox. A single
  * "collector" account subscribed to several Google Groups backs several
  * inboxes, because the Gmail API cannot read a Group directly.
  * See docs/superpowers/specs/2026-09-21-gmail-workspace-sync-design.md.

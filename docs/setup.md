@@ -215,7 +215,7 @@ Run the production migration before opening the deployed app for the first setup
 
 ### 7. Configure email routing
 
-In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to your domain's **Email Routing** settings and add a catch-all rule that routes to your saasmail worker.
+In the [Cloudflare dashboard](https://dash.cloudflare.com/), go to your domain's **Email Routing** settings and add a catch-all rule that routes to your Postyard worker.
 
 ### 8. Deploy
 
@@ -225,7 +225,7 @@ yarn deploy
 
 Visit your deployed URL to create your first admin account. Once signed in, go to **Inboxes** to name your inbound addresses and **Users** to invite additional team members.
 
-With Cloudflare Email Sending, subscribe the queue to each sending domain's events so bounces and complaints reach saasmail ([Email providers](email-providers.md#bounces-and-complaints)).
+With Cloudflare Email Sending, subscribe the queue to each sending domain's events so bounces and complaints reach Postyard ([Email providers](email-providers.md#bounces-and-complaints)).
 
 ### 9. Turn on backups (optional, recommended)
 
@@ -236,7 +236,7 @@ the bucket and can be loaded into a new instance with
 `scripts/restore-backup.mjs`. See [Export, import and backups](data.md#backups).
 
 ```bash
-wrangler r2 bucket create saasmail-backups
+wrangler r2 bucket create postyard-backups
 openssl rand -hex 32 | wrangler secret put BACKUP_ENCRYPTION_KEY   # optional
 ```
 

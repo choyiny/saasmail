@@ -1,9 +1,9 @@
-[saasmail](../README.md) › [Docs](README.md) › **Outlook integration**
+[Postyard](../README.md) › [Docs](README.md) › **Outlook integration**
 
 # Outlook integration
 
 Connect a Microsoft mailbox — Microsoft 365 (work or school) or a personal
-outlook.com / hotmail.com account — and saasmail reads its mail, imports its
+outlook.com / hotmail.com account — and Postyard reads its mail, imports its
 last year, and sends replies from it, over Microsoft Graph.
 
 It is the same feature as the [Gmail integration](gmail.md), built the same
@@ -22,7 +22,7 @@ In the [Microsoft Entra admin center](https://entra.microsoft.com) →
 - **Supported account types**: _Accounts in any organizational directory and
   personal Microsoft accounts_ — or a narrower choice if you only want your
   own organization (then set the tenant below to match).
-- **Redirect URI**: platform **Web**, and the URI saasmail shows under
+- **Redirect URI**: platform **Web**, and the URI Postyard shows under
   **Microsoft settings** — `<BASE_URL>/api/admin/outlook/callback`. It must
   match character for character, like Google's.
 
@@ -30,12 +30,12 @@ Then:
 
 - **Certificates & secrets** → **New client secret**. Copy the _value_ (not
   the secret ID); Microsoft shows it once.
-- **API permissions**: saasmail asks for these delegated Microsoft Graph
+- **API permissions**: Postyard asks for these delegated Microsoft Graph
   permissions at sign-in, so nothing has to be added here — but a tenant
   that requires admin consent for them needs an admin to grant it:
   `Mail.ReadWrite`, `Mail.Send`, `User.Read`, `offline_access`.
 
-### 2. Enter it in saasmail
+### 2. Enter it in Postyard
 
 `TOKEN_ENCRYPTION_KEY` must be set (see [Gmail setup](gmail.md#setup) — the
 same key serves both providers). Then open **Inboxes → Connected Microsoft
@@ -54,7 +54,7 @@ at it from the **Source** column of the inbox table, under **Microsoft**.
 
 A mapping is verified before it is saved: the address must be the mailbox's
 own, or one of its aliases (Microsoft 365 lists them as `proxyAddresses`).
-A personal account has no aliases saasmail can see, so only its own address
+A personal account has no aliases Postyard can see, so only its own address
 maps. Several inboxes can share one mailbox, routed by `To:`/`Cc:` exactly as
 [with Gmail](gmail.md#several-inboxes-on-one-mailbox).
 
@@ -103,7 +103,7 @@ answer is kept for its `Idempotency-Key` when Graph may have sent the reply
 New mail composed from an Outlook-mapped inbox, template sends and sequence
 steps use the configured provider, as for Gmail.
 
-Graph returns no id for a sent message. saasmail recognises its own reply when
+Graph returns no id for a sent message. Postyard recognises its own reply when
 the Sent Items copy comes back through the sync by the `Message-ID` it wrote,
 so a reply appears once.
 
@@ -121,7 +121,7 @@ request at 4 MB, and the message is base64-encoded twice on the way.
 | `sync_failed:…` (other)        | Graph was unreachable or rate-limited; the next tick retries.       |
 
 Microsoft rotates refresh tokens: each refresh can return a new one, which
-saasmail stores. Restoring an old database backup can therefore leave a
+Postyard stores. Restoring an old database backup can therefore leave a
 mailbox holding a spent token — reconnect it.
 
 ---

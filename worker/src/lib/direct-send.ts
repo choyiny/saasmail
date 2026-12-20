@@ -109,7 +109,7 @@ export function sentEchoWhere(
       eq(sentEmails.fromAddress, row.fromAddress),
     )!;
   }
-  // Outlook returns no id: the mirror is known by the Message-ID saasmail wrote.
+  // Outlook returns no id: the mirror is known by the Message-ID Postyard wrote.
   if (sender.provider === "outlook" && row.messageId) {
     return and(
       eq(sentEmails.messageId, row.messageId),

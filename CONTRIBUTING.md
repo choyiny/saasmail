@@ -1,17 +1,17 @@
-# Contributing to saasmail
+# Contributing to Postyard
 
-Thanks for your interest in contributing to saasmail. Please also read the [Code of Conduct](CODE_OF_CONDUCT.md) — it applies in every project space.
+Thanks for your interest in contributing to Postyard. Please also read the [Code of Conduct](CODE_OF_CONDUCT.md) — it applies in every project space.
 
 Coding-agent and CI conventions (Prettier, PR semver labels, drizzle `--custom` data migrations, local test prerequisites) live in **[AGENTS.md](AGENTS.md)** — same rules apply to human contributors.
 
 ## Licensing of contributions
 
-saasmail is licensed under [Apache License 2.0](LICENSE). There is **no CLA**. By opening a pull request you agree that your contribution is licensed under the same Apache 2.0 license as the rest of the project, and that you have the right to license it.
+Postyard is licensed under [Apache License 2.0](LICENSE). There is **no CLA**. By opening a pull request you agree that your contribution is licensed under the same Apache 2.0 license as the rest of the project, and that you have the right to license it.
 
 ## Getting Started
 
 1. Fork the repository
-2. Clone your fork: `git clone https://github.com/<your-username>/saasmail.git`
+2. Clone your fork: `git clone https://github.com/<your-username>/postyard.git`
 3. Install dependencies: `yarn install`
 4. Follow [Local development](docs/development.md) to set up your environment
 

@@ -82,7 +82,7 @@ test.describe.serial("database backups", () => {
 
     // A full restore into a fresh, migrated local database: every table
     // emptied and loaded in foreign-key order, the counts as backed up.
-    const scratch = mkdtempSync(join(tmpdir(), "saasmail-restore-db-"));
+    const scratch = mkdtempSync(join(tmpdir(), "postyard-restore-db-"));
     execFileSync(
       "wrangler",
       [

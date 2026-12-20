@@ -49,7 +49,7 @@ function graphErrorMessage(res: Response, data: any): string {
  *
  * Graph answers 202 with no body, so a successful send has no id
  * (`id: null`). The Sent Items copy is recognised later by its Message-ID,
- * which saasmail wrote (see `mirrorSentMessage`).
+ * which Postyard wrote (see `mirrorSentMessage`).
  */
 export class OutlookSender implements EmailSender {
   readonly provider = "outlook" as const;
@@ -125,7 +125,7 @@ export class OutlookSender implements EmailSender {
             id: null,
             error: {
               message:
-                "Microsoft rejected saasmail's access to this mailbox and " +
+                "Microsoft rejected Postyard's access to this mailbox and " +
                 "re-authorizing it failed. The grant looks revoked — " +
                 "reconnect this mailbox on the Inboxes page.",
               transient: false,
@@ -140,7 +140,7 @@ export class OutlookSender implements EmailSender {
             id: null,
             error: {
               message:
-                "Microsoft rejected saasmail's access to this mailbox even " +
+                "Microsoft rejected Postyard's access to this mailbox even " +
                 `after re-authorizing (${graphErrorMessage(res, data)}). ` +
                 "Reconnect this mailbox on the Inboxes page.",
               transient: false,

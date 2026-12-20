@@ -2,12 +2,12 @@ import LegalLayout from "@/components/LegalLayout";
 
 export default function PrivacyPage() {
   return (
-    <LegalLayout title="Privacy Policy" lastUpdated="May 7, 2026">
+    <LegalLayout title="Privacy Policy" lastUpdated="December 20, 2026">
       <p>
-        <strong>saasmail</strong> is open-source software that runs in your own
-        Cloudflare account. The saasmail project does <strong>not</strong>{" "}
+        <strong>Postyard</strong> is open-source software that runs in your own
+        Cloudflare account. The Postyard project does <strong>not</strong>{" "}
         operate a centralized service and does not collect, receive, or store
-        any data from saasmail deployments. This policy explains how data flows
+        any data from Postyard deployments. This policy explains how data flows
         through a typical deployment so you can evaluate it for your own use,
         and what limited information the project's website and repository
         collect.
@@ -15,21 +15,21 @@ export default function PrivacyPage() {
 
       <h2>1. Who is the data controller?</h2>
       <p>
-        Because saasmail is self-hosted, <strong>the operator</strong> — the
-        person or organization that deploys saasmail to a Cloudflare account —
+        Because Postyard is self-hosted, <strong>the operator</strong> — the
+        person or organization that deploys Postyard to a Cloudflare account —
         is the data controller for any personal data processed by that
-        deployment. The saasmail project is not a processor or sub-processor; it
+        deployment. The Postyard project is not a processor or sub-processor; it
         provides source code only.
       </p>
       <p>
-        If you are using a saasmail instance that someone else operates (for
+        If you are using a Postyard instance that someone else operates (for
         example, your employer), questions about your personal data should be
         directed to that operator, not to the project.
       </p>
 
-      <h2>2. What a saasmail deployment processes</h2>
+      <h2>2. What a Postyard deployment processes</h2>
       <p>
-        When you deploy saasmail, the following categories of data flow through
+        When you deploy Postyard, the following categories of data flow through
         Cloudflare bindings configured in your <code>wrangler.jsonc</code>:
       </p>
       <ul>
@@ -69,13 +69,13 @@ export default function PrivacyPage() {
         </li>
       </ul>
       <p>
-        All of this data lives in your Cloudflare account. The saasmail
+        All of this data lives in your Cloudflare account. The Postyard
         maintainers have no access to it.
       </p>
 
       <h2>3. Where data is stored</h2>
       <p>
-        Data persistence in a saasmail deployment is handled entirely by
+        Data persistence in a Postyard deployment is handled entirely by
         Cloudflare services that the operator provisions:
       </p>
       <ul>
@@ -110,7 +110,7 @@ export default function PrivacyPage() {
 
       <h2>4. Cookies and local storage</h2>
       <p>
-        A deployed saasmail instance sets a single first-party session cookie
+        A deployed Postyard instance sets a single first-party session cookie
         issued by Better Auth to keep signed-in members authenticated. The
         cookie is HTTP-only, scoped to the deployment's domain, and contains no
         third-party identifiers. Local browser storage is used to remember UI
@@ -146,15 +146,15 @@ export default function PrivacyPage() {
       <p>
         Where applicable law gives you rights over your personal data — such as
         access, correction, deletion, portability, or objection — those rights
-        are exercised against the operator of the saasmail instance you're
-        communicating with, not the project. The saasmail UI provides admins
+        are exercised against the operator of the Postyard instance you're
+        communicating with, not the project. The Postyard UI provides admins
         with the tools to honor these requests (per-person view, per-email
         delete, person-level delete).
       </p>
 
       <h2>7. Children</h2>
       <p>
-        saasmail is professional infrastructure software and is not directed to
+        Postyard is professional infrastructure software and is not directed to
         children under 16. The project does not knowingly collect data from
         children. Operators should ensure their deployment's audience is
         appropriate.
@@ -179,7 +179,7 @@ export default function PrivacyPage() {
       <p>
         Source-code-level security disclosures should follow the process in{" "}
         <a
-          href="https://github.com/choyiny/saasmail/blob/main/SECURITY.md"
+          href="https://github.com/mrkpatchaa/postyard/blob/main/SECURITY.md"
           target="_blank"
           rel="noreferrer"
         >
@@ -193,7 +193,7 @@ export default function PrivacyPage() {
       <p>
         Material updates to this policy will be noted in the{" "}
         <a
-          href="https://github.com/choyiny/saasmail/blob/main/CHANGELOG.md"
+          href="https://github.com/mrkpatchaa/postyard/blob/main/CHANGELOG.md"
           target="_blank"
           rel="noreferrer"
         >
@@ -206,11 +206,11 @@ export default function PrivacyPage() {
       <p>
         For questions about this policy, open an issue at{" "}
         <a
-          href="https://github.com/choyiny/saasmail/issues"
+          href="https://github.com/mrkpatchaa/postyard/issues"
           target="_blank"
           rel="noreferrer"
         >
-          github.com/choyiny/saasmail/issues
+          github.com/mrkpatchaa/postyard/issues
         </a>
         .
       </p>

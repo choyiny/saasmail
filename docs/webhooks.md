@@ -1,8 +1,8 @@
-[saasmail](../README.md) › [Docs](README.md) › **Webhooks**
+[Postyard](../README.md) › [Docs](README.md) › **Webhooks**
 
 # Webhooks
 
-POST to an external URL whenever a **new inbound message** is received — useful for help-desk automation (post to a team chat, trigger triage, draft a reply via n8n / Make / etc.). The same endpoint can also receive **delivery events** about mail sent from saasmail: accepted, bounced, complained or failed (see [Delivery events](#delivery-events)).
+POST to an external URL whenever a **new inbound message** is received — useful for help-desk automation (post to a team chat, trigger triage, draft a reply via n8n / Make / etc.). The same endpoint can also receive **delivery events** about mail sent from Postyard: accepted, bounced, complained or failed (see [Delivery events](#delivery-events)).
 
 - **Config:** Admins set a destination URL (and optional signing secret) on the **API keys** page. Global, single best-effort attempt (outbound events retry), **disabled by default** (no URL = nothing fires). Any URL scheme is accepted, including `http://` for local automation.
 - **Event:** one `message.received` per received message per inbox (deduped by `Message-ID` within an inbox: a message addressed to two of your inboxes produces one event for each).
@@ -32,7 +32,7 @@ POST to an external URL whenever a **new inbound message** is received — usefu
 
 ## Delivery events
 
-Opt-in events about messages sent from saasmail (compose, replies, the API, MCP, JMAP, campaigns and sequences):
+Opt-in events about messages sent from Postyard (compose, replies, the API, MCP, JMAP, campaigns and sequences):
 
 | Event                | When                                                                                                                                                                                                                                    |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

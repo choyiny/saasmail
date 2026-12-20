@@ -1,4 +1,4 @@
-[saasmail](../README.md) › [Docs](README.md) › **Audit log**
+[Postyard](../README.md) › [Docs](README.md) › **Audit log**
 
 # Audit log
 

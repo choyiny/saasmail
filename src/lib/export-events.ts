@@ -3,7 +3,7 @@ export interface ExportReadyEvent {
   jobId: string;
 }
 
-const EVENT_NAME = "saasmail:export-ready";
+const EVENT_NAME = "postyard:export-ready";
 
 export function dispatchExportReady(detail: ExportReadyEvent): void {
   window.dispatchEvent(new CustomEvent(EVENT_NAME, { detail }));
@@ -25,7 +25,7 @@ export interface ImportDoneEvent {
   jobId: string;
 }
 
-const IMPORT_EVENT_NAME = "saasmail:import-done";
+const IMPORT_EVENT_NAME = "postyard:import-done";
 
 export function dispatchImportDone(detail: ImportDoneEvent): void {
   window.dispatchEvent(new CustomEvent(IMPORT_EVENT_NAME, { detail }));

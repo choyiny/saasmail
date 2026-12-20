@@ -76,7 +76,7 @@ export interface McpContext {
   scopes: string[];
   /**
    * Instance display name (the `brand_name` app setting), advertised as this
-   * server's identity. Every deployment used to report "saasmail", so an
+   * server's identity. Every deployment used to report the same fixed name, so an
    * operator connected to two of them saw two identically named servers.
    */
   brandName: string;

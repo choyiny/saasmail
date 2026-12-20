@@ -15,7 +15,7 @@ function config(outboundPaused: boolean) {
   return new Response(
     JSON.stringify({
       passkeyRequired: false,
-      brandName: "saasmail",
+      brandName: "Postyard",
       webmcpEnabled: true,
       outboundPaused,
     }),

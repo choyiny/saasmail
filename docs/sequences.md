@@ -1,10 +1,10 @@
-[saasmail](../README.md) › [Docs](README.md) › **Sequences**
+[Postyard](../README.md) › [Docs](README.md) › **Sequences**
 
 # Email sequencing
 
 ![Drip sequences](screenshots/sequences.jpg)
 
-Build multi-step drip campaigns. Enroll a contact into a sequence and saasmail sends templated emails on a schedule. Supports step skipping, delay overrides, custom variables, and automatic cancellation when the contact replies. Enrollment is enforced against the member's allowed inboxes.
+Build multi-step drip campaigns. Enroll a contact into a sequence and Postyard sends templated emails on a schedule. Supports step skipping, delay overrides, custom variables, and automatic cancellation when the contact replies. Enrollment is enforced against the member's allowed inboxes.
 
 Scheduling runs on an hourly cron trigger (`0 * * * *`) that
 enqueues due steps onto a Cloudflare Queue; a consumer in the same worker sends

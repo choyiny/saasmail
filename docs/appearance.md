@@ -1,8 +1,8 @@
-[saasmail](../README.md) › [Docs](README.md) › **Appearance and mail layouts**
+[Postyard](../README.md) › [Docs](README.md) › **Appearance and mail layouts**
 
 # Appearance and mail layouts
 
-Each user picks how saasmail looks. The choice is saved to their account, so it
+Each user picks how Postyard looks. The choice is saved to their account, so it
 follows them to every browser and phone they sign in on.
 
 Open **Settings → Appearance** (or the theme switch in the account menu) to choose:
@@ -16,7 +16,7 @@ Open **Settings → Appearance** (or the theme switch in the account menu) to ch
 
 ## The three layouts
 
-- **Default** — saasmail's own design: a navy navigation rail and top band around
+- **Default** — Postyard's own design: a navy navigation rail and top band around
   one light work panel, with an indigo accent (emerald in dark mode). One
   timeline per customer, as described in [Inboxes and timelines](inboxes.md).
   Keyboard triage (`j`/`k`, `e` archive, `b` snooze, `s` star, `#` Trash, `r`
@@ -133,7 +133,7 @@ rail being collapsed, the width of the conversation list, the inbox sort and
 "Hide signatures in chat"; in the Gmail and Outlook layouts the reading pane,
 density, inbox type, tabs, swipe actions, favorites and collapsed folders. The
 Undo Send delay is shared by all three layouts. Values a browser had saved before
-this change are moved into your account the first time you open saasmail there.
+this change are moved into your account the first time you open Postyard there.
 
 Two things stay on each device: whether you dismissed the push-notification prompt,
 and recent searches.

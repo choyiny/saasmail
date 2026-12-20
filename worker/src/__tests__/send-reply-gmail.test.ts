@@ -151,7 +151,7 @@ describe("send router — Gmail reply routing", () => {
   it("replaces a mirror the sync wrote while this send was in flight, and leaves another mailbox's alone", async () => {
     // Gmail files a Sent copy the instant it answers 2xx, and emits the
     // history record with it. A cron tick landing between that 2xx and this
-    // reply's `sent_emails` insert mirrors saasmail's own reply onto the
+    // reply's `sent_emails` insert mirrors Postyard's own reply onto the
     // timeline — one reply, two rows, permanently. The send path's row is the
     // authoritative one (it has the draft body and the id handed back to the
     // caller), so it clears the mirror for its own (Gmail id, inbox) pair.

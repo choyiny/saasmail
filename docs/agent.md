@@ -1,12 +1,12 @@
-[saasmail](../README.md) › [Docs](README.md) › **Native mail agent**
+[Postyard](../README.md) › [Docs](README.md) › **Native mail agent**
 
 # Native mail agent
 
-saasmail has a native in-app mail agent. The runtime is implemented as a
+Postyard has a native in-app mail agent. The runtime is implemented as a
 Cloudflare Durable Object (`MailAgent`) using the Cloudflare `agents` SDK and
 `@cloudflare/ai-chat`; chat transcripts live in that Durable Object's SQLite
 storage. Mail data remains in D1, and every mail read or mutation goes through
-the same permission-scoped services used elsewhere in saasmail. An
+the same permission-scoped services used elsewhere in Postyard. An
 authenticated side panel is the UI on top of that runtime.
 
 ## In-app panel
@@ -47,7 +47,7 @@ provider-configuration hint described below.
 Suggested replies are opt-in per inbox. An admin enables **Auto-suggest replies**
 on the **Inboxes** page; disabled inboxes never enqueue this work.
 
-For each eligible received message, saasmail runs the
+For each eligible received message, Postyard runs the
 [prompt-injection check](#prompt-safety) and, only when it finds the message
 safe (the first word of the check's final text is `SAFE`, case-insensitive,
 ignoring surrounding Markdown/punctuation), makes one model call to draft a

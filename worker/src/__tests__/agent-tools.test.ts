@@ -341,7 +341,7 @@ describe("agent tools", () => {
     expect(templates).toContain("agent-allowed");
     expect(templates).not.toContain("agent-denied");
 
-    expect(await execute(tools, "get_playbook")).toContain("saasmail");
+    expect(await execute(tools, "get_playbook")).toContain("Postyard");
   });
 
   it("uses customer scope in the timeline without widening inbox access", async () => {

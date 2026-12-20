@@ -58,7 +58,7 @@ TOKEN_ENCRYPTION_KEY=
 SETUP_CODE_HASH=
 
 # Optional: normally written into wrangler.jsonc's vars by `yarn postyard
-# install`; GET /.well-known/saasmail reports them. Leave unset when deploying
+# install`; GET /.well-known/postyard reports them. Leave unset when deploying
 # by hand.
-# SAASMAIL_INSTALLATION=
-# SAASMAIL_VERSION=
+# POSTYARD_INSTALLATION=
+# POSTYARD_VERSION=

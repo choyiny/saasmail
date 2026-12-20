@@ -636,7 +636,7 @@ async function identityGet(
 }
 
 /**
- * Identities are managed in saasmail settings, so `Identity/set` exists only so
+ * Identities are managed in Postyard settings, so `Identity/set` exists only so
  * a JMAP client gets a precise answer instead of `unknownMethod`.
  */
 async function identitySet(
@@ -686,7 +686,7 @@ async function identitySet(
     known.has(id)
       ? {
           type: "forbidden",
-          description: "Identities are managed in saasmail settings",
+          description: "Identities are managed in Postyard settings",
         }
       : { type: "notFound" };
   const notCreated: Record<string, unknown> = {};
@@ -695,7 +695,7 @@ async function identitySet(
   )) {
     notCreated[id] = {
       type: "forbidden",
-      description: "Identities are managed in saasmail settings",
+      description: "Identities are managed in Postyard settings",
     };
   }
   const notUpdated: Record<string, unknown> = {};

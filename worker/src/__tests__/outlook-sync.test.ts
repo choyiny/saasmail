@@ -322,7 +322,7 @@ describe("Outlook live sync", () => {
     });
   });
 
-  it("does not mirror a reply saasmail sent itself, matched by Message-ID", async () => {
+  it("does not mirror a reply Postyard sent itself, matched by Message-ID", async () => {
     const now = Math.floor(Date.now() / 1000);
     await getDb().insert(sentEmails).values({
       id: "ours",

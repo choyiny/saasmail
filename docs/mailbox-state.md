@@ -1,4 +1,4 @@
-[saasmail](../README.md) › [Docs](README.md) › **Mailbox state**
+[Postyard](../README.md) › [Docs](README.md) › **Mailbox state**
 
 # Mailbox state
 

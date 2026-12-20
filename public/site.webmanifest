@@ -1,6 +1,6 @@
 {
-  "name": "saasmail · centralized inbox for SaaS teams",
-  "short_name": "saasmail",
+  "name": "Postyard · centralized inbox for SaaS teams",
+  "short_name": "Postyard",
   "description": "One unified timeline per customer. Self-hosted on Cloudflare Workers.",
   "start_url": "/",
   "display": "standalone",

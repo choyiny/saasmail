@@ -21,7 +21,7 @@ vi.mock("@/lib/auth-client", () => ({
   useSession: () => ({ data: { user: { role: session.role } } }),
 }));
 vi.mock("@/lib/branding", () => ({
-  useBranding: () => ({ brandName: "saasmail", refresh: vi.fn() }),
+  useBranding: () => ({ brandName: "Postyard", refresh: vi.fn() }),
 }));
 vi.mock("@/lib/push", () => ({
   isPushSupported: () => false,

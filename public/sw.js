@@ -1,4 +1,4 @@
-/* saasmail push service worker.
+/* Postyard push service worker.
  * Kept intentionally minimal — it renders notifications and handles clicks.
  */
 
@@ -13,8 +13,8 @@ self.addEventListener("push", (event) => {
   const options = {
     body: data.body || "",
     tag: data.tag,
-    icon: data.icon || "/saasmail-logo.png",
-    badge: data.badge || "/saasmail-logo.png",
+    icon: data.icon || "/postyard-logo.png",
+    badge: data.badge || "/postyard-logo.png",
     data: data.data || {},
   };
   event.waitUntil(self.registration.showNotification(title, options));

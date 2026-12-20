@@ -1,9 +1,9 @@
-[saasmail](../README.md) › [Docs](README.md) › **Test mail**
+[Postyard](../README.md) › [Docs](README.md) › **Test mail**
 
 # Test mail
 
 An end-to-end test that drives a sign-up, a magic link, a password reset or a
-newsletter send has to read the mail the app sent. saasmail can be that
+newsletter send has to read the mail the app sent. Postyard can be that
 mailbox: give it a [test inbox](inboxes.md#test-inboxes), send the app's mail
 to a plus address of it, and ask `GET /api/test-mail/wait` for the message.
 
@@ -11,8 +11,8 @@ to a plus address of it, and ask `GET /api/test-mail/wait` for the message.
 
 1. In the Cloudflare dashboard, for the domain: Email Routing → Settings →
    **Subaddressing** on. Then add a literal rule `e2e@<domain>` → Send to a
-   Worker → your saasmail Worker.
-2. In saasmail, create the inbox `e2e@<domain>` on the **Inboxes** page and
+   Worker → your Postyard Worker.
+2. In Postyard, create the inbox `e2e@<domain>` on the **Inboxes** page and
    turn on **Test inbox** while it is still empty.
 3. Invite a member user for CI and give it access to that inbox only. The
    member signs in once, adds a passkey (creating a key requires one) and
@@ -76,7 +76,7 @@ other message reads. MCP clients have the same wait as
 
 ## A helper for Playwright
 
-Secrets: `TEST_MAIL_URL` (the saasmail base URL), `TEST_MAIL_INBOX`
+Secrets: `TEST_MAIL_URL` (the Postyard base URL), `TEST_MAIL_INBOX`
 (`e2e@<domain>`) and `TEST_MAIL_KEY` (the member's key).
 
 ```ts

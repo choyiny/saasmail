@@ -214,7 +214,7 @@ async function senderForInbox(
     return {
       sender: null,
       failure:
-        `saasmail could not reach the ${which} mailbox behind ${fromAddress}, ` +
+        `Postyard could not reach the ${which} mailbox behind ${fromAddress}, ` +
         "so this message was not sent and was not queued for retry. Send it " +
         "again in a moment; if it keeps failing, reconnect this mailbox " +
         "on the Inboxes page.",
@@ -993,7 +993,7 @@ export async function replyToEmail(
       code: "SEND_FAILED",
       message:
         `${sender.provider === "outlook" ? "Outlook" : "Gmail"} sent this ` +
-        "message, but saasmail could not finish recording it" +
+        "message, but Postyard could not finish recording it" +
         (stored ? "" : ", so it is not in Sent") +
         ". Do not send it again.",
       keepIdempotencyKey: true,

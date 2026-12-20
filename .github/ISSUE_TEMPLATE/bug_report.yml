@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a reproducible problem in saasmail
+description: Report a reproducible problem in Postyard
 labels: ["bug"]
 body:
   - type: markdown
@@ -26,9 +26,9 @@ body:
     validations:
       required: true
   - type: input
-    id: saasmail-version
+    id: postyard-version
     attributes:
-      label: saasmail version / commit
+      label: Postyard version / commit
       description: The version tag or git commit you are running (e.g. v0.1.0 or abc1234).
     validations:
       required: true

@@ -1,4 +1,4 @@
-[saasmail](../README.md) › [Docs](README.md) › **Local development**
+[Postyard](../README.md) › [Docs](README.md) › **Local development**
 
 # Local development
 
@@ -98,7 +98,7 @@ Requirements in `.dev.vars`: `DEMO_MODE=1` and `DISABLE_PASSKEY_GATE=true` — b
 
 ## Other scripts
 
-- `yarn jmap:e2e` — checks a deployed instance's JMAP sending end to end. It sends real email; see [JMAP](jmap.md#pointing-a-client-at-saasmail).
+- `yarn jmap:e2e` — checks a deployed instance's JMAP sending end to end. It sends real email; see [JMAP](jmap.md#pointing-a-client-at-postyard).
 - `node scripts/restore-backup.mjs` — loads a database backup into a D1 database. See [Restoring](data.md#restoring).
 
 ---

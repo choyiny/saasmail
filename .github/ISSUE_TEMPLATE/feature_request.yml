@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest an enhancement or new capability for saasmail
+description: Suggest an enhancement or new capability for Postyard
 labels: ["enhancement"]
 body:
   - type: textarea
@@ -13,7 +13,7 @@ body:
     id: proposal
     attributes:
       label: Proposed solution
-      description: How would you like saasmail to behave? API shape, UI sketch, or example config are all welcome.
+      description: How would you like Postyard to behave? API shape, UI sketch, or example config are all welcome.
     validations:
       required: true
   - type: textarea

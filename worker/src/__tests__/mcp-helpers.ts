@@ -90,7 +90,7 @@ export async function createUserWithPassword(
       password: creds.password,
       name: creds.name,
       // better-auth's admin plugin types this as "admin" | "user", but
-      // saasmail's non-admin role is "member" (see requireAdmin and the
+      // Postyard's non-admin role is "member" (see requireAdmin and the
       // invitation flow). The column stores whatever it is given.
       role: role as "admin" | "user",
     },

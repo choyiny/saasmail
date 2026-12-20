@@ -5,7 +5,7 @@
  * mailbox surface have independent data loaders.
  */
 
-export const MAIL_REFRESH_EVENT = "saasmail:mail-refresh";
+export const MAIL_REFRESH_EVENT = "postyard:mail-refresh";
 
 export function dispatchMailRefresh(): void {
   if (typeof window === "undefined") return;

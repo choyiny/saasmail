@@ -1,10 +1,10 @@
-[saasmail](../README.md) › [Docs](README.md) › **Architecture**
+[Postyard](../README.md) › [Docs](README.md) › **Architecture**
 
 # Architecture
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="diagrams/saasmail-architecture-dark.png">
-  <img alt="Inbound customer email arrives through Cloudflare Email Routing into a single saasmail Worker, which keeps mail and contacts in D1, attachments in R2, and scheduled sequence steps in a Queue; replies leave through one outbound provider - Cloudflare Email Sending, Resend, Bavimail, or Postmark - and land back with the customer." src="diagrams/saasmail-architecture.png">
+  <source media="(prefers-color-scheme: dark)" srcset="diagrams/postyard-architecture-dark.png">
+  <img alt="Inbound customer email arrives through Cloudflare Email Routing into a single Postyard Worker, which keeps mail and contacts in D1, attachments in R2, and scheduled sequence steps in a Queue; replies leave through one outbound provider - Cloudflare Email Sending, Resend, Bavimail, or Postmark - and land back with the customer." src="diagrams/postyard-architecture.png">
 </picture>
 
 Everything runs inside a single Cloudflare Worker — no separate mail server to

@@ -297,7 +297,7 @@ export default function AdminUsersPage() {
             <SectionHeader
               icon={Users}
               title={`Members (${users.length})`}
-              subtitle="Everyone with a login on this saasmail instance."
+              subtitle="Everyone with a login on this Postyard instance."
             />
           </div>
 

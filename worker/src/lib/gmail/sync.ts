@@ -409,7 +409,7 @@ export async function mirrorSentMessage(
     /**
      * The provider's ids for the message. Gmail's message id is the echo key;
      * Outlook's sendMail returns no id, so for Outlook the RFC Message-ID
-     * saasmail wrote is checked as well (see below).
+     * Postyard wrote is checked as well (see below).
      */
     ids:
       | { provider: "gmail"; messageId: string; threadId: string }
@@ -427,7 +427,7 @@ export async function mirrorSentMessage(
   const gmailMessageId = ids.messageId;
   const label = ids.provider === "gmail" ? "Gmail" : "Outlook";
 
-  // ECHO SUPPRESSION. saasmail now sends replies THROUGH Gmail, and Gmail
+  // ECHO SUPPRESSION. Postyard now sends replies THROUGH Gmail, and Gmail
   // files those in the same mailbox's Sent folder, so they come straight back
   // here. The send path records Gmail's returned id on the `sent_emails` row
   // (`sent_emails.gmailMessageId`), so seeing that id again means this is our
@@ -467,8 +467,8 @@ export async function mirrorSentMessage(
     .limit(1);
   if (echo.length > 0) return false;
 
-  // Outlook's sendMail answers 202 with no id, so a reply saasmail sent has
-  // no Outlook id on its row to match. It does carry the Message-ID saasmail
+  // Outlook's sendMail answers 202 with no id, so a reply Postyard sent has
+  // no Outlook id on its row to match. It does carry the Message-ID Postyard
   // wrote, which Exchange keeps — so that is the echo key there.
   if (ids.provider === "outlook" && parsed.messageId) {
     const ours = await db
@@ -564,10 +564,10 @@ export async function mirrorSentMessage(
 
   // A rep who answered this lead from their phone has made contact, so the
   // automated follow-ups must stop — exactly as they do for inbound mail
-  // (email-handler.ts) and for every saasmail-originated send. Without this
+  // (email-handler.ts) and for every Postyard-originated send. Without this
   // the customer keeps getting nudged about a question a human already
   // answered, and the slice's whole premise — a Gmail-typed reply behaves
-  // like a saasmail-typed one — fails on the behaviour that is most visible
+  // like a Postyard-typed one — fails on the behaviour that is most visible
   // to the customer.
   //
   // Conditional because `sent_emails.person_id` is nullable on mirrored rows:

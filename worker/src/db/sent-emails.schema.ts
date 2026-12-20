@@ -117,7 +117,7 @@ export const sentEmails = sqliteTable(
      * SELECT that the send path's own insert races: Gmail files a message in
      * the Sent folder the instant it returns its 2xx, so a cron tick landing
      * between that 2xx and the row being written finds nothing and mirrors
-     * saasmail's own reply as if a human had typed it in Gmail. Two
+     * Postyard's own reply as if a human had typed it in Gmail. Two
      * overlapping ticks do the same to any mirrored message — nothing leases
      * the cron. Either way the result is two rows for one reply, permanently:
      * nothing reconciles them, and every later replay now DOES find a row, so

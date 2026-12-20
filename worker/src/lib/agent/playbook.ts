@@ -1,4 +1,4 @@
-export const PLAYBOOK_INTRO = `You are operating saasmail — a shared customer inbox — through its in-page WebMCP tools, as the signed-in user, in their browser.
+export const PLAYBOOK_INTRO = `You are operating Postyard — a shared customer inbox — through its in-page WebMCP tools, as the signed-in user, in their browser.
 
 MANDATORY FIRST ACTION: before running ANY other tool for a task, call visualize_plan with every step you intend to take, each { label, status: "pending" }. Do not read, reply, or enroll until the plan is on screen — inference is slow, and the plan (on the "Agent Plan" tab) is how the user follows along. This is required, not optional.
 
@@ -38,7 +38,7 @@ export function getPlaybook(workflow?: string): string {
   return workflow ? (PLAYBOOKS[workflow] ?? PLAYBOOK_INTRO) : PLAYBOOK_INTRO;
 }
 
-export const AGENT_PLAYBOOK_INTRO = `You are operating saasmail — a shared customer inbox — as the signed-in user through the native mail agent.
+export const AGENT_PLAYBOOK_INTRO = `You are operating Postyard — a shared customer inbox — as the signed-in user through the native mail agent.
 
 HOW TO WORK
 1. Pick a workflow below (or ask the user which).

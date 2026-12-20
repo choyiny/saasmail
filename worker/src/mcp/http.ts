@@ -44,7 +44,7 @@ function protectedResourceMetadata(env: CloudflareBindings, brandName: string) {
   return {
     resource: mcpAudience(baseURL),
     // RFC 9728's display name. Clients that pre-fill a connector name from
-    // discovery use this, so it is the instance's brand rather than "saasmail"
+    // discovery use this, so it is the instance's brand rather than a fixed name
     // — otherwise every deployment an operator adds arrives named the same.
     resource_name: brandName,
     authorization_servers: [oauthIssuer(baseURL)],

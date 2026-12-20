@@ -1,6 +1,6 @@
-[saasmail](../README.md) › **Docs**
+[Postyard](../README.md) › **Docs**
 
-# saasmail documentation
+# Postyard documentation
 
 Everything that used to live in one very long README. Start at
 [Setup](setup.md) if you're deploying, or jump to a feature below.
@@ -48,7 +48,7 @@ Everything that used to live in one very long README. Start at
 
 | Doc                                             | Use for                                           |
 | ----------------------------------------------- | ------------------------------------------------- |
-| [README](../README.md)                          | What saasmail is, quickstart, screenshots, cost   |
+| [README](../README.md)                          | What Postyard is, quickstart, screenshots, cost   |
 | [AGENTS.md](../AGENTS.md)                       | CI gates, Prettier, PR labels, migration workflow |
 | [CONTRIBUTING.md](../CONTRIBUTING.md)           | Fork/PR process, Apache 2.0, Code of Conduct      |
 | [CHANGELOG.md](../CHANGELOG.md)                 | What changed, per release                         |

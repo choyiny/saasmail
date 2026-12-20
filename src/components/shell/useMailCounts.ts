@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import { fetchOutboxCount, fetchStats, type Stats } from "@/lib/api";
 import { onInboxRefresh } from "@/lib/inbox-events";
 
-const COUNTS_EVENT = "saasmail:mail-counts";
+const COUNTS_EVENT = "postyard:mail-counts";
 
 /** Ask the rail to refetch its unread / outbox counts. */
 export function refreshMailCounts(): void {

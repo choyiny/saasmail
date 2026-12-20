@@ -234,7 +234,7 @@ export default function ApiKeysPage() {
 // A self-contained prompt the user can paste into any AI assistant to get
 // signature-verification code in their own stack — keeps setup instructions
 // in-app without shipping per-language code samples or a docs site.
-const VERIFY_PROMPT = `Write code for my webhook endpoint to verify incoming SaaSMail webhooks.
+const VERIFY_PROMPT = `Write code for my webhook endpoint to verify incoming Postyard webhooks.
 
 Each request includes a header:
   X-Postyard-Signature: sha256=<hex>

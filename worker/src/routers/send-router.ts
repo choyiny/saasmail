@@ -101,7 +101,7 @@ export const SendEmailSchema = z
     }),
     fromAddress: z.string().email().openapi({
       description:
-        "Sender address. Must be a sender identity configured in this SaaSMail instance.",
+        "Sender address. Must be a sender identity configured in this Postyard instance.",
       example: "noreply@yourdomain.com",
     }),
     cc: z
@@ -150,7 +150,7 @@ const SentEmailResponseSchema = z.object({
   resendId: z.string().nullable(),
   status: z.string().openapi({
     description:
-      'Delivery status. "sent" = delivered; "retrying" = transient provider failure — saasmail queues this in the outbox and retries automatically (check GET /api/outbox for resolution); "failed" = provider permanently rejected; "suppressed" = every recipient was on the suppression list.',
+      'Delivery status. "sent" = delivered; "retrying" = transient provider failure — Postyard queues this in the outbox and retries automatically (check GET /api/outbox for resolution); "failed" = provider permanently rejected; "suppressed" = every recipient was on the suppression list.',
   }),
   attachmentIds: z.array(z.string()),
   delivered: z.array(z.string()).default([]),

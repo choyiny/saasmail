@@ -1,4 +1,4 @@
-[saasmail](../README.md) › [Docs](README.md) › **Doctor**
+[Postyard](../README.md) › [Docs](README.md) › **Doctor**
 
 # Doctor: the build stamp and deployment checks
 
@@ -7,13 +7,13 @@ A deploy can skip a step quietly: a D1 migration not applied, a secret not set, 
 - **In the Worker**, `GET /api/admin/doctor` (admins only) returns the build stamp and the runtime checks. **Settings → System** shows the same thing.
 - **On your machine**, `yarn doctor` adds what only Wrangler and the Cloudflare API can see, and merges both reports.
 
-How it differs from `yarn postyard status`: `status` reads the installer's state in `.postyard/` and compares the installation id and version with the public `/.well-known/saasmail`. The doctor needs no installer state, signs in with an admin API key, and checks the running deployment.
+How it differs from `yarn postyard status`: `status` reads the installer's state in `.postyard/` and compares the installation id and version with the public `/.well-known/postyard` (`/.well-known/saasmail` on a worker deployed before the rename). The doctor needs no installer state, signs in with an admin API key, and checks the running deployment.
 
 ## The build stamp
 
 `yarn build` stamps the Worker with the version from `package.json`, the commit (`git rev-parse HEAD`), its time, whether the tree had uncommitted changes (and the first 10 changed paths), the build time and the list of migration files. A build from a source copy without `.git` reports `commit: "unknown"`.
 
-The stamp is in the Worker bundle only, never in the web app's JavaScript: those files are served without sign-in, and a public commit tells an attacker which fixes a deployment lacks. `GET /api/health` and `/.well-known/saasmail` do not carry it.
+The stamp is in the Worker bundle only, never in the web app's JavaScript: those files are served without sign-in, and a public commit tells an attacker which fixes a deployment lacks. `GET /api/health`, `/.well-known/postyard` and `/.well-known/saasmail` do not carry it.
 
 ## Settings → System
 
@@ -55,7 +55,7 @@ export DOCTOR_CLOUDFLARE_API_TOKEN=…      # optional, for the Cloudflare check
 yarn doctor --config wrangler.jsonc --url https://mail.example.com
 ```
 
-Options: `--strict` (exit 1 on a warning too), `--allow-dirty <path>…` (paths a deploy overlays on purpose, such as a logo; a directory covers what is under it), `--local` (against `yarn dev`: lists migrations with `--local` and skips the secret list). `--url` must be `https://` except for `localhost`, `127.0.0.1` and `[::1]`, so the admin key never travels in clear text. `--config` must be a file in the saasmail checkout: Wrangler finds the `migrations/` folder next to the config file, so a deployment's config kept elsewhere is copied in first (as a deploy script does) and the doctor runs before it is restored. Keep the admin key outside the repository, for example in `~/.config/saasmail-doctor.env`. The script never prints the key or the token.
+Options: `--strict` (exit 1 on a warning too), `--allow-dirty <path>…` (paths a deploy overlays on purpose, such as a logo; a directory covers what is under it), `--local` (against `yarn dev`: lists migrations with `--local` and skips the secret list). `--url` must be `https://` except for `localhost`, `127.0.0.1` and `[::1]`, so the admin key never travels in clear text. `--config` must be a file in the Postyard checkout: Wrangler finds the `migrations/` folder next to the config file, so a deployment's config kept elsewhere is copied in first (as a deploy script does) and the doctor runs before it is restored. Keep the admin key outside the repository, for example in `~/.config/saasmail-doctor.env`. The script never prints the key or the token.
 
 It runs, in order, one line per result (`✓` pass, `!` warning, `✗` failure, `i` note), then a summary:
 

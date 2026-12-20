@@ -406,7 +406,7 @@ function eachLine(
 }
 
 /**
- * One mbox entry (mboxrd): the separator line, then `headers` (saasmail's
+ * One mbox entry (mboxrd): the separator line, then `headers` (Postyard's
  * own, one per line), then the message with CRLF made LF and every line that
  * is `From ` after any number of `>` given one more `>`, then a blank line.
  * Sized exactly, so a large message is copied once.

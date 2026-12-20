@@ -160,7 +160,7 @@ export function buildForwardMessage(
 
   // Attachments are capped by the provider's byte ceiling and the per-message
   // count. Anything that doesn't fit is named in the body rather than silently
-  // dropped, so the recipient knows to go look at the message in saasmail.
+  // dropped, so the recipient knows to go look at the message in Postyard.
   const attachments: SendEmailAttachment[] = [];
   const skippedAttachments: string[] = [];
   let attachmentBytes = 0;
@@ -210,7 +210,7 @@ export function buildForwardMessage(
 
   const htmlHeaderBlock = [
     `<div style="font:13px/1.5 -apple-system,Segoe UI,sans-serif;color:#555;border-left:3px solid #ddd;padding:8px 12px;margin:0 0 16px">`,
-    `<div style="font-weight:600;margin-bottom:6px">Forwarded by saasmail</div>`,
+    `<div style="font-weight:600;margin-bottom:6px">Forwarded by Postyard</div>`,
     ...headerLines.map(
       ([k, v]) =>
         `<div><span style="color:#888">${escapeHtml(k)}:</span> ${escapeHtml(v)}</div>`,
@@ -222,7 +222,7 @@ export function buildForwardMessage(
   ].join("");
 
   const textHeaderBlock = [
-    "---------- Forwarded by saasmail ----------",
+    "---------- Forwarded by Postyard ----------",
     ...headerLines.map(([k, v]) => `${k}: ${v}`),
     ...noteLines,
     "",
@@ -231,7 +231,7 @@ export function buildForwardMessage(
 
   // The original body is relayed verbatim, not sanitized. This is a mail relay,
   // not a page we render — the receiving mail client applies its own sandboxing,
-  // and rewriting the body would defeat the point of forwarding. (saasmail's own
+  // and rewriting the body would defeat the point of forwarding. (Postyard's own
   // web view continues to render the sanitized, quote-trimmed copy.)
   const originalHtml = params.fullBodyHtml;
   const originalText = params.fullBodyText;
@@ -324,7 +324,7 @@ export function forwardInbound(
 
         // Sent via the raw sender rather than `sendWithSuppressionCheck` on
         // purpose: a relayed copy must not carry List-Unsubscribe headers or an
-        // appended unsubscribe footer for a message saasmail didn't author, and
+        // appended unsubscribe footer for a message Postyard didn't author, and
         // someone who unsubscribed from marketing must still receive their
         // forwarded support mail.
         const result = await sender.send(built.message);

@@ -1,4 +1,4 @@
-[saasmail](../README.md) › [Docs](README.md) › **Inboxes and timelines**
+[Postyard](../README.md) › [Docs](README.md) › **Inboxes and timelines**
 
 # Inboxes and timelines
 
@@ -67,7 +67,7 @@ the default layout.
 Two guards apply:
 
 - A Reply-To address that is one of this instance's own inboxes is ignored, so a
-  message whose Reply-To points back at you never makes saasmail mail itself.
+  message whose Reply-To points back at you never makes Postyard mail itself.
   With no other address left, the reply goes to the sender.
 - [Rule auto-replies](automations.md#auto-replies) always answer the sender,
   whatever the header says.
@@ -87,7 +87,7 @@ To see the addresses beforehand, read `replyRecipients` on the message
 ## Unknown recipients
 
 An Email Routing catch-all rule sends mail for any address under your domain to
-saasmail, and by default all of it is stored, including mail to addresses no
+Postyard, and by default all of it is stored, including mail to addresses no
 inbox has. Turn on **Reject mail to addresses that aren't inboxes** at the
 bottom of the **Inboxes** page (or `PATCH /api/admin/settings` with
 `{"rejectUnknownRecipients": true}`) and such mail is refused while the sending
@@ -155,7 +155,7 @@ recorded as `inbox.updated`.
 Each row on the **Inboxes** page has a **Source** dropdown: **Cloudflare** —
 the default, mail arrives through Cloudflare Email Routing — or one of the
 Google mailboxes connected in the **Connected Google mailboxes** section at the
-top of the same page. Pointing an inbox at a Google mailbox makes saasmail read
+top of the same page. Pointing an inbox at a Google mailbox makes Postyard read
 that mailbox over the Gmail API instead, and send its replies through it.
 
 Everything about that path — connecting a mailbox, what the mapping is checked
@@ -178,8 +178,8 @@ on the **Inboxes** page, or `PATCH /api/admin/inboxes/{email}` with
   Normal inboxes keep their plus addresses separate.
 - **Turn on Cloudflare's subaddressing.** In the Cloudflare dashboard: Email
   Routing → Settings → Subaddressing on. With it on, a literal rule for
-  `e2e@example.com` (Send to a Worker → saasmail) also matches
-  `e2e+anything@example.com` and passes the full address to saasmail. Without
+  `e2e@example.com` (Send to a Worker → Postyard) also matches
+  `e2e+anything@example.com` and passes the full address to Postyard. Without
   it, plus mail needs a catch-all, which only the apex domain has.
 - **Its mail is stored and nothing else happens.** No spam scoring, no
   [rules](automations.md) (reject rules included, and no rule match is
@@ -221,7 +221,7 @@ sent. Please contact your Internet service provider since part of their network 
 on our block list (S3150).
 ```
 
-That IP belongs to Cloudflare, not to you, so there is no delisting path. saasmail
+That IP belongs to Cloudflare, not to you, so there is no delisting path. Postyard
 sidesteps it by sending the copy itself through your [configured outbound
 provider](email-providers.md) — different IPs, and DKIM-signed for your own domain,
 so it authenticates cleanly.

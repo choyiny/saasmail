@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks one saasmail deployment after a deploy: the config, pending D1
+// Checks one Postyard deployment after a deploy: the config, pending D1
 // migrations, secret names, the deployed commit, the Worker's own runtime
 // checks (GET /api/admin/doctor) and, with a token, Email Routing and Email
 // Sending on Cloudflare. See docs/doctor.md.
