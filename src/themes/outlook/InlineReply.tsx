@@ -4,7 +4,7 @@ import TiptapEditor from "@/components/TiptapEditor";
 import CcInput from "@/components/CcInput";
 import AttachmentPicker from "@/components/AttachmentPicker";
 import AttachmentChips from "@/components/AttachmentChips";
-import { deleteDraft, replyToEmail, type CcEntry, type Email } from "@/lib/api";
+import { replyToEmail, type CcEntry, type Email } from "@/lib/api";
 import { sendWithUndo } from "@/lib/undo-send";
 import {
   beginSend,
@@ -14,6 +14,7 @@ import {
 } from "@/lib/send-key";
 import { useUndoSendSetting } from "./sendUndo";
 import { useDraftAutosave } from "@/lib/use-draft-autosave";
+import { holdDraft } from "@/lib/draft-hold";
 import { dispatchEmailSent } from "@/lib/email-events";
 import { getFromLabel } from "@/lib/format";
 import { sanitizeEmailHtml } from "@/lib/sanitize-html";
@@ -142,7 +143,7 @@ export default function InlineReply({
   );
 
   const bodyIsEmpty = !bodyHtml || bodyHtml === "<p></p>";
-  const { clear: clearDraft } = useDraftAutosave({
+  const { clear: clearDraft, holdForSend } = useDraftAutosave({
     contextKey: `reply:${email.id}`,
     enabled: true,
     isEmpty: bodyIsEmpty,
@@ -189,7 +190,10 @@ export default function InlineReply({
       idempotencyKey: beginSend(sendContext),
     };
     const context = sendContext;
-    // Close at once; the draft is kept (saved on close) until it really goes.
+    // Close at once without saving the reply over its draft (a reply
+    // opened meanwhile must not reopen it); the saved draft is kept until
+    // the reply goes.
+    const hold = holdDraft(`reply:${emailId}`, { after: holdForSend() });
     onClose();
     sendWithUndo({
       seconds: undoSettings.undoSendSeconds,
@@ -200,18 +204,18 @@ export default function InlineReply({
       },
       onUndo: () => {
         finishSend(context, payload.idempotencyKey, "undone");
+        hold.release();
         reopenReply(itemKey, { email, mode, initial: snapshot });
       },
       onSent: () => {
         finishSend(context, payload.idempotencyKey, "sent");
         onSent();
-        window.setTimeout(
-          () => void deleteDraft(`reply:${emailId}`).catch(() => {}),
-          1500,
-        );
+        // Drop the draft, unless a newer one took the slot meanwhile.
+        void hold.deleteIfUnchanged();
       },
       onError: (e) => {
         finishSend(context, payload.idempotencyKey, "failed");
+        hold.release();
         reopenReply(itemKey, {
           email,
           mode,

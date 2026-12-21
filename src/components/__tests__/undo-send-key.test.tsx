@@ -22,6 +22,7 @@ import {
   saveDraft,
   deleteDraft,
   publishDraft,
+  type Draft,
   type Email,
 } from "@/lib/api";
 import { showToast, type ToastInit } from "@/lib/toast";
@@ -233,6 +234,13 @@ function ComposeHarness() {
   );
 }
 
+/** The draft the window was opened from, as the server holds it. */
+function savedDraftOn(contextKey: string) {
+  vi.mocked(fetchDraft).mockImplementation(async (key) =>
+    key === contextKey ? ({ contextKey, updatedAt: 1 } as Draft) : null,
+  );
+}
+
 async function pressComposeSend() {
   const button = await screen.findByTestId("compose-send-button");
   await waitFor(() =>
@@ -291,6 +299,7 @@ describe("ComposeModal: Undo Send and the send key", () => {
     // (Send closes it at once), and reopens it on the slot it was sent from.
     settings.seconds = 0.05;
     mSend.mockRejectedValueOnce(new Error("network down"));
+    savedDraftOn("draft:x1");
     function DashboardHost() {
       const [state, setState] = useState<{
         open: boolean;
@@ -337,6 +346,7 @@ describe("ComposeModal: Undo Send and the send key", () => {
 describe("a /mail draft sent while a new message is open", () => {
   it("still deletes the sent message's own draft slot", async () => {
     settings.seconds = 0.05;
+    savedDraftOn("draft:A");
     let api: { open: (k: string) => void } | null = null;
     function Host() {
       const [state, setState] = useState<{

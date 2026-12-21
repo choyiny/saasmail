@@ -113,7 +113,9 @@ holds the message for a few seconds with a **Sending… Undo** notice. The compo
 closes at once. **Undo** reopens it with everything you wrote, attachments
 included; if the send fails, it reopens with the error. The draft is kept until
 the message has really gone. Once the delay is over the message is on its way,
-and a late click on **Undo** does nothing.
+and a late click on **Undo** does nothing. A new message (or a reply to the same
+message) opened during the delay starts empty, and a draft you save there
+meanwhile is not removed when the first message goes.
 
 If you leave a chat conversation before its quick reply comes back (you pressed
 **Undo**, or the send failed), the message is kept as a draft on that

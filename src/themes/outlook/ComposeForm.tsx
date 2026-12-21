@@ -4,7 +4,7 @@ import TiptapEditor from "@/components/TiptapEditor";
 import CcInput from "@/components/CcInput";
 import AttachmentPicker from "@/components/AttachmentPicker";
 import AttachmentChips from "@/components/AttachmentChips";
-import { deleteDraft, sendEmail, type CcEntry } from "@/lib/api";
+import { sendEmail, type CcEntry } from "@/lib/api";
 import { sendWithUndo } from "@/lib/undo-send";
 import {
   beginSend,
@@ -14,6 +14,7 @@ import {
 } from "@/lib/send-key";
 import { useUndoSendSetting } from "./sendUndo";
 import { useDraftAutosave } from "@/lib/use-draft-autosave";
+import { holdDraft } from "@/lib/draft-hold";
 import { dispatchEmailSent } from "@/lib/email-events";
 import { getFromLabel } from "@/lib/format";
 import { sanitizeEmailHtml } from "@/lib/sanitize-html";
@@ -92,7 +93,7 @@ export default function ComposeForm({
     prefill &&
     (prefill.to || prefill.subject || prefill.bodyHtml || prefill.cc?.length)
   );
-  const { clear: clearDraft } = useDraftAutosave({
+  const { clear: clearDraft, holdForSend } = useDraftAutosave({
     contextKey: "compose",
     enabled: true,
     isEmpty,
@@ -144,7 +145,9 @@ export default function ComposeForm({
       ...(held.length ? { files: held.map((file) => ({ file })) } : {}),
     };
     const idempotencyKey = beginSend("send:compose");
-    // Close at once; the draft is kept (saved on close) until it really goes.
+    // Close at once without saving the message over its draft (a new
+    // message must not reopen it); the saved draft is kept until it goes.
+    const hold = holdDraft("compose", { after: holdForSend() });
     onClose();
     sendWithUndo({
       seconds: undoSettings.undoSendSeconds,
@@ -154,18 +157,17 @@ export default function ComposeForm({
       },
       onUndo: () => {
         finishSend("send:compose", idempotencyKey, "undone");
+        hold.release();
         onReopen(snapshot, { files: held });
       },
       onSent: () => {
         finishSend("send:compose", idempotencyKey, "sent");
-        // Let the close-flush save land first, then drop the draft.
-        window.setTimeout(
-          () => void deleteDraft("compose").catch(() => {}),
-          1500,
-        );
+        // Drop the draft, unless a newer one took the slot meanwhile.
+        void hold.deleteIfUnchanged();
       },
       onError: (e) => {
         finishSend("send:compose", idempotencyKey, "failed");
+        hold.release();
         onReopen(snapshot, {
           files: held,
           error:

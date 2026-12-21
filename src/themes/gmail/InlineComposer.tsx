@@ -11,7 +11,6 @@ import {
 import TiptapEditor from "@/components/TiptapEditor";
 import CcInput from "@/components/CcInput";
 import {
-  deleteDraft,
   replyToEmail,
   saveDraft,
   sendEmail,
@@ -21,6 +20,7 @@ import {
 import { dispatchEmailSent } from "@/lib/email-events";
 import { sanitizeEmailHtml } from "@/lib/sanitize-html";
 import { useDraftAutosave } from "@/lib/use-draft-autosave";
+import { holdDraft } from "@/lib/draft-hold";
 import { sendWithUndo } from "@/lib/undo-send";
 import { showToast } from "@/lib/toast";
 import {
@@ -106,10 +106,13 @@ export function InlineComposer({
     "";
   const [fromAddress, setFromAddress] = useState(defaultFrom);
   const [to, setTo] = useState(isForward ? "" : party.email);
+  // Reply all copies the original Cc, minus our own inboxes.
+  const replyAllCc = useMemo(
+    () => (target.cc ?? []).filter((c) => !ours.has(c.email.toLowerCase())),
+    [target.cc, ours],
+  );
   const [cc, setCc] = useState<CcEntry[]>(() =>
-    mode === "replyAll"
-      ? (target.cc ?? []).filter((c) => !ours.has(c.email.toLowerCase()))
-      : [],
+    mode === "replyAll" ? replyAllCc : [],
   );
   const [showCc, setShowCc] = useState(mode === "replyAll" && cc.length > 0);
   const [bodyHtml, setBodyHtml] = useState(isForward ? forwardHtml : "");
@@ -117,8 +120,18 @@ export function InlineComposer({
   const [error, setError] = useState("");
   const wrapRef = useRef<HTMLDivElement>(null);
 
+  // Switching Reply all ↔ Reply adds or removes the reply-all Cc; anyone
+  // the user added stays, and the Cc row shows whenever it has someone, so
+  // Send never reaches a recipient the box doesn't show.
+  const shownMode = useRef(mode);
   useEffect(() => {
-    setShowCc(mode === "replyAll" && cc.length > 0);
+    if (shownMode.current === mode) return;
+    shownMode.current = mode;
+    const replyAll = new Set(replyAllCc.map((c) => c.email.toLowerCase()));
+    const added = cc.filter((c) => !replyAll.has(c.email.toLowerCase()));
+    const next = mode === "replyAll" ? [...replyAllCc, ...added] : added;
+    setCc(next);
+    setShowCc(next.length > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode]);
 
@@ -136,7 +149,7 @@ export function InlineComposer({
   }, []);
 
   const empty = !bodyHtml || bodyHtml === "<p></p>";
-  const { clear } = useDraftAutosave({
+  const { clear, holdForSend } = useDraftAutosave({
     contextKey: isForward ? `forward:${target.id}` : `reply:${target.id}`,
     enabled: true,
     isEmpty: isForward ? bodyHtml === forwardHtml || empty : empty,
@@ -186,7 +199,10 @@ export function InlineComposer({
       return;
     }
     // Keep the draft until the real send succeeds, so Undo (or a failed
-    // send) reopens the box with everything in it.
+    // send) reopens the box with everything in it. This save replaces the
+    // close-flush, and the draft goes once sent unless a newer one took
+    // the slot.
+    const saved = holdForSend();
     const kept = saveDraft({
       contextKey,
       fromAddress,
@@ -197,7 +213,11 @@ export function InlineComposer({
         ? { to, subject: `Fwd: ${subject}` }
         : { replyToEmailId: target.id }),
     }).catch(() => null);
-    const payloadCc = cc.length ? cc : undefined;
+    const hold = holdDraft(contextKey, {
+      after: Promise.all([saved, kept]),
+      restorable: true,
+    });
+    const payloadCc = showCc && cc.length ? cc : undefined;
     const text = bodyText.trim() ? { bodyText } : {};
     const idempotencyKey = beginSend(sendContext);
     onClose();
@@ -235,12 +255,13 @@ export function InlineComposer({
       onUndo: () => {
         finishSend(sendContext, idempotencyKey, "undone");
         forwarded.delete(idempotencyKey);
+        hold.release();
         void kept.then(() => onReopen());
       },
       onSent: () => {
         finishSend(sendContext, idempotencyKey, "sent");
         forwarded.delete(idempotencyKey);
-        void kept.then(() => deleteDraft(contextKey).catch(() => {}));
+        void hold.deleteIfUnchanged();
         dispatchEmailSent({
           fromAddress,
           to: isForward ? recipients[0] : party.email,
@@ -259,6 +280,7 @@ export function InlineComposer({
             message: "Message not sent",
             description: problem,
           });
+        hold.release();
         void kept.then(() => onReopen());
       },
     });

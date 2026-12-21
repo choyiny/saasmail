@@ -17,7 +17,6 @@ import {
 import {
   sendEmail,
   fetchStats,
-  deleteDraft,
   type CcEntry,
   type EmailTemplate,
 } from "@/lib/api";
@@ -26,6 +25,7 @@ import { TemplatePicker, TemplateVarsBar } from "@/components/ComposeTemplates";
 import { sendWithUndo } from "@/lib/undo-send";
 import { useCommonSettings } from "@/lib/default-layout-settings";
 import { useDraftAutosave } from "@/lib/use-draft-autosave";
+import { holdDraft } from "@/lib/draft-hold";
 import { dispatchEmailSent } from "@/lib/email-events";
 import { getFromLabel } from "@/lib/format";
 import { sanitizeEmailHtml } from "@/lib/sanitize-html";
@@ -88,10 +88,6 @@ export default function ComposeModal({
   onReopen,
 }: ComposeModalProps) {
   const [{ undoSendSeconds }] = useCommonSettings();
-  const openRef = useRef(open);
-  openRef.current = open;
-  const contextKeyRef = useRef(contextKey);
-  contextKeyRef.current = contextKey;
   const [to, setTo] = useState("");
   const [fromAddress, setFromAddress] = useState("");
   const [cc, setCc] = useState<CcEntry[]>([]);
@@ -220,7 +216,11 @@ export default function ComposeModal({
       prefill.bodyHtml ||
       (prefill.cc && prefill.cc.length > 0))
   );
-  const { clear: clearDraft, status: draftStatus } = useDraftAutosave({
+  const {
+    clear: clearDraft,
+    holdForSend,
+    status: draftStatus,
+  } = useDraftAutosave({
     contextKey,
     enabled: open,
     isEmpty: composeIsEmpty,
@@ -305,8 +305,10 @@ export default function ComposeModal({
       return;
     }
 
-    // Undo Send: the composer closes at once (its draft is kept by the
-    // close-flush), the message waits for the undo window, then goes.
+    // Undo Send: the composer closes at once without saving the message
+    // over its draft (a new message must not reopen it), the saved draft is
+    // kept until the message goes, and Undo reopens it from the snapshot.
+    const hold = holdDraft(draftKey, { after: holdForSend() });
     onClose();
     sendWithUndo({
       seconds: undoSendSeconds,
@@ -315,20 +317,21 @@ export default function ComposeModal({
         sendEmail({ ...payload, idempotencyKey }).then(() => undefined),
       onUndo: () => {
         finishSend(context, idempotencyKey, "undone");
+        hold.release();
         onReopen(snapshot, draftKey);
       },
       onSent: () => {
         finishSend(context, idempotencyKey, "sent");
         dispatchEmailSent({ fromAddress, to, origin: "compose" });
-        // The message went out: drop its draft, unless the composer open
-        // right now is writing on that same slot (it owns the draft now).
-        if (!(openRef.current && contextKeyRef.current === draftKey))
-          deleteDraft(draftKey).catch(() => {});
+        // The message went out: drop its draft, unless a newer draft (the
+        // composer open right now, say) took the slot meanwhile.
+        void hold.deleteIfUnchanged();
       },
       onError: (sendError) => {
         // The message comes back with the same key, so sending it again
         // cannot send it twice.
         finishSend(context, idempotencyKey, "failed");
+        hold.release();
         onReopen(
           { ...snapshot, error: sendKeyProblem(sendError, context) ?? failure },
           draftKey,

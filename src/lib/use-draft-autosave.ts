@@ -10,6 +10,7 @@ import {
   type Draft,
   type CcEntry,
 } from "@/lib/api";
+import { isHeldForSend } from "@/lib/draft-hold";
 
 /**
  * Shared drafts: after this long without an edit, the saved draft is published
@@ -85,6 +86,12 @@ export function useDraftAutosave({
   const savedRef = useRef(false);
   // Set by clear() (on send) so the close-flush doesn't re-create the draft.
   const clearedRef = useRef(false);
+  // The draft saves this composer has started, for holdForSend().
+  const savesRef = useRef<Promise<unknown>>(Promise.resolve());
+  const track = (save: Promise<unknown>) => {
+    savesRef.current = Promise.all([savesRef.current, save]).catch(() => {});
+    return save;
+  };
 
   // Open: optionally restore, and reset the per-open flags.
   useEffect(() => {
@@ -95,8 +102,11 @@ export function useDraftAutosave({
     let cancelled = false;
     if (restore) {
       fetchDraft(contextKey)
-        .then((draft) => {
+        .then(async (draft) => {
           if (cancelled || !draft) return;
+          // The message an Undo Send is holding: it comes back on Undo.
+          if (await isHeldForSend(contextKey, draft)) return;
+          if (cancelled) return;
           savedRef.current = true;
           setStatus("saved");
           onRestoreRef.current(draft);
@@ -128,7 +138,7 @@ export function useDraftAutosave({
       }
       savedRef.current = true;
       setStatus("saving");
-      saveDraft({ contextKey, ...valuesRef.current })
+      track(saveDraft({ contextKey, ...valuesRef.current }))
         .then(() => {
           if (!clearedRef.current) setStatus("saved");
           // Publish once the user has stopped editing for a while.
@@ -169,7 +179,7 @@ export function useDraftAutosave({
       if (!isEmptyRef.current) {
         savedRef.current = true;
         // Save the last edits, then publish them to JMAP.
-        saveDraft({ contextKey, ...valuesRef.current })
+        track(saveDraft({ contextKey, ...valuesRef.current }))
           .then(() => publishDraft(contextKey))
           .catch(() => {});
       } else if (savedRef.current) {
@@ -191,5 +201,18 @@ export function useDraftAutosave({
     }
   }
 
-  return { clear, status };
+  /**
+   * Send was pressed and the message waits out its undo window: stop
+   * autosaving and skip the close-flush, but keep the saved draft (it goes
+   * once the message is sent). Resolves when the saves already started have
+   * landed, for holdDraft().
+   */
+  function holdForSend(): Promise<void> {
+    if (timer.current) clearTimeout(timer.current);
+    if (publishTimer.current) clearTimeout(publishTimer.current);
+    clearedRef.current = true;
+    return savesRef.current.then(() => undefined);
+  }
+
+  return { clear, holdForSend, status };
 }
