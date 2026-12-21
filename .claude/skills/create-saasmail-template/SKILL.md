@@ -225,17 +225,21 @@ is escaped first, then its newlines become `<br>`.
 
 ## Two behaviors specific to a send path
 
-**`{{unsubscribe_url}}` behaves differently per path.** The send pipeline
-substitutes a per-recipient unsubscribe URL into the rendered HTML, and appends a
-minimal footer if the URL is not already present.
+**`{{unsubscribe_url}}` is supplied by saasmail, on every path.** Put it wherever
+the unsubscribe link belongs, usually an `href`:
 
-- On `POST /api/email-templates/{slug}/send`, the template renderer runs _first_
-  and treats `{{unsubscribe_url}}` as an ordinary required variable — so a template
-  containing it fails every send with `missingVariables: ["unsubscribe_url"]`.
-  **Leave it out of templates sent this way** and let the footer auto-append.
-- On sequence steps, the renderer does not enforce required names, so an unsupplied
-  `{{unsubscribe_url}}` survives verbatim and the pipeline replaces it in place —
-  which is how you control where the link sits in a drip email.
+```html
+<a href="{{unsubscribe_url}}">Unsubscribe</a>
+```
+
+Never pass a value for it. The send pipeline fills in a URL signed for each
+recipient, so it is not a required variable and does not appear in the
+`/variables` contract. It works the same on `POST /api/email-templates/{slug}/send`,
+on sequence steps, and in a template used for a reply.
+
+A template that does not use it still gets a minimal unsubscribe footer appended
+on marketing sends. Using the tag is how you replace that footer with a link in
+your own layout.
 
 **Sequence sends do not validate required variables at all.** They interpolate
 directly: any top-level name the enrollment did not supply renders as the literal

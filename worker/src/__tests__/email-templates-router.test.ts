@@ -339,6 +339,60 @@ describe("email templates router", () => {
       (env as any).DEMO_MODE = "0";
     });
 
+    it("puts the unsubscribe link where {{unsubscribe_url}} is, with no footer added", async () => {
+      await createTestTemplate({
+        slug: "newsletter",
+        subject: "News",
+        bodyHtml:
+          '<p>Hello</p><p><a href="{{unsubscribe_url}}">Stop these emails</a></p>',
+      });
+
+      const res = await authFetch("/api/email-templates/newsletter/send", {
+        apiKey,
+        method: "POST",
+        body: JSON.stringify({
+          to: "a@example.com",
+          fromAddress: "support@example.com",
+        }),
+      });
+
+      expect(res.status).toBe(201);
+
+      const rows = await getDb().select().from(sentEmails);
+      expect(rows).toHaveLength(1);
+      const body = rows[0].bodyHtml!;
+      expect(body).toMatch(
+        /<a href="https?:\/\/[^"]+\/unsubscribe\?token=[^"]+">Stop these emails<\/a>/,
+      );
+      expect(body).not.toContain("{{unsubscribe_url}}");
+      expect(body).not.toContain("<hr/>");
+      expect(body.match(/unsubscribe\?token=/g)).toHaveLength(1);
+    });
+
+    it("still appends the footer to a template without {{unsubscribe_url}}", async () => {
+      await createTestTemplate({
+        slug: "plain",
+        subject: "News",
+        bodyHtml: "<p>Hello</p>",
+      });
+
+      const res = await authFetch("/api/email-templates/plain/send", {
+        apiKey,
+        method: "POST",
+        body: JSON.stringify({
+          to: "a@example.com",
+          fromAddress: "support@example.com",
+        }),
+      });
+
+      expect(res.status).toBe(201);
+
+      const rows = await getDb().select().from(sentEmails);
+      expect(rows[0].bodyHtml).toMatch(
+        /^<p>Hello<\/p><hr\/>\n<p[^>]*><a href="[^"]+\/unsubscribe\?token=[^"]+">Unsubscribe<\/a><\/p>$/,
+      );
+    });
+
     it("accepts an array of objects in the send payload and renders each item", async () => {
       await createTestTemplate({
         slug: "digest",

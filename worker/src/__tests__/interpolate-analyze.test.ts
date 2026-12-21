@@ -185,3 +185,62 @@ describe("renderTemplate", () => {
     if (!r.ok) expect(r.parseError).toMatch(/unclosed section/i);
   });
 });
+
+describe("{{unsubscribe_url}} — supplied by saasmail, not the caller", () => {
+  it("is not reported as something the caller must pass", () => {
+    const a = analyzeTemplate(
+      '<a href="{{unsubscribe_url}}">Unsubscribe</a> {{name}}',
+    );
+    expect(a.required).toEqual(["name"]);
+    expect(a.optional).toEqual([]);
+  });
+
+  it("is left out of a section's variables too", () => {
+    const a = analyzeTemplate(
+      "{{#items}}{{label}}{{unsubscribe_url}}{{/items}}",
+    );
+    expect(a.sections).toEqual([
+      { name: "items", inverted: false, variables: ["label"] },
+    ]);
+  });
+
+  it("renders to the placeholder the send pipeline fills in", () => {
+    const r = renderTemplate(
+      {
+        subject: "Hi",
+        bodyHtml: '<a href="{{unsubscribe_url}}">Unsubscribe</a>',
+      },
+      {},
+    );
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.bodyHtml).toBe('<a href="{{unsubscribe_url}}">Unsubscribe</a>');
+    }
+  });
+
+  it("reaches the placeholder from the optional form and from inside a section", () => {
+    // Both used to render empty, which silently dropped the author's link
+    // and brought the auto-appended footer back.
+    const r = renderTemplate(
+      {
+        subject: "Hi",
+        bodyHtml:
+          "{{unsubscribe_url?}}|{{#items}}{{unsubscribe_url}}{{/items}}",
+      },
+      { items: [{ label: "one" }] },
+    );
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.bodyHtml).toBe("{{unsubscribe_url}}|{{unsubscribe_url}}");
+    }
+  });
+
+  it("lets a caller-supplied value win", () => {
+    const r = renderTemplate(
+      { subject: "Hi", bodyHtml: "{{unsubscribe_url}}" },
+      { unsubscribe_url: "https://example.com/prefs" },
+    );
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.bodyHtml).toBe("https://example.com/prefs");
+  });
+});

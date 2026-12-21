@@ -76,6 +76,19 @@ variables into Required, Optional, and Sections, and rendering a live preview
 with sample values in place of the raw tokens — so what you see while editing
 matches what a real send does.
 
+## The unsubscribe link
+
+`{{unsubscribe_url}}` is the one variable saasmail supplies itself. Put it where
+the link belongs and each recipient gets their own URL:
+
+```html
+<a href="{{unsubscribe_url}}">Unsubscribe</a>
+```
+
+It is never required and is not listed by `/variables`. A template that leaves
+it out still gets a small unsubscribe footer appended on marketing sends. See
+[Suppressions and unsubscribe](suppressions.md).
+
 ## Upgrading: escaping is now the default
 
 Variables were previously substituted raw. They are now HTML-escaped in the

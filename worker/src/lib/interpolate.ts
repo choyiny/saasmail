@@ -51,6 +51,27 @@ export function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
+/**
+ * The one variable saasmail supplies itself. A template places its unsubscribe
+ * link with `{{unsubscribe_url}}`; no caller passes a value for it.
+ *
+ * The real URL is signed per recipient and only exists at dispatch, long after
+ * a template is rendered (a queued send is rendered once and delivered later).
+ * So rendering resolves the name to `UNSUBSCRIBE_URL_PLACEHOLDER` — its own
+ * canonical tag — and the send pipeline (`lib/send.ts`) swaps that for the
+ * recipient's URL. Whatever form the author wrote (`{{unsubscribe_url?}}`,
+ * inside a section, with a filter) leaves the renderer as the same literal.
+ *
+ * A caller that does pass `unsubscribe_url` still wins, as with any variable.
+ */
+export const UNSUBSCRIBE_URL_VARIABLE = "unsubscribe_url";
+export const UNSUBSCRIBE_URL_PLACEHOLDER = "{{unsubscribe_url}}";
+
+/** Bottom frame of every render: names resolved when nothing else supplies them. */
+const BUILTIN_FRAME: TemplateVariables = {
+  [UNSUBSCRIBE_URL_VARIABLE]: UNSUBSCRIBE_URL_PLACEHOLDER,
+};
+
 /** Value filters. Deliberately a fixed one-entry registry, not a pipeline. */
 const FILTERS: Record<string, (s: string) => string> = {
   nl2br: (s) => s.replace(/\r\n|\r|\n/g, "<br>"),
@@ -460,7 +481,9 @@ export function interpolate(
   variables: TemplateVariables,
   options: InterpolateOptions = {},
 ): string {
-  return renderNodes(parse(template), [variables], {
+  // Built-ins sit beneath the caller's variables, so a supplied value shadows
+  // them and `{{.}}` at the top level still resolves to `variables`.
+  return renderNodes(parse(template), [BUILTIN_FRAME, variables], {
     escape: options.escape !== false,
     inSection: false,
     scoped: false,
@@ -501,13 +524,20 @@ export function analyzeTemplate(...sources: string[]): TemplateAnalysis {
     TemplateAnalysis["sections"][number]
   >();
 
+  /**
+   * Names nobody has to pass: `.` is the current item, and a built-in is
+   * filled in by saasmail. Neither belongs in what a template "needs".
+   */
+  const isSupplied = (name: string) =>
+    name === "." || hasOwn(BUILTIN_FRAME, name);
+
   /** Collect names referenced anywhere beneath a section, at any depth. */
   function collectInner(nodes: Node[], into: Set<string>): void {
     for (const node of nodes) {
       if (node.kind === "var") {
-        if (node.name !== ".") into.add(node.name);
+        if (!isSupplied(node.name)) into.add(node.name);
       } else if (node.kind === "section") {
-        into.add(node.name);
+        if (!isSupplied(node.name)) into.add(node.name);
         collectInner(node.children, into);
       }
     }
@@ -517,14 +547,15 @@ export function analyzeTemplate(...sources: string[]): TemplateAnalysis {
     for (const node of nodes) {
       if (node.kind === "text") continue;
       if (node.kind === "var") {
-        if (node.name === ".") continue;
+        if (isSupplied(node.name)) continue;
         (node.optional ? optional : required).add(node.name);
         continue;
       }
       // `{{#.}}` iterates the current item, exactly as `{{.}}` renders it —
       // there is no top-level name to supply, so requiring "." would make the
       // template permanently unsendable.
-      if (node.name !== ".") {
+      // The same goes for a built-in: saasmail supplies it, the caller does not.
+      if (!isSupplied(node.name)) {
         (node.inverted || node.optional ? optional : required).add(node.name);
       }
       const inner = new Set<string>();
