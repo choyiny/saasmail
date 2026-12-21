@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-21
+
 ### Upgrading: the project is now Postyard
 
 - This fork of saasmail is now called **Postyard**. An instance that never set a brand name shows "Postyard" instead of "saasmail" after deploying (the top-nav wordmark, the login screen, invitation emails and the MCP server name); set `brand_name` in Settings to keep another name.
@@ -843,7 +845,8 @@ and admin tooling all changed; the data model is unchanged.
 - Demo deploy mode (`deploy:demo`) for DB-only demo instances.
 - Project scaffolding: Vite build, Vitest tests, Prettier, Husky + lint-staged, TypeScript strict mode.
 
-[Unreleased]: https://github.com/choyiny/saasmail/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/mrkpatchaa/postyard/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/mrkpatchaa/postyard/releases/tag/v1.0.0
 [0.10.0]: https://github.com/choyiny/saasmail/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/choyiny/saasmail/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/choyiny/saasmail/compare/v0.7.0...v0.8.0
