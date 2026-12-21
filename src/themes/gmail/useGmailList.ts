@@ -371,7 +371,9 @@ export function useGmailList(query: GmailListQuery) {
         targets,
         { trashed: true },
         {
-          removeFromView: folder !== "all",
+          // Trash hides a row in every folder but Trash, All Mail included
+          // (docs/mailbox-state.md § Folders).
+          removeFromView: folder !== "trash",
           message:
             targets.length === 1
               ? "Conversation moved to Trash"

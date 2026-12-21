@@ -325,6 +325,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Deleting a conversation in All Mail (Gmail layout) takes it off the list.** It stayed on screen, marked as in Trash, until the next reload, when it vanished; it now leaves at once, as in the other folders, and Undo brings it back.
+- **The Worker no longer logs a Drizzle schema mismatch in every isolate.** The auth module built a database-less better-auth instance for the schema CLI at import, and that instance logged `ERROR [Better Auth]: Drizzle schema mismatch … Missing tables` in each isolate's logs (`wrangler tail`, Workers Logs). The CLI's instance now lives in `worker/src/auth/cli.ts`, which `yarn auth:generate` and `yarn auth:migrate` read.
 - **Saving one setting of an inbox no longer reverts another setting an admin saved at the same moment.** `PATCH /api/admin/inboxes/{email}` now writes only the fields it was sent (the mapping as one), and its answer reports what is stored.
 - **Drafts and Undo Send no longer overwrite each other.** Opening a new message while another waited out its Undo Send delay brought back the message being sent; it now starts empty, and Undo still reopens the sent message. Once a message goes, its draft is removed only if no newer draft was saved in its place, so a draft written in the meantime is no longer deleted (default, Gmail and Outlook layouts).
 - **Gmail layout: switching a reply from Reply all to Reply drops the hidden Cc.** The Cc row disappeared but its recipients were still copied; switching back to Reply all brings them back.

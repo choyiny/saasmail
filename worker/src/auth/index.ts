@@ -159,5 +159,3 @@ function buildAuth(env?: CloudflareBindings) {
   }
   return auth;
 }
-
-export const auth = createAuth();

@@ -571,12 +571,7 @@ export default function GmailInbox() {
       if (!inTrash) {
         // Gmail's Delete: to Trash, with Undo.
         void list.actions.trash(its);
-        patchLocal(
-          its,
-          state.folder === "all"
-            ? { trashedAt: Math.floor(Date.now() / 1000) }
-            : "remove",
-        );
+        patchLocal(its, "remove");
         leaveIfOpen(its);
         after?.();
         return;
