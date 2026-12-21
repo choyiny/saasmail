@@ -107,4 +107,34 @@ describe("sendWithUndo", () => {
     add.mockRestore();
     remove.mockRestore();
   });
+
+  it("an Undo that lands after the timer fired does nothing", async () => {
+    const remove = vi.spyOn(window, "removeEventListener");
+    const onUndoA = vi.fn();
+    sendWithUndo({
+      seconds: 5,
+      send: vi.fn().mockResolvedValue(undefined),
+      onUndo: onUndoA,
+    });
+    const undoA = undoToast();
+    // A second send is still held when the first one's window ends.
+    sendWithUndo({
+      seconds: 10,
+      send: vi.fn().mockResolvedValue(undefined),
+      onUndo: vi.fn(),
+    });
+    await vi.advanceTimersByTimeAsync(5000);
+    remove.mockClear();
+
+    undoA.action!.onClick(vi.fn());
+    expect(onUndoA).not.toHaveBeenCalled();
+    // The second send still guards the tab.
+    expect(remove).not.toHaveBeenCalledWith(
+      "beforeunload",
+      expect.any(Function),
+    );
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(remove).toHaveBeenCalledWith("beforeunload", expect.any(Function));
+    remove.mockRestore();
+  });
 });

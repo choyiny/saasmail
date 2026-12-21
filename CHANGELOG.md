@@ -321,6 +321,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A quick reply that fails after you leave the conversation is kept.** In the chat view, a message whose delayed send failed after you closed its conversation was lost. It is now kept as a draft on that conversation, attachments included (attachments are kept until the tab is reloaded), and the error toast says so; an undone message to a contact with no earlier mail is kept the same way. Pressing Undo just as the undo window ends no longer reopens a message that is already being sent.
 - **Editing an inbox signature opens the editor where you can see it.** On Admin → Inboxes, **Edit** in a row's Signature column now scrolls the editor into view and puts the cursor in it; before, a row further down opened it off-screen and the click looked like it did nothing. Switching to another inbox's signature while one was open also kept the first inbox's text in the editor.
 - **A retried campaign email keeps its per-list unsubscribe link.** The outbox row didn't store the campaign's v2 unsubscribe URL, so a send that failed once and went out on retry carried a fresh global (v1) link: clicking it suppressed the reader from all mail instead of removing them from that one list. The row now stores the URL, and the retry sends the same link as the first attempt.
 

@@ -28,8 +28,11 @@ export function sendWithUndo(opts: {
   onUndo: () => void;
   /** Called after the real send succeeds. */
   onSent?: () => void;
-  /** Called if the real send fails (the composer should reopen). */
-  onError?: (err: unknown) => void;
+  /**
+   * Called if the real send fails (the composer should reopen). It may
+   * return a line to add to the error toast, e.g. where the message was kept.
+   */
+  onError?: (err: unknown) => string | void;
   label?: string;
 }): void {
   const { seconds, send, onUndo, onSent, onError } = opts;
@@ -39,12 +42,19 @@ export function sendWithUndo(opts: {
       onSent?.();
       showToast({ kind: "success", message: "Message sent" });
     } catch (err) {
-      showToast({
-        kind: "error",
-        message: "Message not sent",
-        description: serverErrorMessage(err) ?? undefined,
-      });
-      onError?.(err);
+      let note: string | void = undefined;
+      try {
+        note = onError?.(err);
+      } finally {
+        const description = [serverErrorMessage(err), note]
+          .filter(Boolean)
+          .join(" ");
+        showToast({
+          kind: "error",
+          message: "Message not sent",
+          description: description || undefined,
+        });
+      }
     }
   };
   if (!seconds || seconds <= 0) {
@@ -52,6 +62,9 @@ export function sendWithUndo(opts: {
     return;
   }
   let cancelled = false;
+  // Once the timer fires the send has started: a late Undo click must not
+  // release the tab guard a second time or reopen a message being sent.
+  let fired = false;
   pending++;
   if (pending === 1) window.addEventListener("beforeunload", onBeforeUnload);
   const release = () => {
@@ -60,6 +73,7 @@ export function sendWithUndo(opts: {
       window.removeEventListener("beforeunload", onBeforeUnload);
   };
   const timer = window.setTimeout(() => {
+    fired = true;
     release();
     if (!cancelled) void run();
   }, seconds * 1000);
@@ -70,10 +84,11 @@ export function sendWithUndo(opts: {
     action: {
       label: "Undo",
       onClick: (dismiss) => {
+        dismiss();
+        if (fired || cancelled) return;
         cancelled = true;
         window.clearTimeout(timer);
         release();
-        dismiss();
         onUndo();
       },
     },

@@ -76,6 +76,23 @@ function htmlToPlainText(html: string): string {
   );
 }
 
+/**
+ * Messages whose send was undone or failed after their conversation closed,
+ * by draft slot. The box takes its message back when that conversation opens
+ * again in this tab. A reply's text is also saved as a server draft, which
+ * survives a reload; attachments cannot be saved in a draft, so they are only
+ * kept here.
+ */
+const keptMessages = new Map<string, { text: string; files: File[] }>();
+
+function draftSlotOf(
+  replyId: string | null,
+  inboxAddress: string,
+  personEmail: string,
+): string {
+  return replyId ? `reply:${replyId}` : `quick:${inboxAddress}:${personEmail}`;
+}
+
 export default function ChatQuickReply({
   inboxAddress,
   latestReceivedEmailId,
@@ -105,6 +122,21 @@ export default function ChatQuickReply({
       mountedRef.current = false;
     };
   }, []);
+
+  // A message kept after its conversation closed comes back first (so the
+  // saved draft below, which holds the same text, doesn't add it twice).
+  const draftSlot = draftSlotOf(
+    latestReceivedEmailId,
+    inboxAddress,
+    personEmail,
+  );
+  useEffect(() => {
+    const kept = keptMessages.get(draftSlot);
+    if (!kept) return;
+    keptMessages.delete(draftSlot);
+    setText((cur) => (cur.trim() ? `${kept.text}\n${cur}` : kept.text));
+    setFiles((cur) => [...kept.files, ...cur]);
+  }, [draftSlot]);
 
   // Surface a saved reply draft (e.g. one a WebMCP agent drafted, or a reply
   // the user started in the full composer) so it's visible right here instead
@@ -205,6 +237,26 @@ export default function ChatQuickReply({
       setFiles((cur) => [...sentFiles, ...cur]);
     };
 
+    // The conversation closed before the message came back (Undo, or a
+    // failed send): keep it, attachments included, for when it reopens.
+    const slot = draftSlot;
+    const keepAfterClose = () => {
+      const prev = keptMessages.get(slot);
+      const kept = {
+        text: prev ? `${prev.text}\n${sentText}` : sentText,
+        files: [...(prev?.files ?? []), ...sentFiles],
+      };
+      keptMessages.set(slot, kept);
+      if (replyId)
+        saveDraft({
+          contextKey: `reply:${replyId}`,
+          fromAddress: inboxAddress,
+          bodyHtml: plainTextToHtml(kept.text),
+          bodyText: kept.text,
+          replyToEmailId: replyId,
+        }).catch(() => {});
+    };
+
     // The box clears at once; the message waits out the undo window.
     setText("");
     setFiles([]);
@@ -217,23 +269,14 @@ export default function ChatQuickReply({
         if (mountedRef.current) {
           restore();
           requestAnimationFrame(() => ref.current?.focus());
-        } else if (replyId) {
+        } else {
           // The conversation was closed meanwhile: keep it as a draft.
-          saveDraft({
-            contextKey: `reply:${replyId}`,
-            fromAddress: inboxAddress,
-            bodyHtml: plainTextToHtml(sentText),
-            bodyText: sentText,
-            replyToEmailId: replyId,
-          })
-            .then(() =>
-              showToast({
-                kind: "info",
-                message: "Reply not sent",
-                description: "It's saved as a draft on that conversation.",
-              }),
-            )
-            .catch(() => {});
+          keepAfterClose();
+          showToast({
+            kind: "info",
+            message: replyId ? "Reply not sent" : "Message not sent",
+            description: "It's saved as a draft on that conversation.",
+          });
         }
       },
       onSent: () => {
@@ -258,7 +301,12 @@ export default function ChatQuickReply({
         finishSend(context, idempotencyKey, "failed");
         const keyProblem = sendKeyProblem(e, context);
         console.error(e);
-        if (!mountedRef.current) return;
+        if (!mountedRef.current) {
+          keepAfterClose();
+          return replyId
+            ? "Your reply was kept as a draft on that conversation."
+            : "Your message was kept as a draft on that conversation.";
+        }
         restore();
         // Prefer what the server said — a Gmail reply it refused was *not*
         // queued and has to be sent again, which the generic string hides.

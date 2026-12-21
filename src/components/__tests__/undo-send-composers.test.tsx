@@ -1,9 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, fireEvent } from "@testing-library/react";
 import ReplyComposer from "@/components/ReplyComposer";
 import ChatQuickReply from "@/components/ChatQuickReply";
 import {
   replyToEmail,
+  sendEmail,
   fetchEmail,
   fetchTemplates,
   fetchPersonEmails,
@@ -147,5 +148,81 @@ describe("ChatQuickReply with Undo Send", () => {
     expect(mReply).not.toHaveBeenCalled();
     // The saved draft is kept: only a real send removes it.
     expect(vi.mocked(deleteDraft)).not.toHaveBeenCalled();
+  });
+});
+
+describe("ChatQuickReply: a send that fails after the conversation closed", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function renderBox(latestReceivedEmailId: string | null) {
+    return render(
+      <ChatQuickReply
+        inboxAddress="support@acme.dev"
+        latestReceivedEmailId={latestReceivedEmailId}
+        personEmail="buyer@example.com"
+        onSent={() => {}}
+      />,
+    );
+  }
+
+  async function writeAndSend(text: string, file: File) {
+    const box = screen.getByRole("textbox") as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: text } });
+    const input = document.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [file] } });
+    fireEvent.click(screen.getByRole("button", { name: /^send$/i }));
+  }
+
+  it("keeps the reply and its attachments as a draft and says so", async () => {
+    vi.useFakeTimers();
+    mReply.mockRejectedValueOnce(new Error("network down"));
+    const file = new File(["x"], "invoice.pdf", { type: "application/pdf" });
+    const first = renderBox("em_1");
+    await writeAndSend("see you then", file);
+    first.unmount();
+
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(mReply).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(saveDraft)).toHaveBeenCalledWith(
+      expect.objectContaining({
+        contextKey: "reply:em_1",
+        bodyText: "see you then",
+      }),
+    );
+    expect(mToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "error",
+        description: expect.stringMatching(/kept as a draft/),
+      }),
+    );
+
+    // Reopening the conversation brings back the text and the attachment.
+    renderBox("em_1");
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
+      "see you then",
+    );
+    expect(screen.getByText("invoice.pdf")).toBeTruthy();
+  });
+
+  it("keeps a new message (no reply target) for when the box comes back", async () => {
+    vi.useFakeTimers();
+    vi.mocked(sendEmail).mockRejectedValueOnce(new Error("network down"));
+    const file = new File(["x"], "plan.txt", { type: "text/plain" });
+    const first = renderBox(null);
+    await writeAndSend("hello there", file);
+    first.unmount();
+
+    await act(() => vi.advanceTimersByTimeAsync(30_000));
+    expect(vi.mocked(sendEmail)).toHaveBeenCalledTimes(1);
+
+    renderBox(null);
+    expect((screen.getByRole("textbox") as HTMLTextAreaElement).value).toBe(
+      "hello there",
+    );
+    expect(screen.getByText("plan.txt")).toBeTruthy();
   });
 });

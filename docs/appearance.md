@@ -112,7 +112,13 @@ Every Send button (new mail, reply, reply all, forward and the chat quick reply)
 holds the message for a few seconds with a **Sending… Undo** notice. The composer
 closes at once. **Undo** reopens it with everything you wrote, attachments
 included; if the send fails, it reopens with the error. The draft is kept until
-the message has really gone.
+the message has really gone. Once the delay is over the message is on its way,
+and a late click on **Undo** does nothing.
+
+If you leave a chat conversation before its quick reply comes back (you pressed
+**Undo**, or the send failed), the message is kept as a draft on that
+conversation and the notice says so; opening the conversation again puts it back
+in the box. Attachments are kept only until the tab is reloaded.
 
 Choose the delay under **Settings → Sending** (default layout), in the Gmail
 layout's quick settings, or in the Outlook layout's settings: Off, 5, 10, 20 or 30
