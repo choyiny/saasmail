@@ -469,7 +469,9 @@ export async function mirrorSentMessage(
 
   // Outlook's sendMail answers 202 with no id, so a reply Postyard sent has
   // no Outlook id on its row to match. It does carry the Message-ID Postyard
-  // wrote, which Exchange keeps — so that is the echo key there.
+  // wrote, which Exchange keeps — so that is the echo key there. This read is
+  // only the cheap early skip: the send can write its row after it, so the
+  // insert below carries the same condition (`skipIfMessageIdStored`).
   if (ids.provider === "outlook" && parsed.messageId) {
     const ours = await db
       .select({ id: sentEmails.id })
@@ -538,10 +540,12 @@ export async function mirrorSentMessage(
   // computes, so a mirrored reply lands in the thread it answers.
   //
   // The unique index on (provider id, inbox) is what makes this mirror
-  // idempotent: a tick that raced the send path, or another tick, writes
+  // idempotent: a tick that raced another tick, or a Gmail send, writes
   // nothing (its attachment files are discarded) and reports a skip, instead
-  // of putting the same reply on the timeline twice forever. Not a failure: a
-  // row that is already there is the outcome this function wanted.
+  // of putting the same reply on the timeline twice forever. Postyard's row
+  // for an Outlook reply has no Outlook id, so for Outlook the insert itself
+  // also checks the Message-ID. Not a failure: a row that is already there is
+  // the outcome this function wanted.
   const stored = await storeSentMessage(db, opts.env, {
     parsed,
     inbox,
@@ -552,7 +556,7 @@ export async function mirrorSentMessage(
     createPerson: false,
     ...(ids.provider === "gmail"
       ? { gmailMessageId: ids.messageId, gmailThreadId: ids.threadId || null }
-      : { outlookMessageId: ids.messageId }),
+      : { outlookMessageId: ids.messageId, skipIfMessageIdStored: true }),
   });
 
   if (!stored || !stored.inserted) {

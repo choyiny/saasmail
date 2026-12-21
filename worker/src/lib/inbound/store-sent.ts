@@ -1,5 +1,5 @@
 import type { DrizzleD1Database } from "drizzle-orm/d1";
-import { eq } from "drizzle-orm";
+import { and, eq, getTableColumns, is, sql, SQL } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { people } from "../../db/people.schema";
 import { sentEmails } from "../../db/sent-emails.schema";
@@ -44,7 +44,9 @@ export interface StoredSent {
  *
  * A message carrying a Gmail or Outlook id is written at most once per inbox
  * (the two unique indexes on `sent_emails`); a second store of it returns
- * `inserted: false`, so two overlapping syncs mirror it once.
+ * `inserted: false`, so two overlapping syncs mirror it once. With
+ * `skipIfMessageIdStored`, a row from this inbox with the same Message-ID
+ * also makes it `inserted: false`.
  */
 export async function storeSentMessage(
   db: Db,
@@ -75,6 +77,11 @@ export async function storeSentMessage(
     gmailMessageId?: string | null;
     gmailThreadId?: string | null;
     outlookMessageId?: string | null;
+    /**
+     * Write nothing when this inbox already has a row with the message's
+     * Message-ID: the Outlook mirror's echo key (see `mirrorSentMessage`).
+     */
+    skipIfMessageIdStored?: boolean;
   },
 ): Promise<StoredSent | null> {
   const { parsed, inbox, sentAt, now } = input;
@@ -143,9 +150,12 @@ export async function storeSentMessage(
   };
   let inserted: { id: string }[];
   try {
-    inserted = await db
-      .insert(sentEmails)
-      .values(row)
+    const insert = db.insert(sentEmails);
+    inserted = await (
+      input.skipIfMessageIdStored && row.messageId
+        ? insert.select(selectUnlessMessageIdStored(row, row.messageId, inbox))
+        : insert.values(row)
+    )
       .onConflictDoNothing()
       .returning({ id: sentEmails.id });
   } catch (error) {
@@ -174,4 +184,45 @@ export async function storeSentMessage(
     storedAttachments: kept,
     droppedAttachments: dropped,
   };
+}
+
+/**
+ * `SELECT <row> WHERE NOT EXISTS (a row from this inbox with this
+ * Message-ID)`, in table column order, for `INSERT … SELECT`.
+ *
+ * The condition is in the insert because a read before it cannot hold. The
+ * Outlook mirror's echo read runs well before its insert (the person lookup,
+ * the thread key and the attachment uploads sit between them), and Postyard's
+ * own row for an Outlook reply carries no Outlook id, so no unique index
+ * covers that pair. A send that writes its row inside that window would
+ * otherwise be mirrored as a second copy, for good. D1 runs one statement at
+ * a time, so this either sees the send's row and writes nothing, or lands
+ * first and the send's batch replaces it (`insertSentRowReplacingEcho`).
+ */
+function selectUnlessMessageIdStored(
+  row: typeof sentEmails.$inferInsert,
+  messageId: string,
+  inbox: string,
+): SQL {
+  const values = Object.entries(getTableColumns(sentEmails)).map(
+    ([key, column]) => {
+      const given = row[key as keyof typeof row];
+      // Only literal defaults can be filled in here: a `$defaultFn` or an SQL
+      // default would be written as NULL, so a schema change that adds one
+      // must set the value in the row instead.
+      if (
+        given === undefined &&
+        (column.defaultFn !== undefined || is(column.default, SQL))
+      ) {
+        throw new Error(
+          `sent_emails.${column.name} needs a value: its default cannot be used in INSERT … SELECT`,
+        );
+      }
+      return sql.param(given ?? column.default ?? null, column);
+    },
+  );
+  return sql`SELECT ${sql.join(values, sql`, `)} WHERE NOT EXISTS (
+    SELECT 1 FROM ${sentEmails}
+    WHERE ${and(eq(sentEmails.messageId, messageId), eq(sentEmails.fromAddress, inbox))}
+  )`;
 }

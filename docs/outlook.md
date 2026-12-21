@@ -108,7 +108,8 @@ steps use the configured provider, as for Gmail.
 
 Graph returns no id for a sent message. Postyard recognises its own reply when
 the Sent Items copy comes back through the sync by the `Message-ID` it wrote,
-so a reply appears once.
+so a reply appears once, also when a sync runs while the reply is being
+sent.
 
 **Attachments are limited to about 2.25 MB per reply**: Graph caps a
 request at 4 MB, and the message is base64-encoded twice on the way.
