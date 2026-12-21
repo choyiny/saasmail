@@ -132,13 +132,19 @@ function decodeEntities(s: string): string {
   });
 }
 
-/** The text a reader would see in `html`, with block ends as line breaks. */
+const BREAK_TAG_RE =
+  /^<(?:br\b|\/(?:div|p|li|tr|h[1-6]|blockquote|pre|table)\s*>)/i;
+
+/**
+ * The text a reader would see in `html`, with block ends as line breaks.
+ *
+ * One pass over the tags, so a tag is judged once and nothing is matched
+ * inside what an earlier replacement left. The result is plain text: a `<`
+ * in it came from `&lt;` and is a character, not markup.
+ */
 export function htmlToText(html: string): string {
   return decodeEntities(
-    html
-      .replace(/<br\b[^>]*>/gi, "\n")
-      .replace(/<\/(?:div|p|li|tr|h[1-6]|blockquote|pre|table)\s*>/gi, "\n")
-      .replace(/<[^>]*>/g, ""),
+    html.replace(/<[^>]*>/g, (tag) => (BREAK_TAG_RE.test(tag) ? "\n" : "")),
   )
     .replace(/\u00a0/g, " ")
     .replace(/[ \t]+\n/g, "\n")
@@ -178,12 +184,77 @@ export interface ExtractedHtml {
   inlineCids: string[];
 }
 
+/** Remove every empty wrapper, including the ones a removal empties. */
+function removeEmptyElements(html: string): string {
+  let out = html;
+  for (;;) {
+    const next = out.replace(EMPTY_ELEMENT_RE, "");
+    if (next === out) return out;
+    out = next;
+  }
+}
+
+/**
+ * Take off what the cut left dangling: emptied wrappers, a rule that is now
+ * the last thing in the message, an attribution line with no quote under it.
+ * Each removal can expose another, so this runs until nothing changes; every
+ * pass that changes anything shortens the string.
+ */
+function tidy(html: string): string {
+  let out = html;
+  for (;;) {
+    const next = removeEmptyElements(out)
+      .replace(TRAILING_RULE_RE, "")
+      .replace(TRAILING_ATTRIBUTION_HTML_RE, "");
+    if (next === out) return out;
+    out = next;
+  }
+}
+
+/** Remove `DROP_TAGS` elements and comments; `removed` counts them. */
+async function dropUnwanted(
+  html: string,
+): Promise<{ html: string; removed: number }> {
+  let removed = 0;
+  const rewriter = new HTMLRewriter()
+    .on("*", {
+      element(el) {
+        if (DROP_TAGS.has(el.tagName.toLowerCase())) {
+          removed++;
+          el.remove();
+        }
+      },
+    })
+    .onDocument({
+      comments(comment) {
+        removed++;
+        comment.remove();
+      },
+    });
+  return { html: await rewriter.transform(new Response(html)).text(), removed };
+}
+
+/**
+ * How many times the result is re-read before giving up. An ordinary reply
+ * settles on the first; only markup built to defeat the check needs more.
+ */
+const MAX_SETTLE_ROUNDS = 8;
+
 /**
  * The part of `html` above the quoted history.
  *
  * `<img src="cid:…">` tags in the kept part are removed and their content ids
  * returned: the relay sends those images as ordinary attachments, because the
  * reply path does not carry inline parts.
+ *
+ * Taking something out of a string joins what stood on either side of it, and
+ * the join can spell an element that was not there before:
+ * `<<script></script>script>` becomes `<script>` once the inner element is
+ * gone. So the result is parsed again after every removal, until a parse
+ * finds nothing to remove. What is returned is therefore a string a parser
+ * has read from end to end and found no dropped element or comment in. Markup
+ * that has not settled after `MAX_SETTLE_ROUNDS` is not a reply anyone typed,
+ * and none of it is kept.
  */
 export async function extractReplyHtml(html: string): Promise<ExtractedHtml> {
   const marked = html.replace(MARKER_RE, `<${CUT_TAG}></${CUT_TAG}>`);
@@ -228,19 +299,13 @@ export async function extractReplyHtml(html: string): Promise<ExtractedHtml> {
 
   let out = await rewriter.transform(new Response(marked)).text();
 
-  // Each removal can expose another: an emptied wrapper inside a wrapper, or
-  // an attribution line that only becomes the tail once the rule under it is
-  // gone. Bounded, because every pass that changes anything shortens `out`.
-  for (let i = 0; i < 20; i++) {
-    const next = out
-      .replace(EMPTY_ELEMENT_RE, "")
-      .replace(TRAILING_RULE_RE, "")
-      .replace(TRAILING_ATTRIBUTION_HTML_RE, "");
-    if (next === out) break;
-    out = next;
+  for (let round = 0; round < MAX_SETTLE_ROUNDS; round++) {
+    const checked = await dropUnwanted(tidy(out));
+    out = checked.html;
+    if (checked.removed === 0) return { html: out.trim(), inlineCids };
   }
 
-  return { html: out.trim(), inlineCids };
+  return { html: "", inlineCids: [] };
 }
 
 const QUOTE_LINE_RES = [

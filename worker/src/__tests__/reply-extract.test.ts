@@ -242,3 +242,62 @@ describe("extractReply", () => {
     expect(r.ok && r.html).toContain("Use &lt;b&gt; &amp; enjoy.");
   });
 });
+
+describe("extractReplyHtml — dropped elements cannot be reassembled", () => {
+  // Each input is built so that removing one thing joins the pieces on either
+  // side of it into an element the first pass would have dropped.
+  const cases: Array<[string, string]> = [
+    [
+      "an empty wrapper inside a tag name",
+      '<div>Hi</div><ifr<b></b>ame src="https://evil.example/x"></ifr<b></b>ame>',
+    ],
+    [
+      "a dropped element between a stray < and the tag name",
+      "<div>Hi</div><<script></script>script>alert(1)<<script></script>/script>",
+    ],
+    [
+      "a comment between a stray < and the tag name",
+      '<div>Hi</div><<!-- x -->iframe src="https://evil.example/x">',
+    ],
+    [
+      "several layers of the same trick",
+      "<div>Hi</div><<<script></script>script></<script></script>script>script>alert(1)",
+    ],
+  ];
+
+  for (const [name, html] of cases) {
+    it(name, async () => {
+      const out = (await extractReplyHtml(html)).html;
+      expect(out).not.toMatch(/<\s*(?:script|iframe)\b/i);
+    });
+  }
+
+  it("keeps nothing of markup that never settles", async () => {
+    const layers = 40;
+    const html =
+      "<div>Hi</div>" +
+      "<".repeat(layers) +
+      "<script></script>script>".repeat(layers) +
+      "alert(1)";
+    const out = await extractReplyHtml(html);
+    expect(out.html).not.toMatch(/<\s*script\b/i);
+  });
+
+  it("leaves an ordinary reply byte for byte", async () => {
+    const html =
+      '<div dir="ltr">Hi Jane,<div><br></div><div>See <a href="https://acme.com/x?a=1&amp;b=2">this</a> &lt;now&gt;.</div></div>';
+    expect((await extractReplyHtml(html)).html).toBe(html);
+  });
+});
+
+describe("htmlToText", () => {
+  it("leaves no tag behind when tags are nested in each other", () => {
+    expect(htmlToText("a<<b>i>b</i>c")).not.toMatch(/<[^>]*>/);
+  });
+
+  it("turns breaks and block ends into line breaks in one pass", () => {
+    expect(htmlToText('<p>a</p><div>b<br clear="all">c</div>d')).toBe(
+      "a\nb\nc\nd",
+    );
+  });
+});

@@ -53,7 +53,7 @@ function stubProvider() {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === "string" ? input : input.toString();
-      if (!url.includes("api.resend.com")) {
+      if (new URL(url).hostname !== "api.resend.com") {
         throw new Error(`unexpected fetch in test: ${url}`);
       }
       sent.push(JSON.parse(init!.body as string) as Sent);
