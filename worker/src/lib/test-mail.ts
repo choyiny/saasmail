@@ -40,15 +40,7 @@ export function extractLinks(
   if (html) {
     const href = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
     for (const match of html.matchAll(href)) {
-      // An entity naming no code point (`&#1114112;`) makes the decoder
-      // throw: that href is skipped, the rest of the message still answers.
-      try {
-        found.push(
-          decodeEntities(match[1] ?? match[2] ?? match[3] ?? "").trim(),
-        );
-      } catch {
-        continue;
-      }
+      found.push(decodeEntities(match[1] ?? match[2] ?? match[3] ?? "").trim());
     }
   }
   if (text) {
@@ -191,14 +183,9 @@ async function findTestMail(
   };
 }
 
-/** The HTML as text, or null when it cannot be converted (see extractLinks). */
+/** The HTML as text, or null when there is none. */
 function htmlAsText(html: string | null): string | null {
-  if (!html) return null;
-  try {
-    return htmlToText(html);
-  } catch {
-    return null;
-  }
+  return html ? htmlToText(html) : null;
 }
 
 /**

@@ -8,6 +8,8 @@
  * to stay well under the ~4 KB a push payload can carry.
  */
 
+import { codePointOrReplacement } from "./html-to-text";
+
 /** Characters of message text to send. More than any platform shows. */
 export const PUSH_PREVIEW_CHARS = 200;
 
@@ -59,11 +61,7 @@ function decodeEntities(s: string): string {
         ent[1] === "x" || ent[1] === "X"
           ? parseInt(ent.slice(2), 16)
           : parseInt(ent.slice(1), 10);
-      try {
-        return String.fromCodePoint(code);
-      } catch {
-        return m;
-      }
+      return codePointOrReplacement(code);
     }
     return NAMED_ENTITIES[ent.toLowerCase()] ?? m;
   });

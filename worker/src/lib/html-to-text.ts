@@ -45,12 +45,29 @@ function stripUntilStable(input: string, pattern: RegExp): string {
   return out;
 }
 
+/**
+ * The character a numeric reference (`&#N;` / `&#xH;`) stands for, per the
+ * HTML spec: zero, a surrogate (U+D800-U+DFFF), anything above U+10FFFF, or a
+ * number too long to parse becomes U+FFFD REPLACEMENT CHARACTER.
+ */
+export function codePointOrReplacement(n: number): string {
+  if (
+    !Number.isInteger(n) ||
+    n <= 0 ||
+    n > 0x10ffff ||
+    (n >= 0xd800 && n <= 0xdfff)
+  ) {
+    return "\uFFFD";
+  }
+  return String.fromCodePoint(n);
+}
+
 export function decodeEntities(s: string): string {
   return s
     .replace(/&(?:amp|lt|gt|quot|#39|apos|nbsp);/g, (m) => DECODE[m] ?? m)
-    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#(\d+);/g, (_, code) => codePointOrReplacement(Number(code)))
     .replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
-      String.fromCodePoint(Number.parseInt(hex, 16)),
+      codePointOrReplacement(Number.parseInt(hex, 16)),
     );
 }
 

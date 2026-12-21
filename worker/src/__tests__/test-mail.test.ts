@@ -274,7 +274,7 @@ describe("GET /api/test-mail/wait", () => {
     expect(new Set(bodies.map((b) => JSON.stringify(b))).size).toBe(1);
   });
 
-  it("answers a message with an href naming no code point, dropping that link", async () => {
+  it("answers a message with an href naming no code point, decoding it to U+FFFD", async () => {
     const { apiKey } = await createTestUser({ id: "admin-1" });
     await addInbox(TEST_INBOX, "test");
     const id = await addMail({
@@ -289,7 +289,10 @@ describe("GET /api/test-mail/wait", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as TestMail;
     expect(body.id).toBe(id);
-    expect(body.links).toEqual(["https://example.com/ok"]);
+    expect(body.links).toEqual([
+      "https://example.com/x?\uFFFD",
+      "https://example.com/ok",
+    ]);
   });
 
   it("answers 400 on a bad query", async () => {

@@ -19,6 +19,12 @@ describe("messagePreview", () => {
     );
   });
 
+  it("decodes an out-of-range numeric reference in the HTML as U+FFFD", () => {
+    expect(messagePreview(null, "<p>a&#x110000;b &#65;</p>")).toBe(
+      "a\uFFFDb A",
+    );
+  });
+
   it("prefers the text part over the HTML", () => {
     expect(messagePreview("plain", "<p>html</p>")).toBe("plain");
   });
