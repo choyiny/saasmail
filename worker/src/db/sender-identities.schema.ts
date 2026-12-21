@@ -58,6 +58,13 @@ export const senderIdentities = sqliteTable("sender_identities", {
     .default("mail"),
   /** Days a test inbox keeps its mail (1–30). Null = 3. */
   testRetentionDays: integer("test_retention_days"),
+  /**
+   * 1: mail to `local+detail@` lands in this Cloudflare-routed inbox `local@`
+   * and goes through its normal processing. 0 (the default): a plus address
+   * is an address of its own. A test inbox maps plus addresses either way.
+   * See docs/inboxes.md, "Plus addresses".
+   */
+  plusAddresses: integer("plus_addresses").notNull().default(0),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull(),
 });

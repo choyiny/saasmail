@@ -103,6 +103,8 @@ const InboxRowSchema = z.object({
   gmailAccountId: z.string().nullable(),
   outlookAccountId: z.string().nullable(),
   ...PurposeFields,
+  /** Mail to `local+detail@` lands here (docs/inboxes.md, "Plus addresses"). */
+  plusAddresses: z.boolean(),
 });
 
 const listInboxesRoute = createRoute({
@@ -134,6 +136,7 @@ adminInboxesRouter.openapi(listInboxesRoute, async (c) => {
     outlookAccountId: string | null;
     purpose: "mail" | "test" | null;
     testRetentionDays: number | null;
+    plusAddresses: number | null;
   };
   const rows = await db.all<Row>(sql`
     WITH universe AS (
@@ -156,6 +159,7 @@ adminInboxesRouter.openapi(listInboxesRoute, async (c) => {
       s.outlook_account_id AS outlookAccountId,
       s.purpose AS purpose,
       s.test_retention_days AS testRetentionDays,
+      s.plus_addresses AS plusAddresses,
       (
         SELECT COALESCE(
           '[' || GROUP_CONCAT('"' || ip.user_id || '"') || ']',
@@ -193,6 +197,7 @@ adminInboxesRouter.openapi(listInboxesRoute, async (c) => {
       outlookAccountId: r.outlookAccountId,
       purpose: r.purpose ?? "mail",
       testRetentionDays: r.testRetentionDays,
+      plusAddresses: r.plusAddresses === 1,
     })),
     200,
   );
@@ -238,6 +243,7 @@ const createInboxRoute = createRoute({
           ready: z.boolean(),
         }),
         ...PurposeFields,
+        plusAddresses: z.boolean(),
       }),
       "Created inbox",
     ),
@@ -301,6 +307,7 @@ adminInboxesRouter.openapi(createInboxRoute, async (c) => {
       assignedUserIds: [],
       purpose: "mail" as const,
       testRetentionDays: null,
+      plusAddresses: false,
     },
     201,
   );
@@ -356,6 +363,9 @@ const PatchInboxBodySchema = z
       .max(MAX_TEST_RETENTION_DAYS)
       .nullable()
       .optional(),
+    // Mail to `local+detail@` lands in this inbox. A Cloudflare-routed inbox
+    // only; mapping the inbox to Gmail or Outlook turns it off.
+    plusAddresses: z.boolean().optional(),
   })
   .refine(
     (b) =>
@@ -372,7 +382,8 @@ const PatchInboxBodySchema = z
       b.outlookAccountId !== undefined ||
       b.gmailGroupAddress !== undefined ||
       b.purpose !== undefined ||
-      b.testRetentionDays !== undefined,
+      b.testRetentionDays !== undefined ||
+      b.plusAddresses !== undefined,
     "must update at least one field",
   );
 
@@ -381,7 +392,7 @@ const patchInboxRoute = createRoute({
   path: "/{email}",
   tags: ["Admin Inboxes"],
   description:
-    "Update display name, display mode, conversation (threading) mode, signature HTML, forward destination, spam threshold, agent instructions, automatic suggested replies, Gmail or Outlook source mapping, and/or test-inbox purpose and retention for an inbox. A test inbox must be Cloudflare-routed (400) and turns on only while the inbox holds no mail (409). Row is deleted only when all fields are at defaults. A new threading mode starts a background backfill (409 while one runs for the inbox), clears the inbox's snoozes and assignments, and resets JMAP clients when the backfill ends. Google Group routing (gmailGroupAddress) is not accepted in this release.",
+    "Update display name, display mode, conversation (threading) mode, signature HTML, forward destination, spam threshold, agent instructions, automatic suggested replies, Gmail or Outlook source mapping, test-inbox purpose and retention, and/or whether the inbox accepts its plus addresses (local+detail@) for an inbox. A test inbox must be Cloudflare-routed (400) and turns on only while the inbox holds no mail (409). Accepting plus addresses needs a Cloudflare-routed inbox too (400); mapping the inbox to Gmail or Outlook turns it off. Row is deleted only when all fields are at defaults. A new threading mode starts a background backfill (409 while one runs for the inbox), clears the inbox's snoozes and assignments, and resets JMAP clients when the backfill ends. Google Group routing (gmailGroupAddress) is not accepted in this release.",
   request: {
     params: z.object({ email: z.string() }),
     body: {
@@ -409,12 +420,13 @@ const patchInboxRoute = createRoute({
         gmailAccountId: z.string().nullable(),
         outlookAccountId: z.string().nullable(),
         ...PurposeFields,
+        plusAddresses: z.boolean(),
       }),
       "Updated",
     ),
     400: {
       description:
-        "Invalid forward destination, invalid source, a group address was supplied, or the connected Google account cannot send as this inbox",
+        "Invalid forward destination, invalid source, a group address was supplied, the connected Google account cannot send as this inbox, or a test inbox or plus addresses were asked for a mapped inbox",
       content: {
         "application/json": {
           schema: z.object({ error: z.string() }),
@@ -630,6 +642,26 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
       400,
     );
   }
+  // Plus addresses, like a test inbox's, arrive only through Email Routing.
+  // A mapped inbox gives the setting up; asking for it on one is refused.
+  if (body.plusAddresses === true && nextSource !== "cloudflare") {
+    return c.json(
+      {
+        error:
+          "Only a Cloudflare-routed inbox can accept plus addresses: a Gmail or Outlook sync loses the +detail of the address.",
+      },
+      400,
+    );
+  }
+  const currentPlusAddresses = currentRow?.plusAddresses ?? 0;
+  const nextPlusAddresses =
+    nextSource !== "cloudflare"
+      ? 0
+      : body.plusAddresses !== undefined
+        ? body.plusAddresses
+          ? 1
+          : 0
+        : currentPlusAddresses;
   const turningOnTest = nextPurpose === "test" && currentPurpose !== "test";
   const INBOX_HAS_MAIL =
     "This inbox already holds mail. Only an empty inbox becomes a test inbox: its mail is deleted after the retention period.";
@@ -846,6 +878,7 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
     currentRow?.testRetentionDays ?? null,
     nextTestRetentionDays,
   );
+  track("plusAddresses", currentPlusAddresses === 1, nextPlusAddresses === 1);
 
   // A new conversation mode claims the inbox for its backfill before anything
   // is saved, so a second switch while one runs changes nothing. Asking for
@@ -938,7 +971,8 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
     nextGmailAccountId === null &&
     nextOutlookAccountId === null &&
     nextPurpose === "mail" &&
-    nextTestRetentionDays === null
+    nextTestRetentionDays === null &&
+    nextPlusAddresses === 0
   ) {
     // Only while every field this request leaves alone is still at its
     // default (another admin may have just changed one, or switched the mode
@@ -990,6 +1024,10 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
             purposeGiven,
             sql`${s.purpose} = 'mail' AND ${s.testRetentionDays} IS NULL`,
           ),
+          ...untouchedAtDefault(
+            body.plusAddresses !== undefined,
+            eq(s.plusAddresses, 0),
+          ),
         ),
       )
       .returning({ email: s.email });
@@ -1016,6 +1054,7 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
           outlookAccountId: null,
           purpose: "mail" as const,
           testRetentionDays: null,
+          plusAddresses: false,
         },
         200,
       );
@@ -1065,6 +1104,18 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
               testRetentionDays: sql`CASE WHEN ${senderIdentities.purpose} = 'test' THEN ${body.testRetentionDays} ELSE NULL END`,
             }
           : {};
+  // Written when asked for, and cleared by a mapping. Turning it on is
+  // guarded in the write: another admin may have mapped the inbox since.
+  const updatePlusAddresses =
+    mappingGiven && !cloudflareRouted
+      ? { plusAddresses: 0 }
+      : body.plusAddresses === true
+        ? {
+            plusAddresses: sql`CASE WHEN ${resultingSource} = 'cloudflare' THEN 1 ELSE 0 END`,
+          }
+        : body.plusAddresses === false
+          ? { plusAddresses: 0 }
+          : {};
 
   await db
     .insert(senderIdentities)
@@ -1082,6 +1133,7 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
       gmailAccountId: nextGmailAccountId,
       outlookAccountId: nextOutlookAccountId,
       ...insertPurpose,
+      plusAddresses: nextPlusAddresses,
       createdAt: now,
       updatedAt: now,
     })
@@ -1123,6 +1175,7 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
             }
           : {}),
         ...updatePurpose,
+        ...updatePlusAddresses,
         updatedAt: now,
       },
     });
@@ -1140,6 +1193,12 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
   if (testRefused) {
     delete changes.purpose;
     delete changes.testRetentionDays;
+  }
+  const savedPlusAddresses = saved
+    ? saved.plusAddresses === 1
+    : nextPlusAddresses === 1;
+  if (body.plusAddresses === true && !savedPlusAddresses) {
+    delete changes.plusAddresses;
   }
 
   await startBackfill();
@@ -1183,6 +1242,7 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
       outlookAccountId: saved ? saved.outlookAccountId : nextOutlookAccountId,
       purpose: savedPurpose,
       testRetentionDays: savedRetention,
+      plusAddresses: savedPlusAddresses,
     },
     200,
   );

@@ -78,6 +78,10 @@ export default function AdminInboxTable({
   const [testInboxErrors, setTestInboxErrors] = useState<
     Record<string, string>
   >({});
+  // Per-inbox plus-address errors, the server's message as it is.
+  const [plusAddressErrors, setPlusAddressErrors] = useState<
+    Record<string, string>
+  >({});
 
   // Inboxes that already have a rule acting on the learning filter's score.
   const [junkRuleInboxes, setJunkRuleInboxes] = useState<Set<string>>(
@@ -406,6 +410,45 @@ export default function AdminInboxTable({
     }
   }
 
+  /** Turns Accept plus addresses on or off; the control goes back on error. */
+  async function commitPlusAddresses(inbox: AdminInbox, next: boolean) {
+    const before = inbox.plusAddresses;
+    setPlusAddressErrors((p) => {
+      const { [inbox.email]: _drop, ...rest } = p;
+      return rest;
+    });
+    setInboxes((prev) =>
+      prev.map((row) =>
+        row.email === inbox.email ? { ...row, plusAddresses: next } : row,
+      ),
+    );
+    try {
+      const res = await updateInboxSettings(inbox.email, {
+        plusAddresses: next,
+      });
+      setInboxes((prev) =>
+        prev.map((row) =>
+          row.email === inbox.email
+            ? { ...row, plusAddresses: res.plusAddresses }
+            : row,
+        ),
+      );
+    } catch (err) {
+      setInboxes((prev) =>
+        prev.map((row) =>
+          row.email === inbox.email ? { ...row, plusAddresses: before } : row,
+        ),
+      );
+      setPlusAddressErrors((p) => ({
+        ...p,
+        [inbox.email]:
+          err instanceof Error && err.message.trim() !== ""
+            ? err.message
+            : "Couldn't change the plus-address setting.",
+      }));
+    }
+  }
+
   async function commitSignature(inbox: AdminInbox, html: string) {
     // Treat an empty Tiptap doc as "no signature" so admins can clear it
     // without remembering the canonical empty form.
@@ -500,6 +543,8 @@ export default function AdminInboxTable({
                 source: res.source,
                 gmailAccountId: res.gmailAccountId,
                 outlookAccountId: res.outlookAccountId ?? null,
+                // Mapping the inbox turns its plus addresses off.
+                plusAddresses: res.plusAddresses,
               }
             : r,
         ),
@@ -868,6 +913,16 @@ export default function AdminInboxTable({
                             onChange={(patch) => commitTestInbox(inbox, patch)}
                           />
                         )}
+                        {inbox.source === "cloudflare" &&
+                          inbox.purpose !== "test" && (
+                            <PlusAddressesControl
+                              inbox={inbox}
+                              error={plusAddressErrors[inbox.email]}
+                              onChange={(next) =>
+                                commitPlusAddresses(inbox, next)
+                              }
+                            />
+                          )}
                       </td>
 
                       {/* Forward to (inline editable, blur to save) */}
@@ -1468,6 +1523,63 @@ function TestInboxControl({ inbox, error, onChange }: TestInboxControlProps) {
         <p
           role="alert"
           data-testid="inbox-test-error"
+          className="text-[11px] leading-snug text-destructive"
+        >
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * The "Accept plus addresses" switch: mail to `local+anything@` lands in this
+ * inbox (docs/inboxes.md, "Plus addresses").
+ */
+function PlusAddressesControl({
+  inbox,
+  error,
+  onChange,
+}: {
+  inbox: AdminInbox;
+  error: string | undefined;
+  onChange: (next: boolean) => Promise<void>;
+}) {
+  const on = inbox.plusAddresses;
+  const at = inbox.email.lastIndexOf("@");
+  const local = at > 0 ? inbox.email.slice(0, at) : inbox.email;
+  const domain = at > 0 ? inbox.email.slice(at + 1) : "";
+  return (
+    <div className="mt-2 max-w-[220px] space-y-1">
+      <label className="flex items-center gap-2 text-[11px] font-medium text-text-secondary">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={on}
+          aria-label={`Accept plus addresses ${inbox.email}`}
+          data-testid="inbox-plus-addresses-toggle"
+          onClick={() => void onChange(!on)}
+          className={cn(
+            "relative h-5 w-9 shrink-0 rounded-full transition-colors",
+            on ? "bg-text-primary" : "bg-bg-muted ring-1 ring-border",
+          )}
+        >
+          <span
+            className={cn(
+              "absolute top-0.5 h-4 w-4 rounded-full bg-card shadow-sm transition-transform",
+              on ? "translate-x-4" : "translate-x-0.5",
+            )}
+          />
+        </button>
+        Accept plus addresses
+      </label>
+      <p className="text-[11px] font-light leading-snug text-text-tertiary">
+        Mail to {local}+anything@{domain} lands here.
+      </p>
+      {error && (
+        <p
+          role="alert"
+          data-testid="inbox-plus-addresses-error"
           className="text-[11px] leading-snug text-destructive"
         >
           {error}

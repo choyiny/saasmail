@@ -1,0 +1,1 @@
+ALTER TABLE `sender_identities` ADD `plus_addresses` integer DEFAULT 0 NOT NULL;

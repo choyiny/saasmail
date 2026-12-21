@@ -58,11 +58,15 @@ vi.mock("../lib/spam/filter", async (importOriginal) => {
 const TEST_INBOX = "e2e@postyard.test";
 const NORMAL_INBOX = "support@postyard.test";
 
-async function addInbox(email: string, purpose: "mail" | "test") {
+async function addInbox(
+  email: string,
+  purpose: "mail" | "test",
+  extra: Partial<typeof senderIdentities.$inferInsert> = {},
+) {
   const now = Math.floor(Date.now() / 1000);
   await getDb()
     .insert(senderIdentities)
-    .values({ email, purpose, createdAt: now, updatedAt: now });
+    .values({ email, purpose, createdAt: now, updatedAt: now, ...extra });
 }
 
 async function deliver(to: string, id: string, from = "no-reply@example.com") {
@@ -300,5 +304,77 @@ describe("ingest — test inboxes", () => {
       "SELECT COUNT(*) AS n FROM audit_events WHERE action = 'inbound.rejected'",
     ).first<{ n: number }>();
     expect(rejections?.n).toBe(0);
+  });
+});
+
+// docs/inboxes.md, "Plus addresses": with Accept plus addresses on, a
+// Cloudflare-routed inbox takes `local+detail@` as its own mail.
+describe("ingest — plus addresses of a normal inbox", () => {
+  it("stores support+orders@ under support@ with the detail, through the normal pipeline", async () => {
+    await addInbox(NORMAL_INBOX, "mail", { plusAddresses: 1 });
+    await setRejectUnknownRecipients(getDb(), true);
+    const { setReject } = await deliver("Support+Orders@postyard.test", "m1");
+
+    expect(setReject).not.toHaveBeenCalled();
+    const rows = await getDb().select().from(emails);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].recipient).toBe(NORMAL_INBOX);
+    expect(rows[0].recipientDetail).toBe("orders");
+    expect(selectMatchingRules).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ inbox: NORMAL_INBOX }),
+    );
+    expect(scoreInbound).toHaveBeenCalled();
+    expect(deliverWebhook).toHaveBeenCalled();
+    expect(forwardInbound).toHaveBeenCalled();
+  });
+
+  it("keeps today's behaviour with the switch off", async () => {
+    await addInbox(NORMAL_INBOX, "mail");
+    await setRejectUnknownRecipients(getDb(), true);
+    const { setReject } = await deliver("support+orders@postyard.test", "m1");
+    expect(setReject).toHaveBeenCalled();
+    expect(await getDb().select().from(emails)).toHaveLength(0);
+  });
+
+  it("lets an inbox with the exact plus address win", async () => {
+    await addInbox(NORMAL_INBOX, "mail", { plusAddresses: 1 });
+    await addInbox("support+orders@postyard.test", "mail");
+    await deliver("support+orders@postyard.test", "m1");
+
+    const [row] = await getDb().select().from(emails);
+    expect(row.recipient).toBe("support+orders@postyard.test");
+    expect(row.recipientDetail).toBeNull();
+  });
+
+  it("lets a plus address with members win", async () => {
+    await addInbox(NORMAL_INBOX, "mail", { plusAddresses: 1 });
+    const { userId } = await createTestUser({ id: "member-1", role: "member" });
+    await getDb()
+      .insert(inboxPermissions)
+      .values({
+        userId,
+        email: "support+private@postyard.test",
+        createdAt: Math.floor(Date.now() / 1000),
+        createdBy: userId,
+      });
+    await deliver("support+private@postyard.test", "m1");
+
+    const [row] = await getDb().select().from(emails);
+    expect(row.recipient).toBe("support+private@postyard.test");
+    expect(row.recipientDetail).toBeNull();
+  });
+
+  it("does not map plus addresses to a mapped inbox", async () => {
+    await addInbox(NORMAL_INBOX, "mail", {
+      plusAddresses: 1,
+      source: "gmail",
+      gmailAccountId: "acct-1",
+    });
+    await deliver("support+orders@postyard.test", "m1");
+
+    const [row] = await getDb().select().from(emails);
+    expect(row.recipient).toBe("support+orders@postyard.test");
+    expect(row.recipientDetail).toBeNull();
   });
 });

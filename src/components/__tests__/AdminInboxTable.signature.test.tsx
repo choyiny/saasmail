@@ -58,6 +58,7 @@ const forkInboxDefaults = {
   agentAutodraft: false,
   purpose: "mail" as const,
   testRetentionDays: null,
+  plusAddresses: false,
 };
 
 const inbox = (over: Partial<AdminInbox> & { email: string }): AdminInbox => ({

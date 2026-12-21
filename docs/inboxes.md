@@ -84,6 +84,36 @@ To see the addresses beforehand, read `replyRecipients` on the message
 (`GET /api/emails/{id}`, MCP `read_email`). The web composers always send
 `recipient`, so a reply never goes to an address they did not show.
 
+## Plus addresses
+
+By default a plus address is an address of its own: `support+orders@` is not
+the inbox `support@`. Mail to it is refused when
+[unknown recipients](#unknown-recipients) are refused, and otherwise stored
+under the catch-all as a separate address.
+
+Turn on **Accept plus addresses** under Source on the **Inboxes** page (or
+`PATCH /api/admin/inboxes/{email}` with `{"plusAddresses": true}`; off by
+default) and mail to `support+anything@` lands in `support@`:
+
+- **An exact address still wins.** An inbox with the address
+  `support+orders@` itself keeps its mail, and so does an address with members
+  assigned to it.
+- **The detail is kept.** The part after the `+` (lowercased) is stored with
+  the message, as for a [test inbox](#test-inboxes).
+- **It is normal mail of the inbox.** Spam scoring, [rules](automations.md),
+  notifications, the webhook, the forward and suggested replies run as for
+  mail to `support@`, and refusing unknown recipients does not refuse it.
+- **Turn on Cloudflare's subaddressing.** In the Cloudflare dashboard: Email
+  Routing → Settings → Subaddressing on, so a literal rule for `support@` also
+  matches `support+anything@` and passes the full address to Postyard.
+  Without it, plus mail needs a catch-all, which only the apex domain has.
+- **Cloudflare-routed inboxes only.** A Gmail or Outlook sync loses the
+  `+detail`, so the switch is hidden for a mapped inbox and the API answers
+  `400` when it is turned on for one, or in the same request that maps the
+  inbox. Mapping an inbox turns it off.
+
+A test inbox always takes its plus addresses, whatever the switch says.
+
 ## Unknown recipients
 
 An Email Routing catch-all rule sends mail for any address under your domain to
@@ -103,9 +133,10 @@ ones that received mail in the last 30 days and asks you to confirm. To keep
 one, give it a sender identity or assign members. Also:
 
 - Plus addresses are separate addresses: `support+orders@` is refused unless
-  it is an inbox itself. The one exception is a [test inbox](#test-inboxes):
-  `e2e+run1@` goes to the test inbox `e2e@` when no inbox has the exact
-  address.
+  it is an inbox itself, or `support@` has
+  [Accept plus addresses](#plus-addresses) on or is a
+  [test inbox](#test-inboxes) (then it goes to `support@` when no inbox has
+  the exact address).
 - A **Forward to** address on your own domain that is not an inbox is refused
   too, so forwarded copies to it bounce.
 - Refusing unknown addresses tells a sender which addresses exist, as any mail
@@ -175,7 +206,8 @@ on the **Inboxes** page, or `PATCH /api/admin/inboxes/{email}` with
   test inbox `e2e@example.com`, with `run1` (lowercased) kept as the message's
   detail, so each test run can use its own address. An inbox with the exact
   address still wins, and so does an address with members assigned to it.
-  Normal inboxes keep their plus addresses separate.
+  Normal inboxes keep their plus addresses separate unless
+  [Accept plus addresses](#plus-addresses) is on.
 - **Turn on Cloudflare's subaddressing.** In the Cloudflare dashboard: Email
   Routing → Settings → Subaddressing on. With it on, a literal rule for
   `e2e@example.com` (Send to a Worker → Postyard) also matches

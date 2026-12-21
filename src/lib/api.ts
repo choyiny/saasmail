@@ -1748,6 +1748,11 @@ export interface AdminInbox {
   purpose: InboxPurpose;
   /** Days a test inbox keeps its mail; null = 3. */
   testRetentionDays: number | null;
+  /**
+   * Mail to `local+detail@` lands in this inbox (docs/inboxes.md, "Plus
+   * addresses"). Cloudflare-routed inboxes only.
+   */
+  plusAddresses: boolean;
 }
 
 export type InboxPurpose = "mail" | "test";
@@ -1824,6 +1829,7 @@ export async function updateInboxSettings(
     outlookAccountId?: string | null;
     purpose?: InboxPurpose;
     testRetentionDays?: number | null;
+    plusAddresses?: boolean;
   },
 ): Promise<{
   email: string;
@@ -1841,6 +1847,7 @@ export async function updateInboxSettings(
   outlookAccountId: string | null;
   purpose: InboxPurpose;
   testRetentionDays: number | null;
+  plusAddresses: boolean;
 }> {
   // The failure body is the whole point here: a rejected Gmail mapping answers
   // with the one sentence that tells the operator how to fix it ("add it under

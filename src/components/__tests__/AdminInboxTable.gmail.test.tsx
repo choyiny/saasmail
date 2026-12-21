@@ -55,6 +55,7 @@ const forkInboxDefaults = {
   agentAutodraft: false,
   purpose: "mail" as const,
   testRetentionDays: null,
+  plusAddresses: false,
 };
 
 const inbox = (over: Partial<AdminInbox> & { email: string }): AdminInbox => ({
@@ -482,6 +483,55 @@ describe("AdminInboxTable — Outlook mailboxes", () => {
       expect(selectedLabel(await sourceSelectFor(SUPPORT))).toBe(
         "jane@contoso.com",
       ),
+    );
+  });
+});
+
+describe("AdminInboxTable — Accept plus addresses", () => {
+  const TEST = "e2e@acme.dev";
+
+  it("shows the switch for a Cloudflare inbox only, and saves it", async () => {
+    seed({
+      inboxes: [
+        inbox({ email: BILLING }),
+        inbox({ email: TEST, purpose: "test" }),
+        inbox({ email: SALES, source: "gmail", gmailAccountId: ACCT_DESK.id }),
+      ],
+    });
+    mUpdate.mockResolvedValue({
+      ...forkInboxDefaults,
+      email: BILLING,
+      displayName: null,
+      displayMode: "chat",
+      signatureHtml: null,
+      forwardTo: null,
+      source: "cloudflare",
+      gmailAccountId: null,
+      outlookAccountId: null,
+      plusAddresses: true,
+    });
+    render(<AdminInboxTable />, { wrapper: MemoryRouter });
+
+    const billing = await rowFor(BILLING);
+    const toggle = within(billing).getByRole("switch", {
+      name: `Accept plus addresses ${BILLING}`,
+    });
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(billing.textContent).toContain(
+      "Mail to billing+anything@acme.dev lands here.",
+    );
+    expect(
+      within(await rowFor(TEST)).queryByTestId("inbox-plus-addresses-toggle"),
+    ).toBeNull();
+    expect(
+      within(await rowFor(SALES)).queryByTestId("inbox-plus-addresses-toggle"),
+    ).toBeNull();
+
+    fireEvent.click(toggle);
+    await waitFor(() => expect(mUpdate).toHaveBeenCalledTimes(1));
+    expect(mUpdate).toHaveBeenCalledWith(BILLING, { plusAddresses: true });
+    await waitFor(() =>
+      expect(toggle.getAttribute("aria-checked")).toBe("true"),
     );
   });
 });

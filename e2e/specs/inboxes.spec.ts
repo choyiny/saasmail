@@ -158,6 +158,32 @@ test.describe.serial("inboxes CRUD", () => {
     );
   });
 
+  test("accept plus addresses switch persists after reload", async ({
+    page,
+  }) => {
+    execLocalSql(
+      "INSERT OR IGNORE INTO sender_identities (email, display_name, display_mode, created_at, updated_at) VALUES ('plus-ui@e2e.test', 'Plus UI', 'chat', CAST(strftime('%s','now') AS INTEGER), CAST(strftime('%s','now') AS INTEGER))",
+    );
+    await page.goto("/inboxes");
+
+    const row = () =>
+      page.locator(
+        `[data-testid="${TEST_IDS.inboxRow}"][data-inbox-email="plus-ui@e2e.test"]`,
+      );
+    const toggle = row().getByTestId("inbox-plus-addresses-toggle");
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
+    await expect(row()).toContainText(
+      "Mail to plus-ui+anything@e2e.test lands here.",
+    );
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+
+    await page.reload();
+    await expect(
+      row().getByTestId("inbox-plus-addresses-toggle"),
+    ).toHaveAttribute("aria-checked", "true");
+  });
+
   // ── 3. Toggle thread → chat mode persists after reload ───────────────────────
 
   test("toggle thread to chat mode persists after reload", async ({ page }) => {

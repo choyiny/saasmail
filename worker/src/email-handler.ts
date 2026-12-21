@@ -153,24 +153,28 @@ export async function ingestParsedEmail(
       threadingMode: senderIdentities.threadingMode,
       purpose: senderIdentities.purpose,
       testRetentionDays: senderIdentities.testRetentionDays,
+      source: senderIdentities.source,
+      plusAddresses: senderIdentities.plusAddresses,
     })
     .from(senderIdentities);
   const identityOf = (address: string) =>
     identityRows.find((row) => row.email.trim().toLowerCase() === address);
 
-  // `local+detail@` belongs to the test inbox `local@` when no inbox has the
-  // exact address (docs/inboxes.md, "Test inboxes"). Every other plus address
-  // is an address of its own.
+  // `local+detail@` belongs to the inbox `local@` when no inbox has the exact
+  // address and no member is assigned to it, if `local@` is a test inbox or a
+  // Cloudflare-routed inbox with Accept plus addresses on (docs/inboxes.md,
+  // "Plus addresses"). Every other plus address is an address of its own.
   let inboxAddress = envelopeRecipient;
   let recipientDetail: string | null = null;
   let inboxIdentity = identityOf(envelopeRecipient);
   if (!inboxIdentity) {
     const { base, detail } = splitSubaddress(envelopeRecipient);
     const baseIdentity = detail === null ? undefined : identityOf(base);
-    if (
-      baseIdentity?.purpose === "test" &&
-      !(await hasInboxMembers(db, envelopeRecipient))
-    ) {
+    const takesPlusMail =
+      baseIdentity?.purpose === "test" ||
+      (baseIdentity?.plusAddresses === 1 &&
+        baseIdentity.source === "cloudflare");
+    if (takesPlusMail && !(await hasInboxMembers(db, envelopeRecipient))) {
       inboxAddress = base;
       recipientDetail = detail;
       inboxIdentity = baseIdentity;
@@ -351,6 +355,7 @@ export async function ingestParsedEmail(
     ourDomains: domainsOf(identityRows.map((r) => r.email)),
     spamProbability,
     threadingMode: inboxIdentity?.threadingMode ?? "relationship",
+    recipientDetail,
     ...providerIds,
   });
   // The webhook and the forward describe the first 50 attachments, as they
