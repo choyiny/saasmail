@@ -104,12 +104,7 @@ export function parseFavorite(
 export type ListFilter = "all" | "unread" | "flagged" | "files" | "pinned";
 /** Grouping keys groupRows understands. */
 export type ListSort =
-  | "date"
-  | "from"
-  | "category"
-  | "flag"
-  | "unread"
-  | "files";
+  "date" | "from" | "category" | "flag" | "unread" | "files";
 /** Arrange-by choices the server can sort by. */
 export type ArrangeBy = "date" | "unread" | "files";
 export const ARRANGE_OPTIONS: ArrangeBy[] = ["date", "unread", "files"];
@@ -563,13 +558,7 @@ export function rangeKeys(order: string[], a: string, b: string): string[] {
 // ── Swipe ────────────────────────────────────────────────────────────────
 
 export type SwipeAction =
-  | "archive"
-  | "delete"
-  | "flag"
-  | "read"
-  | "snooze"
-  | "move"
-  | "none";
+  "archive" | "delete" | "flag" | "read" | "snooze" | "move" | "none";
 
 export const SWIPE_LABELS: Record<SwipeAction, string> = {
   archive: "Archive",

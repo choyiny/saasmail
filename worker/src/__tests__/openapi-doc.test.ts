@@ -52,8 +52,7 @@ describe("OpenAPI /doc", () => {
     // the .openapi("TemplateValue") ref id took effect instead of the
     // generator inlining (or infinitely recursing through) the union.
     const templateValue = doc.components.schemas?.TemplateValue as
-      | { anyOf?: Array<Record<string, unknown>> }
-      | undefined;
+      { anyOf?: Array<Record<string, unknown>> } | undefined;
     expect(templateValue).toBeDefined();
     expect(Array.isArray(templateValue?.anyOf)).toBe(true);
     // Serializing it must terminate — an unbounded/circular structure here

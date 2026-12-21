@@ -34,11 +34,7 @@ export interface FolderTarget {
 
 /** Folders rows can be dropped on, and what dropping does. */
 export type DropTarget =
-  | "inbox"
-  | "archive"
-  | "deleted"
-  | "snoozed"
-  | "flagged";
+  "inbox" | "archive" | "deleted" | "snoozed" | "flagged";
 const DROPPABLE: Partial<Record<OlFolderId, DropTarget>> = {
   inbox: "inbox",
   archive: "archive",

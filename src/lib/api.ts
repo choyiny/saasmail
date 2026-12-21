@@ -252,13 +252,7 @@ export function defaultDirectionFor(key: InboxSort): InboxSortDirection {
 }
 
 export type MailFolder =
-  | "all"
-  | "inbox"
-  | "starred"
-  | "snoozed"
-  | "archive"
-  | "sent"
-  | "trash";
+  "all" | "inbox" | "starred" | "snoozed" | "archive" | "sent" | "trash";
 
 export type MailItemRef = { type: "person" | "group"; id: string };
 
@@ -298,13 +292,7 @@ export type UiTheme = "default" | "gmail" | "outlook";
 export type ColorMode = "light" | "dark" | "system";
 export type Density = "comfortable" | "compact";
 export type Palette =
-  | "navy"
-  | "ink"
-  | "slate"
-  | "indigo"
-  | "forest"
-  | "claret"
-  | "paper";
+  "navy" | "ink" | "slate" | "indigo" | "forest" | "claret" | "paper";
 
 export interface UserPreferences {
   uiTheme: UiTheme;

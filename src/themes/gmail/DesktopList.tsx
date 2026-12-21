@@ -32,12 +32,7 @@ import { canMoveToTab, inInboxView, type RowActions } from "./actions";
 import { GmMenu, GmMenuItem, LabelChip, SnoozeMenu } from "./ui";
 
 export type SelectPreset =
-  | "all"
-  | "none"
-  | "read"
-  | "unread"
-  | "starred"
-  | "unstarred";
+  "all" | "none" | "read" | "unread" | "starred" | "unstarred";
 
 interface ToolbarProps {
   items: GroupedItem[];

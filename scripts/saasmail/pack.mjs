@@ -55,6 +55,7 @@ const PATH_KEYS = ["base_dir"];
 // What the Cloudflare Vite plugin writes for the worker; anything else would be silently dropped.
 const WORKER_ENTRIES = new Set([
   "index.js",
+  "index.js.map",
   "assets",
   "wrangler.json",
   ".vite",
@@ -165,6 +166,13 @@ export async function pack(argv) {
   for (const k of MODULE_KEYS) if (k in built) buildJson[k] = built[k];
   mkdirSync(join(out, "worker"), { recursive: true });
   cpSync(join(workerDir, "index.js"), join(out, "worker", "index.js"));
+  // index.js names its map in a sourceMappingURL comment, and the chunk maps in assets/ ship too.
+  if (existsSync(join(workerDir, "index.js.map"))) {
+    cpSync(
+      join(workerDir, "index.js.map"),
+      join(out, "worker", "index.js.map"),
+    );
+  }
   if (existsSync(join(workerDir, "assets"))) {
     cpSync(join(workerDir, "assets"), join(out, "worker", "assets"), {
       recursive: true,

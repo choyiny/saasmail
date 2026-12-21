@@ -43,11 +43,7 @@ import { useOutlookList, type StatePatch } from "./useOutlookList";
 
 export type FocusTab = "focused" | "other";
 export type MoveTarget =
-  | "inbox"
-  | "archive"
-  | "deleted"
-  | "snoozed"
-  | "flagged";
+  "inbox" | "archive" | "deleted" | "snoozed" | "flagged";
 
 function parseOpen(
   raw: string | null,
