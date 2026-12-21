@@ -107,6 +107,11 @@ export class PostmarkSender implements EmailSender {
       if (params.cc && params.cc.length > 0) {
         payload.Cc = params.cc.join(",");
       }
+      // Postmark's own Bcc field: delivered, never written into the headers
+      // the To/Cc recipients see.
+      if (params.bcc && params.bcc.length > 0) {
+        payload.Bcc = params.bcc.join(",");
+      }
       if (params.headers) {
         const entries = Object.entries(params.headers);
         // Postmark has a dedicated ReplyTo field; everything else goes through
@@ -139,7 +144,11 @@ export class PostmarkSender implements EmailSender {
         body: JSON.stringify(payload),
       });
 
-      const recipients = [params.to, ...(params.cc ?? [])].map(bareAddress);
+      const recipients = [
+        params.to,
+        ...(params.cc ?? []),
+        ...(params.bcc ?? []),
+      ].map(bareAddress);
 
       if (!res.ok) {
         const { message, errorCode } = await extractPostmarkError(res);

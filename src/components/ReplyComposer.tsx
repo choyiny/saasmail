@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import TiptapEditor from "@/components/TiptapEditor";
 import CcInput from "@/components/CcInput";
+import BccToggle from "@/components/BccToggle";
 import ThreadMessage from "@/components/ThreadMessage";
 import AttachmentPicker from "@/components/AttachmentPicker";
 import AttachmentChips from "@/components/AttachmentChips";
@@ -78,6 +79,10 @@ export default function ReplyComposer({
   const [tab, setTab] = useState<Tab>("freeform");
   const [fromAddress, setFromAddress] = useState(recipients[0] ?? "");
   const [cc, setCc] = useState<CcEntry[]>([]);
+  const [bcc, setBcc] = useState<CcEntry[]>([]);
+  // Hidden behind the "Bcc" toggle on the Cc row until asked for.
+  const [bccOpen, setBccOpen] = useState(false);
+  const showBcc = bccOpen || bcc.length > 0;
   const [bodyHtml, setBodyHtml] = useState("");
   // Plain-text mirror of the editor, kept in lockstep with bodyHtml so the
   // reply ships a `text/plain` part and renders as a normal chat bubble.
@@ -121,12 +126,20 @@ export default function ReplyComposer({
     // After an Undo the tray already holds the content; don't let an older
     // copy of the draft overwrite it.
     restore: !undoneOnce,
-    values: { fromAddress, cc, bodyHtml, bodyText, replyToEmailId: emailId },
+    values: {
+      fromAddress,
+      cc,
+      bcc,
+      bodyHtml,
+      bodyText,
+      replyToEmailId: emailId,
+    },
     onRestore: (draft) => {
       draftRestoredRef.current = true;
       if (draft.bodyHtml) setBodyHtml(draft.bodyHtml);
       if (draft.bodyText) setBodyText(draft.bodyText);
       if (draft.cc) setCc(draft.cc);
+      if (draft.bcc) setBcc(draft.bcc);
       if (draft.fromAddress) setFromAddress(draft.fromAddress);
     },
   });
@@ -275,6 +288,7 @@ export default function ReplyComposer({
     }
     setError("");
     const ccPayload = cc.length > 0 ? cc : undefined;
+    const bccPayload = bcc.length > 0 ? bcc : undefined;
     const filesPayload =
       files.length > 0 ? { files: files.map((file) => ({ file })) } : {};
     // Wrap the signature in a marker div so the chat-feed "hide
@@ -290,6 +304,7 @@ export default function ReplyComposer({
             ...(bodyText.trim() ? { bodyText } : {}),
             fromAddress,
             ...(ccPayload ? { cc: ccPayload } : {}),
+            ...(bccPayload ? { bcc: bccPayload } : {}),
             ...filesPayload,
           }
         : {
@@ -297,6 +312,7 @@ export default function ReplyComposer({
             variables: templateVars,
             fromAddress,
             ...(ccPayload ? { cc: ccPayload } : {}),
+            ...(bccPayload ? { bcc: bccPayload } : {}),
             ...filesPayload,
           };
     const from = fromAddress;
@@ -431,13 +447,36 @@ export default function ReplyComposer({
               </span>
             </TrayMetaRow>
             <TrayMetaRow label="Cc">
-              <CcInput
-                value={cc}
-                onChange={setCc}
-                internalDomains={internalDomains}
-                testId="reply-cc-input"
-              />
+              <div className="flex items-center gap-1">
+                <div className="min-w-0 flex-1">
+                  <CcInput
+                    value={cc}
+                    onChange={setCc}
+                    internalDomains={internalDomains}
+                    testId="reply-cc-input"
+                    variant="inline"
+                  />
+                </div>
+                {!showBcc && (
+                  <BccToggle
+                    testId="reply-bcc-toggle"
+                    onClick={() => setBccOpen(true)}
+                  />
+                )}
+              </div>
             </TrayMetaRow>
+            {showBcc && (
+              <TrayMetaRow label="Bcc">
+                <CcInput
+                  value={bcc}
+                  onChange={setBcc}
+                  internalDomains={internalDomains}
+                  testId="reply-bcc-input"
+                  variant="inline"
+                  placeholder="Add BCC — Enter to confirm"
+                />
+              </TrayMetaRow>
+            )}
           </div>
 
           {/* Body — flex-1, no min-height pin. */}

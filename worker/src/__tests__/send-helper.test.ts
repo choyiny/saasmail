@@ -320,9 +320,11 @@ describe("sendWithSuppressionCheck: recipients the provider refuses", () => {
       provider: "postmark" as const,
       maxAttachmentBytes: () => 25_000_000,
       send: vi.fn(async (params: SendEmailParams): Promise<SendEmailResult> => {
-        const recipients = [params.to, ...(params.cc ?? [])].map((r) =>
-          (/<([^>]+)>/.exec(r)?.[1] ?? r).toLowerCase(),
-        );
+        const recipients = [
+          params.to,
+          ...(params.cc ?? []),
+          ...(params.bcc ?? []),
+        ].map((r) => (/<([^>]+)>/.exec(r)?.[1] ?? r).toLowerCase());
         const refused = recipients.filter((r) => dead.includes(r));
         if (refused.length === 0) return { id: "pm-ok", error: null };
         return {
@@ -364,6 +366,28 @@ describe("sendWithSuppressionCheck: recipients the provider refuses", () => {
       reason: "provider",
       source: "postmark",
     });
+  });
+
+  it("transactional: a refused bcc counts toward every recipient refused", async () => {
+    const sender = refusingSender(["dead@example.com", "gone@example.com"]);
+    const result = await sendWithSuppressionCheck({
+      db: getDb(),
+      env: fakeEnv,
+      sender,
+      from: "test@host",
+      to: "dead@example.com",
+      bcc: [{ email: "gone@example.com" }],
+      subject: "Your code",
+      html: "<p>123456</p>",
+      transactional: true,
+    });
+    expect(result.delivered).toEqual([]);
+    expect(result.suppressed).toEqual(["dead@example.com", "gone@example.com"]);
+    const rows = await suppressionRows();
+    expect(rows.map((r) => r.email).sort()).toEqual([
+      "dead@example.com",
+      "gone@example.com",
+    ]);
   });
 
   it("transactional: a partial refusal stays a failure but records the dead address", async () => {

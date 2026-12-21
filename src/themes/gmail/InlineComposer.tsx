@@ -78,7 +78,12 @@ export function InlineComposer({
   onModeChange: (m: InlineMode) => void;
   onClose: () => void;
   onSent: () => void;
-  onPopOut: (current: { bodyHtml: string; to: string; cc: CcEntry[] }) => void;
+  onPopOut: (current: {
+    bodyHtml: string;
+    to: string;
+    cc: CcEntry[];
+    bcc: CcEntry[];
+  }) => void;
 }) {
   const isForward = mode === "forward";
   const ours = useMemo(
@@ -101,6 +106,8 @@ export function InlineComposer({
       : [],
   );
   const [showCc, setShowCc] = useState(mode === "replyAll" && cc.length > 0);
+  const [bcc, setBcc] = useState<CcEntry[]>([]);
+  const [showBcc, setShowBcc] = useState(false);
   const [bodyHtml, setBodyHtml] = useState(isForward ? forwardHtml : "");
   const [bodyText, setBodyText] = useState("");
   const [error, setError] = useState("");
@@ -131,14 +138,33 @@ export function InlineComposer({
     isEmpty: isForward ? bodyHtml === forwardHtml || empty : empty,
     restore: true,
     values: isForward
-      ? { fromAddress, to, cc, subject: `Fwd: ${subject}`, bodyHtml, bodyText }
-      : { fromAddress, cc, bodyHtml, bodyText, replyToEmailId: target.id },
+      ? {
+          fromAddress,
+          to,
+          cc,
+          bcc,
+          subject: `Fwd: ${subject}`,
+          bodyHtml,
+          bodyText,
+        }
+      : {
+          fromAddress,
+          cc,
+          bcc,
+          bodyHtml,
+          bodyText,
+          replyToEmailId: target.id,
+        },
     onRestore: (d) => {
       if (d.bodyHtml) setBodyHtml(d.bodyHtml);
       if (d.bodyText) setBodyText(d.bodyText);
       if (d.cc?.length) {
         setCc(d.cc);
         setShowCc(true);
+      }
+      if (d.bcc?.length) {
+        setBcc(d.bcc);
+        setShowBcc(true);
       }
       if (d.fromAddress) setFromAddress(d.fromAddress);
       if (d.toAddress) setTo(d.toAddress);
@@ -178,6 +204,7 @@ export function InlineComposer({
       contextKey,
       fromAddress,
       cc,
+      bcc,
       bodyHtml,
       bodyText,
       ...(isForward
@@ -185,6 +212,7 @@ export function InlineComposer({
         : { replyToEmailId: target.id }),
     }).catch(() => null);
     const payloadCc = cc.length ? cc : undefined;
+    const payloadBcc = bcc.length ? bcc : undefined;
     const text = bodyText.trim() ? { bodyText } : {};
     onClose();
     sendWithUndo({
@@ -197,6 +225,7 @@ export function InlineComposer({
               to: r,
               fromAddress,
               cc: payloadCc,
+              bcc: payloadBcc,
               subject: `Fwd: ${subject}`,
               bodyHtml: finalBody,
               ...text,
@@ -208,6 +237,7 @@ export function InlineComposer({
             ...text,
             fromAddress,
             ...(payloadCc ? { cc: payloadCc } : {}),
+            ...(payloadBcc ? { bcc: payloadBcc } : {}),
           });
         }
       },
@@ -297,12 +327,22 @@ export function InlineComposer({
               Cc
             </button>
           )}
+          {!showBcc && (
+            <button
+              type="button"
+              className="rounded px-2 text-xs text-text-secondary hover:underline"
+              onClick={() => setShowBcc(true)}
+              data-testid="gmail-inline-bcc-toggle"
+            >
+              Bcc
+            </button>
+          )}
           <button
             type="button"
             className="gm-icon-btn gm-sm"
             aria-label="Pop out reply"
             title="Pop out reply"
-            onClick={() => onPopOut({ bodyHtml, to, cc })}
+            onClick={() => onPopOut({ bodyHtml, to, cc, bcc })}
             data-testid="gmail-inline-popout"
           >
             <Maximize2 size={16} />
@@ -317,6 +357,20 @@ export function InlineComposer({
                 onChange={setCc}
                 internalDomains={internalDomains}
                 placeholder="Add people"
+              />
+            </div>
+          </div>
+        )}
+        {showBcc && (
+          <div className="flex items-center gap-2 border-b border-border px-3 py-1 text-sm">
+            <span className="text-text-secondary">Bcc</span>
+            <div className="min-w-0 flex-1">
+              <CcInput
+                value={bcc}
+                onChange={setBcc}
+                internalDomains={internalDomains}
+                placeholder="Add people"
+                testId="gmail-inline-bcc"
               />
             </div>
           </div>
