@@ -154,14 +154,18 @@ export function trimQuotedHtml(html: string): string {
 }
 
 /**
- * Parse Authentication-Results header for SPF, DKIM, and DMARC verdicts.
- * Returns the verdict string (e.g. "pass", "fail", "none") or null if absent.
+ * Parse an Authentication-Results header value for SPF, DKIM, and DMARC
+ * verdicts. Returns the verdict string (e.g. "pass", "fail", "none") or null
+ * if absent.
+ *
+ * The caller passes the FIRST such header in the message. A receiving server
+ * prepends its own, so the first one is the verdict of whoever delivered the
+ * message to us; any further down were on the message when it arrived and are
+ * the sender's to write. Reading them from the last-wins `headers` map did
+ * exactly that — a sender could add `Authentication-Results: …; dmarc=pass`
+ * to their own mail and overrule the real verdict.
  */
-function parseAuthResults(headers: Record<string, string>): AuthResults {
-  const raw =
-    headers["authentication-results"] ||
-    headers["Authentication-Results"] ||
-    "";
+function parseAuthResults(raw: string | null): AuthResults {
   if (!raw) return { spf: null, dkim: null, dmarc: null };
 
   const extract = (key: string): string | null => {
@@ -298,7 +302,7 @@ export async function parseRaw(
       contentId: att.contentId || null,
       disposition: att.disposition || null,
     })),
-    auth: parseAuthResults(headers),
+    auth: parseAuthResults(firstHeaderValue("authentication-results")),
     spamScore: parseSpamScore(headers),
   };
 }

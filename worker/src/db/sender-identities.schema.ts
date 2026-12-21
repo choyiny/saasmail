@@ -19,6 +19,22 @@ export const senderIdentities = sqliteTable("sender_identities", {
    */
   forwardTo: text("forward_to"),
   /**
+   * What a reply to a forwarded copy does.
+   *
+   * "direct" — the copy's Reply-To is the original sender, so the forward
+   * destination answers the customer from its own mailbox and address.
+   *
+   * "relay" — the copy's Reply-To is a per-message reply address on this
+   * inbox (`inbox+r<token>@domain`). The destination's reply comes back to
+   * the Worker, which strips the quoted history and sends what is left to the
+   * customer AS this inbox. See `lib/forward-relay.ts`.
+   *
+   * Only meaningful while `forward_to` is set; stored as "direct" otherwise.
+   */
+  forwardReplyMode: text("forward_reply_mode", { enum: ["direct", "relay"] })
+    .notNull()
+    .default("direct"),
+  /**
    * Where this inbox's mail comes from. "cloudflare" = Email Routing delivers
    * to the Worker; "gmail" = a connected Google mailbox is polled for it;
    * "outlook" = a connected Microsoft mailbox is.

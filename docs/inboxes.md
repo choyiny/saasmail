@@ -61,7 +61,9 @@ How the forwarded copy looks:
   (`"Jane Customer (via Acme Support)" <support@acme.com>`). It cannot keep the
   original `From:` — sending as `jane@example.com` from your infrastructure would
   fail SPF and DMARC and get filtered harder than the block being avoided.
-- **Reply-To** the original sender, so replying reaches the customer.
+- **Reply-To** the original sender, so replying reaches the customer — unless the
+  inbox is set to send replies as itself, described
+  [below](#replying-to-forwarded-mail-as-the-inbox).
 - Original `From` / `Date` / `Subject` / `Cc` and the SPF/DKIM/DMARC verdicts are
   restated in a header block at the top of the body.
 - Attachments are included, up to your provider's size ceiling; anything too large
@@ -75,6 +77,61 @@ and duplicate deliveries are never forwarded. There is no retry — failures are
 logged. Loops are prevented three ways: an inbox can't forward to itself, can't
 forward to another inbox on the same instance, and any message already carrying the
 `X-SaaSMail-Forwarded-For` header is never forwarded again.
+
+## Replying to forwarded mail as the inbox
+
+By default a reply to a forwarded copy goes straight to the customer, from the
+mailbox that received the copy: forward `support@acme.com` to your personal Gmail,
+answer there, and the customer gets mail from your personal address.
+
+Set the inbox to **Reply as this inbox** (the dropdown under **Forward
+to** on the **Inboxes** page) and the reply goes through saasmail instead:
+
+1. The forwarded copy's `Reply-To` is a per-message reply address on the inbox,
+   `support+r<token>@acme.com`, and the copy opens with the line
+   `##- Reply above this line -##`.
+2. You reply from your own mail client as usual.
+3. saasmail receives the reply, removes the quoted message, and sends what you
+   typed to the customer **from the inbox address**, threaded onto their message.
+   It appears on the timeline as a sent reply. Your own address never reaches the
+   customer.
+
+What gets sent:
+
+- Only the text above the quoted message. If nothing is found there, or the quoted
+  message cannot be separated from your reply, nothing is sent.
+- Ordinary attachments on your reply. An image pasted into the body is sent as an
+  attachment rather than inline.
+- To the customer, plus anyone outside your domains the customer had on `Cc`, so
+  the reply stays in the same conversation.
+- Your mail client's own signature, if it adds one. The inbox signature is not
+  appended.
+
+Who can use a reply address:
+
+- Only the inbox's current **Forward to** address, and only if the reply passes
+  SPF, DKIM or DMARC. Replying from a different address or alias is refused.
+- Changing or clearing **Forward to**, or switching the dropdown back, turns off
+  every reply address already issued for that inbox.
+- Automatic replies — vacation responders, bounces — are ignored, so an
+  out-of-office note is never sent to a customer under your name.
+
+When a reply is not sent, it is rejected at delivery with the reason, which your
+mail provider shows you as a bounce. A reply the sending provider later refuses for
+good is listed in the Outbox, like any other send.
+
+Requirements and limits:
+
+- The inbox must receive its mail through Cloudflare. A reply address is delivered
+  by the zone's Email Routing catch-all, which `yarn saasmail install` points at
+  the worker. If you route addresses one by one instead, point the catch-all at the
+  worker too, or replies will bounce. Inboxes whose **Source** is a Google or
+  Microsoft mailbox cannot use this yet.
+- The inbox address needs a local part of 42 characters or fewer.
+- Anyone you add to `To` or `Cc` on your reply is mailed by your own mail client,
+  from your own address — saasmail only handles the copy sent to the reply address.
+- Replies teammates send from saasmail itself are not copied to the forward
+  destination.
 
 ---
 

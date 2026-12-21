@@ -20,6 +20,7 @@ import {
   updateInboxAssignments,
   updateInboxSettings,
   type AdminInbox,
+  type ForwardReplyMode,
   type AdminUser,
   type GmailAccount,
 } from "@/lib/api";
@@ -212,6 +213,7 @@ export default function AdminInboxTable({
               displayMode: res.displayMode,
               signatureHtml: res.signatureHtml,
               forwardTo: res.forwardTo,
+              forwardReplyMode: res.forwardReplyMode,
             }
           : r,
       ),
@@ -250,13 +252,49 @@ export default function AdminInboxTable({
       const res = await updateInboxSettings(inbox.email, { forwardTo: next });
       setInboxes((prev) =>
         prev.map((r) =>
-          r.email === inbox.email ? { ...r, forwardTo: res.forwardTo } : r,
+          r.email === inbox.email
+            ? {
+                ...r,
+                forwardTo: res.forwardTo,
+                // Clearing the destination puts the reply mode back to direct.
+                forwardReplyMode: res.forwardReplyMode,
+              }
+            : r,
         ),
       );
     } catch {
       setForwardErrors((p) => ({
         ...p,
         [inbox.email]: "Couldn't save. Check the address and try again.",
+      }));
+    }
+  }
+
+  async function commitReplyMode(inbox: AdminInbox, next: ForwardReplyMode) {
+    if (next === inbox.forwardReplyMode) return;
+    setForwardErrors((p) => {
+      const { [inbox.email]: _drop, ...rest } = p;
+      return rest;
+    });
+    try {
+      const res = await updateInboxSettings(inbox.email, {
+        forwardReplyMode: next,
+      });
+      setInboxes((prev) =>
+        prev.map((r) =>
+          r.email === inbox.email
+            ? { ...r, forwardReplyMode: res.forwardReplyMode }
+            : r,
+        ),
+      );
+    } catch (err) {
+      // The server's refusal says why this inbox cannot use the mode.
+      setForwardErrors((p) => ({
+        ...p,
+        [inbox.email]:
+          err instanceof Error && err.message.trim() !== ""
+            ? err.message
+            : "Couldn't change how replies are handled.",
       }));
     }
   }
@@ -355,6 +393,8 @@ export default function AdminInboxTable({
                 source: res.source,
                 gmailAccountId: res.gmailAccountId,
                 outlookAccountId: res.outlookAccountId ?? null,
+                // Leaving Cloudflare turns replying by email off.
+                forwardReplyMode: res.forwardReplyMode ?? r.forwardReplyMode,
               }
             : r,
         ),
@@ -701,6 +741,12 @@ export default function AdminInboxTable({
                           error={forwardErrors[inbox.email]}
                           onCommit={(v) => commitForwardTo(inbox, v)}
                         />
+                        {inbox.forwardTo && (
+                          <ReplyModeSelect
+                            inbox={inbox}
+                            onChange={(m) => commitReplyMode(inbox, m)}
+                          />
+                        )}
                       </td>
 
                       {/* Members — inline chip toggles */}
@@ -773,9 +819,15 @@ export default function AdminInboxTable({
           Cloudflare Email Routing forwarding rule: Email Routing relays from
           shared IPs that Outlook and Hotmail blocklist, so those forwards
           bounce with <span className="font-mono">550 5.7.1 … (S3150)</span>.
-          Copies are sent from this inbox's address with the original sender in{" "}
-          <span className="font-mono">Reply-To</span>, so they authenticate on
-          your own domain.{" "}
+          Copies are sent from this inbox's address, so they authenticate on
+          your own domain. By default a reply to a copy goes straight to the
+          original sender, from the mailbox that received the copy. Choose{" "}
+          <span className="font-medium text-text-secondary">
+            Reply as this inbox
+          </span>{" "}
+          to answer from that mailbox without revealing it: the reply comes back
+          here, the quoted message is removed, and the rest is sent to the
+          sender from this inbox&apos;s address.{" "}
           <span className="font-medium text-text-secondary">Source</span> picks
           where this inbox&apos;s mail comes from: Cloudflare Email Routing, or
           a connected Google mailbox that can send as this address. Google only
@@ -1041,6 +1093,38 @@ function ForwardToInput({ inbox, error, onCommit }: ForwardToInputProps) {
         </div>
       )}
     </div>
+  );
+}
+
+interface ReplyModeSelectProps {
+  inbox: AdminInbox;
+  onChange: (mode: ForwardReplyMode) => Promise<void>;
+}
+
+/**
+ * What a reply to a forwarded copy does. Shown once a destination is set.
+ * Replying by email needs the reply to come back to this instance, which only
+ * a Cloudflare-sourced inbox can receive, so it is locked for the others.
+ */
+function ReplyModeSelect({ inbox, onChange }: ReplyModeSelectProps) {
+  const available = inbox.source === "cloudflare";
+  return (
+    <select
+      value={inbox.forwardReplyMode}
+      onChange={(e) => onChange(e.currentTarget.value as ForwardReplyMode)}
+      disabled={!available}
+      title={
+        available
+          ? undefined
+          : "Only available for inboxes that receive their mail through Cloudflare."
+      }
+      aria-label={`Replies to forwarded mail for ${inbox.email}`}
+      data-testid="inbox-forward-reply-mode-select"
+      className="mt-1 h-7 w-full min-w-[180px] rounded-lg border border-transparent bg-transparent px-2 text-[11px] text-text-secondary hover:border-border focus:border-border focus:bg-card focus:outline-none focus:ring-2 focus:ring-text-primary/15 disabled:opacity-60"
+    >
+      <option value="direct">Replies go to sender</option>
+      <option value="relay">Reply as this inbox</option>
+    </select>
   );
 }
 

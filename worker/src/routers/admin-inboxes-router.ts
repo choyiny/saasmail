@@ -20,12 +20,15 @@ import {
   MicrosoftAuthError,
 } from "../lib/outlook/oauth";
 import type { Variables } from "../variables";
+import { buildReplyAddress } from "../lib/forward-relay";
 
 type InboxesEnv = CloudflareBindings & {
   GOOGLE_OAUTH_CLIENT_ID?: string;
   GOOGLE_OAUTH_CLIENT_SECRET?: string;
   TOKEN_ENCRYPTION_KEY?: string;
 };
+
+const ForwardReplyModeSchema = z.enum(["direct", "relay"]);
 
 export const adminInboxesRouter = new OpenAPIHono<{
   Bindings: InboxesEnv;
@@ -38,6 +41,7 @@ const InboxRowSchema = z.object({
   displayMode: z.enum(["thread", "chat"]),
   signatureHtml: z.string().nullable(),
   forwardTo: z.string().nullable(),
+  forwardReplyMode: ForwardReplyModeSchema,
   assignedUserIds: z.array(z.string()),
   source: z.enum(["cloudflare", "gmail", "outlook"]),
   gmailAccountId: z.string().nullable(),
@@ -63,6 +67,7 @@ adminInboxesRouter.openapi(listInboxesRoute, async (c) => {
     displayMode: "thread" | "chat" | null;
     signatureHtml: string | null;
     forwardTo: string | null;
+    forwardReplyMode: "direct" | "relay" | null;
     assignedUserIds: string | null;
     source: "cloudflare" | "gmail" | "outlook" | null;
     gmailAccountId: string | null;
@@ -80,6 +85,7 @@ adminInboxesRouter.openapi(listInboxesRoute, async (c) => {
       s.display_mode AS displayMode,
       s.signature_html AS signatureHtml,
       s.forward_to AS forwardTo,
+      s.forward_reply_mode AS forwardReplyMode,
       s.source AS source,
       s.gmail_account_id AS gmailAccountId,
       s.outlook_account_id AS outlookAccountId,
@@ -103,6 +109,7 @@ adminInboxesRouter.openapi(listInboxesRoute, async (c) => {
       displayMode: r.displayMode ?? "chat",
       signatureHtml: r.signatureHtml,
       forwardTo: r.forwardTo,
+      forwardReplyMode: r.forwardReplyMode ?? "direct",
       assignedUserIds: r.assignedUserIds ? JSON.parse(r.assignedUserIds) : [],
       source: r.source ?? "cloudflare",
       gmailAccountId: r.gmailAccountId,
@@ -139,6 +146,7 @@ const createInboxRoute = createRoute({
         displayMode: z.enum(["thread", "chat"]),
         signatureHtml: z.string().nullable(),
         forwardTo: z.string().nullable(),
+        forwardReplyMode: ForwardReplyModeSchema,
         assignedUserIds: z.array(z.string()),
       }),
       "Created inbox",
@@ -186,6 +194,7 @@ adminInboxesRouter.openapi(createInboxRoute, async (c) => {
       displayMode,
       signatureHtml: null,
       forwardTo: null,
+      forwardReplyMode: "direct",
       assignedUserIds: [],
     },
     201,
@@ -209,6 +218,10 @@ const PatchInboxBodySchema = z
     forwardTo: z
       .union([z.string().email(), z.literal(""), z.null()])
       .optional(),
+    // What a reply to a forwarded copy does: "direct" answers the customer
+    // from the destination's own mailbox, "relay" sends it through this
+    // instance as the inbox. Absent = unchanged.
+    forwardReplyMode: ForwardReplyModeSchema.optional(),
     // Where this inbox's mail comes from. Absent = unchanged.
     source: z.enum(["cloudflare", "gmail", "outlook"]).optional(),
     // FK to gmail_accounts.id. Absent = unchanged; null clears it.
@@ -229,6 +242,7 @@ const PatchInboxBodySchema = z
       b.displayMode !== undefined ||
       b.signatureHtml !== undefined ||
       b.forwardTo !== undefined ||
+      b.forwardReplyMode !== undefined ||
       b.source !== undefined ||
       b.gmailAccountId !== undefined ||
       b.outlookAccountId !== undefined ||
@@ -241,7 +255,7 @@ const patchInboxRoute = createRoute({
   path: "/{email}",
   tags: ["Admin Inboxes"],
   description:
-    "Update display name, display mode, signature HTML, forward destination, and/or Gmail source mapping for an inbox. Row is deleted only when all four display/forward fields are at defaults (null + 'chat' + null + null). Google Group routing (gmailGroupAddress) is not accepted in this release.",
+    "Update display name, display mode, signature HTML, forward destination, forward reply mode, and/or Gmail source mapping for an inbox. forwardReplyMode 'relay' makes replies to a forwarded copy come back to this instance and go out as the inbox; it needs a forward destination and a Cloudflare-sourced inbox, and is reset to 'direct' when either goes away. Row is deleted only when all four display/forward fields are at defaults (null + 'chat' + null + null). Google Group routing (gmailGroupAddress) is not accepted in this release.",
   request: {
     params: z.object({ email: z.string() }),
     body: {
@@ -260,6 +274,7 @@ const patchInboxRoute = createRoute({
         displayMode: z.enum(["thread", "chat"]),
         signatureHtml: z.string().nullable(),
         forwardTo: z.string().nullable(),
+        forwardReplyMode: ForwardReplyModeSchema,
         source: z.enum(["cloudflare", "gmail", "outlook"]),
         gmailAccountId: z.string().nullable(),
         outlookAccountId: z.string().nullable(),
@@ -268,7 +283,7 @@ const patchInboxRoute = createRoute({
     ),
     400: {
       description:
-        "Invalid forward destination, invalid source, a group address was supplied, or the connected Google account cannot send as this inbox",
+        "Invalid forward destination, a forward reply mode this inbox cannot use, invalid source, a group address was supplied, or the connected Google account cannot send as this inbox",
       content: {
         "application/json": {
           schema: z.object({ error: z.string() }),
@@ -443,6 +458,46 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
     );
   }
 
+  // Reply relay ("relay") only means something for a forward that exists, on
+  // an inbox whose mail Cloudflare delivers to this Worker — the reply has to
+  // come back here, and a synced Google or Microsoft mailbox would receive it
+  // itself. Asking for it where it cannot work is an error; an inbox that
+  // stops qualifying (the destination is cleared, the source changes) falls
+  // back to "direct" rather than keeping a mode that silently does nothing.
+  const relayPossible = nextForwardTo !== null && nextSource === "cloudflare";
+  if (body.forwardReplyMode === "relay") {
+    if (nextForwardTo === null) {
+      return c.json(
+        {
+          error:
+            "Set a forward destination before turning on replying by email.",
+        },
+        400,
+      );
+    }
+    if (nextSource !== "cloudflare") {
+      return c.json(
+        {
+          error:
+            "Replying by email is only available for inboxes that receive their mail through Cloudflare.",
+        },
+        400,
+      );
+    }
+    if (buildReplyAddress(email, "0".repeat(20)) === null) {
+      return c.json(
+        {
+          error:
+            "This inbox's address is too long to carry a reply address, so replying by email cannot be turned on for it.",
+        },
+        400,
+      );
+    }
+  }
+  const requestedReplyMode =
+    body.forwardReplyMode ?? currentRow?.forwardReplyMode ?? "direct";
+  const nextForwardReplyMode = relayPossible ? requestedReplyMode : "direct";
+
   // A Gmail source with no mailbox names nothing to sync from, and the
   // sendAs check below is skipped for it because there is no account to ask —
   // so without this it is the one way to write an unverified "gmail" row.
@@ -613,6 +668,7 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
         displayMode: "chat",
         signatureHtml: null,
         forwardTo: null,
+        forwardReplyMode: "direct",
         source: "cloudflare",
         gmailAccountId: null,
         outlookAccountId: null,
@@ -629,6 +685,7 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
       displayMode: nextDisplayMode,
       signatureHtml: nextSignatureHtml,
       forwardTo: nextForwardTo,
+      forwardReplyMode: nextForwardReplyMode,
       source: nextSource,
       gmailAccountId: nextGmailAccountId,
       outlookAccountId: nextOutlookAccountId,
@@ -642,6 +699,7 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
         displayMode: nextDisplayMode,
         signatureHtml: nextSignatureHtml,
         forwardTo: nextForwardTo,
+        forwardReplyMode: nextForwardReplyMode,
         source: nextSource,
         gmailAccountId: nextGmailAccountId,
         outlookAccountId: nextOutlookAccountId,
@@ -670,6 +728,7 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
       displayMode: nextDisplayMode,
       signatureHtml: nextSignatureHtml,
       forwardTo: nextForwardTo,
+      forwardReplyMode: nextForwardReplyMode,
       source: nextSource,
       gmailAccountId: nextGmailAccountId,
       outlookAccountId: nextOutlookAccountId,

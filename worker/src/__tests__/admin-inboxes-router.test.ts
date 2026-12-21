@@ -545,4 +545,91 @@ describe("admin inboxes router", () => {
       .where(eq(senderIdentities.email, "a@x.com"));
     expect(rows).toHaveLength(0);
   });
+  describe("forwardReplyMode", () => {
+    async function patch(apiKey: string, email: string, body: unknown) {
+      return authFetch(`/api/admin/inboxes/${encodeURIComponent(email)}`, {
+        apiKey,
+        method: "PATCH",
+        body: JSON.stringify(body),
+      });
+    }
+
+    it("defaults to direct and is listed", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      await patch(apiKey, "a@x.com", { forwardTo: "me@gmail.com" });
+      const list = await authFetch("/api/admin/inboxes", { apiKey });
+      const rows = (await list.json()) as Array<{
+        email: string;
+        forwardReplyMode: string;
+      }>;
+      expect(rows.find((r) => r.email === "a@x.com")?.forwardReplyMode).toBe(
+        "direct",
+      );
+    });
+
+    it("can be set to relay once a destination exists", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      const res = await patch(apiKey, "a@x.com", {
+        forwardTo: "me@gmail.com",
+        forwardReplyMode: "relay",
+      });
+      expect(res.status).toBe(200);
+      expect(
+        ((await res.json()) as { forwardReplyMode: string }).forwardReplyMode,
+      ).toBe("relay");
+      const rows = await getDb()
+        .select()
+        .from(senderIdentities)
+        .where(eq(senderIdentities.email, "a@x.com"));
+      expect(rows[0].forwardReplyMode).toBe("relay");
+    });
+
+    it("is refused without a forward destination", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      const res = await patch(apiKey, "a@x.com", { forwardReplyMode: "relay" });
+      expect(res.status).toBe(400);
+      expect(((await res.json()) as { error: string }).error).toMatch(
+        /forward destination/,
+      );
+    });
+
+    it("is refused for an inbox too long to carry a reply address", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      const email = `${"a".repeat(50)}@x.com`;
+      const res = await patch(apiKey, email, {
+        forwardTo: "me@gmail.com",
+        forwardReplyMode: "relay",
+      });
+      expect(res.status).toBe(400);
+      expect(((await res.json()) as { error: string }).error).toMatch(
+        /too long/,
+      );
+    });
+
+    it("falls back to direct when the destination is cleared", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      await patch(apiKey, "a@x.com", {
+        displayName: "Alpha",
+        forwardTo: "me@gmail.com",
+        forwardReplyMode: "relay",
+      });
+      const res = await patch(apiKey, "a@x.com", { forwardTo: "" });
+      expect(res.status).toBe(200);
+      expect(
+        ((await res.json()) as { forwardReplyMode: string }).forwardReplyMode,
+      ).toBe("direct");
+    });
+
+    it("survives an unrelated update", async () => {
+      const { apiKey } = await createTestUser({ role: "admin" });
+      await patch(apiKey, "a@x.com", {
+        forwardTo: "me@gmail.com",
+        forwardReplyMode: "relay",
+      });
+      const res = await patch(apiKey, "a@x.com", { displayName: "Alpha" });
+      expect(
+        ((await res.json()) as { forwardReplyMode: string }).forwardReplyMode,
+      ).toBe("relay");
+    });
+  });
 });

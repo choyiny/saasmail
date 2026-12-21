@@ -3,6 +3,7 @@ import { emails } from "../db/emails.schema";
 import { sentEmails } from "../db/sent-emails.schema";
 import { attachments } from "../db/attachments.schema";
 import { people } from "../db/people.schema";
+import { forwardRelays } from "../db/forward-relays.schema";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { isInboxAllowed, type AllowedInboxes } from "./inbox-permissions";
 
@@ -54,6 +55,10 @@ export async function deleteEmailWithAttachments(
 
     // Delete attachment DB records
     await db.delete(attachments).where(eq(attachments.emailId, emailId));
+
+    // Reply addresses issued for forwarded copies of this message answer
+    // nothing once it is gone.
+    await db.delete(forwardRelays).where(eq(forwardRelays.emailId, emailId));
 
     // Delete the email
     await db.delete(emails).where(eq(emails.id, emailId));

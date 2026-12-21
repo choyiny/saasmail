@@ -23,3 +23,4 @@ export * from "./install-state.schema";
 export * from "./schema";
 export * from "./user-preferences.schema";
 export * from "./mail-item-states.schema";
+export * from "./forward-relays.schema";

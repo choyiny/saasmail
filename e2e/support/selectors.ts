@@ -16,6 +16,8 @@ export const TEST_IDS = {
   inboxModeToggle: "inbox-mode-toggle",
   inboxDeleteButton: "inbox-delete-button",
   inboxMemberToggle: "inbox-member-toggle",
+  inboxForwardToInput: "inbox-forward-to-input",
+  inboxForwardReplyModeSelect: "inbox-forward-reply-mode-select",
 
   // Sequences
   sequenceRow: "sequence-row",

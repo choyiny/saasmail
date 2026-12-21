@@ -1,5 +1,8 @@
+import type { DrizzleD1Database } from "drizzle-orm/d1";
 import { createEmailSender } from "./email-sender";
 import { encodeDisplayName } from "./format-from-address";
+import { mintReplyAddress } from "./forward-relay";
+import { REPLY_MARKER } from "./reply-extract";
 import type {
   SendEmailAttachment,
   SendEmailParams,
@@ -34,6 +37,11 @@ import type {
  * the real sender in `Reply-To`, and restate the original envelope in a header
  * block at the top of the body, the same way "forward as new message" works in
  * any mail client.
+ *
+ * What a reply to the copy does is the inbox's choice (`forward_reply_mode`):
+ * "direct" puts the real sender in `Reply-To`, as described above; "relay"
+ * puts a per-message reply address there instead, so the reply comes back here
+ * and is sent to the customer as the inbox. See `lib/forward-relay.ts`.
  */
 
 /**
@@ -88,6 +96,11 @@ export interface BuildForwardMessageParams {
   knownInboxes: string[];
   /** Provider ceiling from `EmailSender.maxAttachmentBytes()`. */
   maxAttachmentBytes: number;
+  /**
+   * Relay mode: the per-message address replies go to instead of the original
+   * sender. Null or absent = direct mode, `Reply-To` is the original sender.
+   */
+  replyAddress?: string | null;
 }
 
 function escapeHtml(s: string): string {
@@ -103,26 +116,30 @@ function formatAddress(address: string, name: string | null): string {
 }
 
 /**
- * Decides whether an inbound message should be forwarded and, if so, builds the
- * outbound payload. Pure — no I/O — so the loop guards and header rewriting can
- * be tested without a live `ForwardableEmailMessage`.
+ * Why this message must not be forwarded, or null when it should be.
+ *
+ * Split out of `buildForwardMessage` so a caller can ask the question before
+ * doing work a skipped forward would waste — issuing a reply address.
  */
-export function buildForwardMessage(
-  params: BuildForwardMessageParams,
-): BuildForwardResult {
+export function forwardSkipReason(
+  params: Pick<
+    BuildForwardMessageParams,
+    "inbox" | "forwardTo" | "headers" | "knownInboxes"
+  >,
+): ForwardSkipReason | null {
   const destination = params.forwardTo?.trim().toLowerCase() ?? "";
-  if (!destination) return { ok: false, reason: "no-destination" };
+  if (!destination) return "no-destination";
 
   const inbox = params.inbox.trim().toLowerCase();
 
   // Guard 1: forwarding an inbox to itself is an immediate tight loop.
-  if (destination === inbox) return { ok: false, reason: "loop-self" };
+  if (destination === inbox) return "loop-self";
 
   // Guard 2: the destination is another inbox on this instance, which would
   // bounce the message back through `handleEmail`. Checked here (not only at
   // config time) because an inbox can be created after the forward was set.
   if (params.knownInboxes.some((e) => e.trim().toLowerCase() === destination)) {
-    return { ok: false, reason: "loop-known-inbox" };
+    return "loop-known-inbox";
   }
 
   // Guard 3: this message is itself a forward we (or another saasmail) emitted.
@@ -131,7 +148,23 @@ export function buildForwardMessage(
   const seen = Object.keys(params.headers).some(
     (k) => k.toLowerCase() === loopHeaderKey,
   );
-  if (seen) return { ok: false, reason: "loop-header" };
+  return seen ? "loop-header" : null;
+}
+
+/**
+ * Decides whether an inbound message should be forwarded and, if so, builds the
+ * outbound payload. Pure — no I/O — so the loop guards and header rewriting can
+ * be tested without a live `ForwardableEmailMessage`.
+ */
+export function buildForwardMessage(
+  params: BuildForwardMessageParams,
+): BuildForwardResult {
+  const skip = forwardSkipReason(params);
+  if (skip) return { ok: false, reason: skip };
+
+  const destination = params.forwardTo!.trim().toLowerCase();
+  const inbox = params.inbox.trim().toLowerCase();
+  const replyAddress = params.replyAddress?.trim().toLowerCase() || null;
 
   const originalFrom = formatAddress(
     params.from.address,
@@ -193,7 +226,19 @@ export function buildForwardMessage(
     );
   }
 
+  // Relay mode opens the copy with the marker line the relay cuts at, and a
+  // sentence saying where a reply will go. The marker comes first so that it
+  // is the first thing in whatever the destination's mail client quotes.
+  const relayNote = replyAddress
+    ? `Your reply will be sent to ${originalFrom} from ${inbox}.`
+    : null;
+  const htmlRelayBlock = relayNote
+    ? `<div style="font:12px/1.5 -apple-system,Segoe UI,sans-serif;color:#888;margin:0 0 12px"><div>${escapeHtml(REPLY_MARKER)}</div><div>${escapeHtml(relayNote)}</div></div>`
+    : "";
+  const textRelayBlock = relayNote ? `${REPLY_MARKER}\n${relayNote}\n\n` : "";
+
   const htmlHeaderBlock = [
+    htmlRelayBlock,
     `<div style="font:13px/1.5 -apple-system,Segoe UI,sans-serif;color:#555;border-left:3px solid #ddd;padding:8px 12px;margin:0 0 16px">`,
     `<div style="font-weight:600;margin-bottom:6px">Forwarded by saasmail</div>`,
     ...headerLines.map(
@@ -207,7 +252,7 @@ export function buildForwardMessage(
   ].join("");
 
   const textHeaderBlock = [
-    "---------- Forwarded by saasmail ----------",
+    `${textRelayBlock}---------- Forwarded by saasmail ----------`,
     ...headerLines.map(([k, v]) => `${k}: ${v}`),
     ...noteLines,
     "",
@@ -243,7 +288,16 @@ export function buildForwardMessage(
       // redirect and mail people who never opted into it. They appear in the
       // header block only.
       headers: {
-        "Reply-To": params.from.address,
+        "Reply-To": replyAddress ?? params.from.address,
+        // Relay mode only: ask vacation responders not to answer the copy. One
+        // that does would be answering the reply address, and is dropped on
+        // arrival (`automatedReason`) — this keeps it from being sent at all.
+        ...(replyAddress
+          ? {
+              "Auto-Submitted": "auto-generated",
+              "X-Auto-Response-Suppress": "OOF, AutoReply",
+            }
+          : {}),
         [FORWARD_LOOP_HEADER]: inbox,
         [FORWARD_ORIGINAL_FROM_HEADER]: params.from.address,
         ...(params.messageId
@@ -257,9 +311,15 @@ export function buildForwardMessage(
 
 export interface ForwardInboundParams extends Omit<
   BuildForwardMessageParams,
-  "knownInboxes" | "maxAttachmentBytes"
+  "knownInboxes" | "maxAttachmentBytes" | "replyAddress"
 > {
   knownInboxes: string[];
+  /**
+   * Set when the inbox relays replies: where to record the reply address
+   * issued for this copy, and the stored message it answers.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  relay?: { db: DrizzleD1Database<any>; emailId: string } | null;
 }
 
 /**
@@ -284,9 +344,29 @@ export function forwardInbound(
   ctx.waitUntil(
     (async () => {
       try {
+        const { relay, ...message } = params;
+
+        // Issue the reply address only for a copy that will actually go out.
+        // If the inbox cannot carry one (its address is too long), the copy
+        // is still forwarded and replies go to the sender directly.
+        let replyAddress: string | null = null;
+        if (relay && forwardSkipReason(message) === null) {
+          replyAddress = await mintReplyAddress(relay.db, {
+            emailId: relay.emailId,
+            inbox: message.inbox,
+            destination: message.forwardTo!,
+          });
+          if (!replyAddress) {
+            console.warn(
+              `Forward for ${message.inbox}: the address is too long to carry a reply address; replies to this copy go to the sender directly.`,
+            );
+          }
+        }
+
         const sender = createEmailSender(env);
         const built = buildForwardMessage({
-          ...params,
+          ...message,
+          replyAddress,
           maxAttachmentBytes: sender.maxAttachmentBytes(),
         });
 
