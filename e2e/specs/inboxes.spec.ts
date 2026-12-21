@@ -95,6 +95,47 @@ test.describe.serial("inboxes CRUD", () => {
     await expect(reloadedChatToggle).toHaveAttribute("aria-pressed", "true");
   });
 
+  // ── Forward reply mode ───────────────────────────────────────────────────────
+
+  test("forward reply mode appears with a destination and persists", async ({
+    page,
+  }) => {
+    const row = () =>
+      page.locator(
+        `[data-testid="${TEST_IDS.inboxRow}"][data-inbox-email="support@e2e.test"]`,
+      );
+
+    await page.goto("/inboxes");
+    await expect(row()).toBeVisible();
+
+    // Nothing to choose until the inbox forwards somewhere.
+    await expect(
+      row().getByTestId(TEST_IDS.inboxForwardReplyModeSelect),
+    ).toHaveCount(0);
+
+    const forwardTo = row().getByTestId(TEST_IDS.inboxForwardToInput);
+    await forwardTo.fill("me@personal.test");
+    await forwardTo.press("Tab");
+
+    const replyMode = row().getByTestId(TEST_IDS.inboxForwardReplyModeSelect);
+    await expect(replyMode).toHaveValue("direct");
+    await replyMode.selectOption("relay");
+    await expect(replyMode).toHaveValue("relay");
+
+    await page.reload();
+    await expect(
+      row().getByTestId(TEST_IDS.inboxForwardReplyModeSelect),
+    ).toHaveValue("relay");
+
+    // Clearing the destination takes the choice away again.
+    const reloadedForwardTo = row().getByTestId(TEST_IDS.inboxForwardToInput);
+    await reloadedForwardTo.fill("");
+    await reloadedForwardTo.press("Tab");
+    await expect(
+      row().getByTestId(TEST_IDS.inboxForwardReplyModeSelect),
+    ).toHaveCount(0);
+  });
+
   // ── 4. Assign member to inbox — confirm via API ──────────────────────────────
 
   test("assign member to inbox scopes visibility", async ({ page, api }) => {

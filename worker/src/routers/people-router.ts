@@ -5,6 +5,7 @@ import { people } from "../db/people.schema";
 import { emails } from "../db/emails.schema";
 import { attachments } from "../db/attachments.schema";
 import { sentEmails } from "../db/sent-emails.schema";
+import { forwardRelays } from "../db/forward-relays.schema";
 import { drafts } from "../db/drafts.schema";
 import { sequenceEnrollments } from "../db/sequence-enrollments.schema";
 import {
@@ -1257,6 +1258,17 @@ peopleRouter.openapi(deletePersonRoute, async (c) => {
     .where(
       inArray(
         attachments.emailId,
+        db
+          .select({ id: emails.id })
+          .from(emails)
+          .where(eq(emails.personId, id)),
+      ),
+    );
+  await db
+    .delete(forwardRelays)
+    .where(
+      inArray(
+        forwardRelays.emailId,
         db
           .select({ id: emails.id })
           .from(emails)

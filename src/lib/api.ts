@@ -1004,6 +1004,8 @@ export async function fetchSequenceEnrollments(
 
 // --- Admin Inboxes ---
 
+export type ForwardReplyMode = "direct" | "relay";
+
 export interface AdminInbox {
   email: string;
   displayName: string | null;
@@ -1011,6 +1013,12 @@ export interface AdminInbox {
   signatureHtml: string | null;
   /** Destination address for per-inbox forwarding; null = forwarding off. */
   forwardTo: string | null;
+  /**
+   * What a reply to a forwarded copy does: "direct" goes to the original
+   * sender from the destination's own mailbox; "relay" comes back to saasmail
+   * and is sent to the sender as this inbox.
+   */
+  forwardReplyMode: ForwardReplyMode;
   assignedUserIds: string[];
   /** Where this inbox's mail comes from. */
   source: "cloudflare" | "gmail" | "outlook";
@@ -1050,6 +1058,7 @@ export async function updateInboxSettings(
     displayMode?: InboxDisplayMode;
     signatureHtml?: string | null;
     forwardTo?: string | null;
+    forwardReplyMode?: ForwardReplyMode;
     source?: "cloudflare" | "gmail" | "outlook";
     /** Pass null to clear the mapping; omit to leave it unchanged. */
     gmailAccountId?: string | null;
@@ -1062,6 +1071,7 @@ export async function updateInboxSettings(
   displayMode: InboxDisplayMode;
   signatureHtml: string | null;
   forwardTo: string | null;
+  forwardReplyMode: ForwardReplyMode;
   source: "cloudflare" | "gmail" | "outlook";
   gmailAccountId: string | null;
   outlookAccountId: string | null;

@@ -39,6 +39,7 @@ describe("updateInboxSettings", () => {
         displayMode: "chat",
         signatureHtml: null,
         forwardTo: null,
+        forwardReplyMode: "direct",
         source: "cloudflare",
         gmailAccountId: null,
       }),

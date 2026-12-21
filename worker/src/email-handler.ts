@@ -22,6 +22,7 @@ import {
 import { sanitizeFilename } from "./lib/sanitize-filename";
 import { buildWebhookPayload, deliverWebhook } from "./lib/webhook-delivery";
 import { forwardInbound } from "./lib/inbound-forward";
+import { parseReplyAddress, relayForwardReply } from "./lib/forward-relay";
 import { messagePreview } from "./lib/push-preview";
 
 const MAX_ATTACHMENTS = 50;
@@ -35,6 +36,27 @@ export async function handleEmail(
 ): Promise<void> {
   const db = drizzle(env.DB, { schema, logger: true });
   const parsed = await parseEmail(message);
+
+  // A reply to a forwarded copy, addressed to its per-message reply address.
+  // Handled here, before ingest, and never ingested: it is the forward
+  // destination answering the customer through us, not mail for an inbox —
+  // letting it through would file it under the reply address as a new inbox.
+  const replyRef = parseReplyAddress(parsed.to);
+  if (replyRef) {
+    const outcome = await relayForwardReply(db, env, parsed, replyRef);
+    if (outcome.status === "rejected") {
+      // An SMTP rejection: the sender's own provider turns it into a bounce
+      // they can read, so a reply that did not go out never fails in silence.
+      message.setReject(outcome.message);
+    }
+    console.log(
+      `Reply to forwarded copy for ${replyRef.inbox}: ${outcome.status}${
+        outcome.status === "sent" ? "" : ` (${outcome.code})`
+      }`,
+    );
+    return;
+  }
+
   await ingestParsedEmail(db, parsed, env, ctx);
 }
 
@@ -267,6 +289,8 @@ export async function ingestParsedEmail(
       email: senderIdentities.email,
       displayName: senderIdentities.displayName,
       forwardTo: senderIdentities.forwardTo,
+      forwardReplyMode: senderIdentities.forwardReplyMode,
+      source: senderIdentities.source,
     })
     .from(senderIdentities);
 
@@ -446,6 +470,13 @@ export async function ingestParsedEmail(
     attachments: cappedAttachments,
     headers: parsed.headers,
     knownInboxes: identityRows.map((r) => r.email),
+    // Reply relay needs the reply to come back to this Worker, which only
+    // mail routed by Cloudflare does; a synced mailbox would receive it itself.
+    relay:
+      inboxIdentity?.forwardReplyMode === "relay" &&
+      inboxIdentity.source === "cloudflare"
+        ? { db, emailId }
+        : null,
   });
 
   // Cancel any active sequences for this person.

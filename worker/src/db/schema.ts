@@ -22,6 +22,7 @@ import { outlookAccounts } from "./outlook-accounts.schema";
 import { installState } from "./install-state.schema";
 import { userPreferences } from "./user-preferences.schema";
 import { mailItemStates, categoryOverrides } from "./mail-item-states.schema";
+import { forwardRelays, forwardRelayReplies } from "./forward-relays.schema";
 
 export const schema = {
   userPreferences,
@@ -49,4 +50,6 @@ export const schema = {
   gmailAccounts,
   outlookAccounts,
   installState,
+  forwardRelays,
+  forwardRelayReplies,
 } as const;

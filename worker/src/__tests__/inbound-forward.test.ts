@@ -4,8 +4,10 @@ import {
   FORWARD_ORIGINAL_FROM_HEADER,
   FORWARD_ORIGINAL_MESSAGE_ID_HEADER,
   buildForwardMessage,
+  forwardSkipReason,
   type BuildForwardMessageParams,
 } from "../lib/inbound-forward";
+import { REPLY_MARKER } from "../lib/reply-extract";
 
 function bytes(n: number): ArrayBuffer {
   return new ArrayBuffer(n);
@@ -306,5 +308,63 @@ describe("buildForwardMessage — attachments", () => {
   it("omits the attachments key entirely when there are none", () => {
     const { message } = ok({ attachments: [] });
     expect(message.attachments).toBeUndefined();
+  });
+});
+
+describe("buildForwardMessage — relay mode", () => {
+  const replyAddress = "support+rabcdefghij0123456789@acme.com";
+
+  it("sends replies to the reply address instead of the sender", () => {
+    const { message } = ok({ replyAddress });
+    expect(message.headers?.["Reply-To"]).toBe(replyAddress);
+    // The sender is still recorded, just not where a reply goes.
+    expect(message.headers?.[FORWARD_ORIGINAL_FROM_HEADER]).toBe(
+      "jane@example.com",
+    );
+  });
+
+  it("opens both bodies with the reply marker", () => {
+    const { message } = ok({ replyAddress });
+    expect(message.text?.startsWith(REPLY_MARKER)).toBe(true);
+    // Above the header block, so it is the first thing a mail client quotes.
+    expect(message.html.indexOf(REPLY_MARKER)).toBeGreaterThan(-1);
+    expect(message.html.indexOf(REPLY_MARKER)).toBeLessThan(
+      message.html.indexOf("Forwarded by saasmail"),
+    );
+  });
+
+  it("says who a reply will reach and from which address", () => {
+    const { message } = ok({ replyAddress });
+    expect(message.text).toContain(
+      "Your reply will be sent to Jane Customer <jane@example.com> from support@acme.com.",
+    );
+  });
+
+  it("asks automatic responders not to answer the copy", () => {
+    const { message } = ok({ replyAddress });
+    expect(message.headers?.["Auto-Submitted"]).toBe("auto-generated");
+    expect(message.headers?.["X-Auto-Response-Suppress"]).toBe(
+      "OOF, AutoReply",
+    );
+  });
+
+  it("adds none of this in direct mode", () => {
+    const { message } = ok({ replyAddress: null });
+    expect(message.headers?.["Reply-To"]).toBe("jane@example.com");
+    expect(message.headers?.["Auto-Submitted"]).toBeUndefined();
+    expect(message.html).not.toContain(REPLY_MARKER);
+    expect(message.text).not.toContain(REPLY_MARKER);
+  });
+});
+
+describe("forwardSkipReason", () => {
+  it("agrees with buildForwardMessage about what to skip", () => {
+    expect(forwardSkipReason(params())).toBeNull();
+    expect(forwardSkipReason(params({ forwardTo: null }))).toBe(
+      "no-destination",
+    );
+    expect(forwardSkipReason(params({ forwardTo: "sales@acme.com" }))).toBe(
+      "loop-known-inbox",
+    );
   });
 });
