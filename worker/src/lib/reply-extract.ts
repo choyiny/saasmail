@@ -136,16 +136,32 @@ const BREAK_TAG_RE =
   /^<(?:br\b|\/(?:div|p|li|tr|h[1-6]|blockquote|pre|table)\s*>)/i;
 
 /**
+ * `html` with its tags taken out: a line break for a `<br>` or the end of a
+ * block, nothing for the rest.
+ *
+ * One pass already consumes every `<` that has a `>` after it, so it leaves
+ * no complete tag. Repeating until nothing changes makes that hold whatever
+ * the pattern is later changed to.
+ */
+function stripTags(html: string): string {
+  let out = html;
+  for (;;) {
+    const next = out.replace(/<[^>]*>/g, (tag) =>
+      BREAK_TAG_RE.test(tag) ? "\n" : "",
+    );
+    if (next === out) return out;
+    out = next;
+  }
+}
+
+/**
  * The text a reader would see in `html`, with block ends as line breaks.
  *
- * One pass over the tags, so a tag is judged once and nothing is matched
- * inside what an earlier replacement left. The result is plain text: a `<`
- * in it came from `&lt;` and is a character, not markup.
+ * The result is plain text: a `<` in it came from `&lt;` and is a character,
+ * not markup.
  */
 export function htmlToText(html: string): string {
-  return decodeEntities(
-    html.replace(/<[^>]*>/g, (tag) => (BREAK_TAG_RE.test(tag) ? "\n" : "")),
-  )
+  return decodeEntities(stripTags(html))
     .replace(/\u00a0/g, " ")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
