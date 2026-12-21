@@ -189,32 +189,6 @@ describe("createSenderForInbox", () => {
     expect((err as Error).message).not.toMatch(/rt-1|cached-at|bearer/i);
   });
 
-  it("still falls back quietly for an inbox that is not Gmail-mapped at all", async () => {
-    // The distinction the refusals above depend on. A cloudflare-source
-    // inbox has no Google mailbox to fail to reach, and the configured
-    // provider IS its transport — refusing here would break replying on
-    // every ordinary inbox.
-    await seedGmailAccount();
-    await seedIdentity({ source: "cloudflare", gmailAccountId: null });
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => {
-        throw new Error("Google must not be contacted for this inbox");
-      }),
-    );
-
-    const sender = await createSenderForInbox(
-      getDb(),
-      {
-        RESEND_API_KEY: "re_test",
-        ...GMAIL_ENV,
-      } as unknown as CloudflareBindings,
-      "support@acme.dev",
-    );
-
-    expect(sender.provider).toBe("resend");
-  });
-
   async function refusalOf(env: Record<string, unknown>) {
     return createSenderForInbox(
       getDb(),

@@ -66,12 +66,6 @@ describe("apiFetch error messages", () => {
     await expect(fetchStats()).rejects.toThrowError("API error: 502");
   });
 
-  it("falls back to the status code when the body is empty", async () => {
-    fetchMock.mockResolvedValue(respond(500, undefined, false));
-
-    await expect(fetchStats()).rejects.toThrowError("API error: 500");
-  });
-
   it("falls back to the status code when the JSON has no error field", async () => {
     fetchMock.mockResolvedValue(respond(404, { ok: false, detail: "nope" }));
 

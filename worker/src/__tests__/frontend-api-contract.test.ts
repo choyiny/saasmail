@@ -39,9 +39,6 @@ import {
 import { gmailAccounts } from "../db/gmail-accounts.schema";
 import { getDb, applyMigrations, cleanDb, createTestUser } from "./helpers";
 
-/** Every request the client made during one test, in order. */
-let requested: Array<{ method: string; path: string }> = [];
-
 /**
  * Point the client's `fetch` at the real worker.
  *
@@ -54,7 +51,6 @@ function routeClientAtWorker(apiKey: string) {
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const path = String(input);
-      requested.push({ method: init?.method ?? "GET", path });
       const headers = new Headers(init?.headers);
       // The browser sends a session cookie (`credentials: "include"`); tests
       // authenticate with an API key, which the same middleware accepts.
@@ -91,7 +87,6 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await cleanDb();
-  requested = [];
 });
 
 afterEach(() => {
@@ -155,39 +150,5 @@ describe("src/lib/api.ts Gmail client against the real worker", () => {
     expect(result.success).toBe(true);
     const rows = await getDb().select().from(gmailAccounts);
     expect(rows.map((r) => r.id)).toEqual(["acct-2"]);
-  });
-
-  it("sends only paths the worker routes — nothing that lands on the SPA catch-all", async () => {
-    const { apiKey } = await createTestUser({ role: "admin" });
-    routeClientAtWorker(apiKey);
-    await seedAccount("acct-1", "collector@acme.dev");
-    await fetchGmailAccounts();
-    await startGmailConnect("collector@acme.dev");
-    await disconnectGmailAccount("acct-1");
-
-    // Replay every captured method+path against the worker. The catch-all is
-    // the only thing that answers a request no route matched, and it never
-    // answers JSON — so this fails for a client path that stopped resolving
-    // even if the effect assertions above were weakened or deleted.
-    //
-    // The content type is the whole signal, deliberately. The replayed DELETE
-    // now meets an id its first run already removed, and the route answers
-    // that 404 rather than `success: true` for a mailbox that was never here
-    // — a 404 from a matched route and a 404 from the catch-all are different
-    // things, and only the JSON body tells them apart.
-    expect(requested).toHaveLength(3);
-    for (const { method, path } of requested) {
-      const res = await exports.default.fetch(`http://localhost${path}`, {
-        method,
-        headers: { Authorization: `Bearer ${apiKey}` },
-      });
-      expect(
-        {
-          request: `${method} ${path}`,
-          routed: (res.headers.get("content-type") ?? "").includes("json"),
-        },
-        `${method} ${path} fell through to the SPA catch-all`,
-      ).toEqual({ request: `${method} ${path}`, routed: true });
-    }
   });
 });

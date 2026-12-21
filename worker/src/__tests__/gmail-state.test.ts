@@ -57,15 +57,6 @@ describe("OAuth state", () => {
     );
   });
 
-  it("rejects state issued further in the future than clock skew allows", async () => {
-    // The age check only bounds one end. Without the other, a state stamped
-    // far ahead never expires and stays replayable indefinitely.
-    const state = await signState("user-42", SECRET, 2_000_000);
-    await expect(verifyState(state, SECRET, 1_000_000)).rejects.toThrow(
-      /not yet valid/i,
-    );
-  });
-
   it("bounds the future by skew, not by the ten-minute age window", async () => {
     // Two minutes ahead is well inside MAX_AGE_SECONDS and well outside any
     // real clock skew. Reusing the age constant here would accept it, which

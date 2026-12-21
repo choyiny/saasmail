@@ -8,26 +8,16 @@ import {
   vi,
 } from "vitest";
 import { env } from "cloudflare:workers";
-import { drizzle } from "drizzle-orm/d1";
-import { schema } from "../db/schema";
 import { gmailAccounts } from "../db/gmail-accounts.schema";
 import { senderIdentities } from "../db/sender-identities.schema";
 import { emails } from "../db/emails.schema";
 import { encryptSecret } from "../lib/crypto";
 import { getDb, applyMigrations, cleanDb } from "./helpers";
-import { syncAllGmailAccounts } from "../lib/gmail/sync";
+import worker from "../index";
 
 // 32 bytes ("0123456789abcdef" twice), base64-encoded — matches
 // TOKEN_ENCRYPTION_KEY in vitest.config.test.ts.
 const KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
-
-function fakeCtx(): ExecutionContext {
-  return {
-    waitUntil: () => {},
-    passThroughOnException: () => {},
-    props: {},
-  } as unknown as ExecutionContext;
-}
 
 function b64url(s: string) {
   return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -102,36 +92,13 @@ afterEach(() => {
 });
 
 /**
- * `worker/src/index.ts`'s `scheduled` export invokes Gmail sync by
- * constructing `drizzle(env.DB, { schema })` and calling
- * `syncAllGmailAccounts(db, env, ctx)` inside its own `ctx.waitUntil`,
- * isolated behind its own `.catch()` — see `handleScheduled(...).catch(...)`
- * just above it in that file for the existing sequence-dispatch precedent
- * this mirrors.
- *
- * Invoking the worker's exported `scheduled()` directly (the real path) was
- * tried first, using both a hand-rolled `ExecutionContext` and (attempting)
- * `cloudflare:test`'s `createExecutionContext`/`waitOnExecutionContext`
- * helpers. Neither works here:
- *   - `cloudflare:test` is not importable in this project's Vitest config
- *     (`Cannot find package 'cloudflare:test'` — `helpers.ts` and every
- *     other test in this suite use `cloudflare:workers`'s `exports`/`env`
- *     instead, and that module is evidently not wired up).
- *   - Calling `exports.default.scheduled(event, env, fakeCtx)` executes (the
- *     handler itself logs that `ctx.waitUntil` is a function of the right
- *     shape), but the `Promise` handed to that `ctx.waitUntil` never runs to
- *     completion on the caller's side: zero rows are ingested, zero calls
- *     reach the stubbed `fetch`, and the callback array captured by the
- *     fake `ctx.waitUntil` closure stays empty — `exports` crosses a real
- *     RPC boundary, and a plain object's methods don't survive that the way
- *     a genuine `ExecutionContext` capability would.
- *
- * So this test exercises `syncAllGmailAccounts` the same way `index.ts`
- * calls it — directly, not through the exported `scheduled()` — which is
- * the documented fallback for this exact situation.
+ * Runs the Worker's real `scheduled()` export in-process (imported from
+ * `../index`, not through the `exports` RPC boundary, so the promise it hands
+ * to `ctx.waitUntil` can be awaited here). Taking the Gmail sync out of the
+ * cron tick makes this test fail.
  */
-describe("Gmail sync as the scheduled handler invokes it", () => {
-  it("ingests a Gmail message via syncAllGmailAccounts(drizzle(env.DB, {schema}), env, ctx)", async () => {
+describe("Gmail sync on the cron tick", () => {
+  it("scheduled() ingests a new Gmail message and advances the account's cursor", async () => {
     const now = Math.floor(Date.now() / 1000);
     await getDb()
       .insert(gmailAccounts)
@@ -165,10 +132,20 @@ describe("Gmail sync as the scheduled handler invokes it", () => {
       }),
     });
 
-    const cloudflareEnv = env as unknown as CloudflareBindings;
-    const db = drizzle(cloudflareEnv.DB, { schema });
-
-    await syncAllGmailAccounts(db, cloudflareEnv, fakeCtx());
+    const waits: Promise<unknown>[] = [];
+    const ctx = {
+      waitUntil: (p: Promise<unknown>) => {
+        waits.push(p);
+      },
+      passThroughOnException: () => {},
+      props: {},
+    } as unknown as ExecutionContext;
+    await worker.scheduled(
+      { cron: "*/5 * * * *", scheduledTime: Date.now() } as ScheduledEvent,
+      env as unknown as CloudflareBindings,
+      ctx,
+    );
+    await Promise.all(waits);
 
     const rows = await getDb().select().from(emails);
     expect(rows).toHaveLength(1);

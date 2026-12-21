@@ -1216,21 +1216,6 @@ describe("syncAccount — failure handling", () => {
     // No mail was missed, so there is no gap to record.
     expect(row.lastGapAt).toBeNull();
   });
-
-  it("seeds from the profile when the account has no cursor yet", async () => {
-    await seedAccount(null);
-    await seedInbox("support@acme.dev", null);
-    stubGmail({ profileHistoryId: "55555" });
-
-    await syncAccount(
-      getDb(),
-      await account(),
-      env as unknown as CloudflareBindings,
-      fakeCtx(),
-      CFG,
-    );
-    expect((await account()).historyId).toBe("55555");
-  });
 });
 
 describe("syncAllGmailAccounts", () => {

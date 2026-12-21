@@ -59,13 +59,14 @@ function fakeCtx(): ExecutionContext {
 function mime(opts: {
   from: string;
   to: string;
-  messageId: string;
+  /** Omitted: the message carries no Message-ID header. */
+  messageId?: string;
   subject?: string;
 }) {
   return [
     `From: ${opts.from}`,
     `To: ${opts.to}`,
-    `Message-ID: ${opts.messageId}`,
+    ...(opts.messageId ? [`Message-ID: ${opts.messageId}`] : []),
     `Date: Tue, 14 Oct 2025 10:00:00 +0000`,
     `Subject: ${opts.subject ?? "Hello from Outlook"}`,
     `Content-Type: text/plain; charset=utf-8`,
@@ -348,6 +349,40 @@ describe("Outlook live sync", () => {
     await run();
 
     expect(await getDb().select().from(sentEmails)).toHaveLength(1);
+  });
+
+  it("mirrors a Sent Items message with no Message-ID once when two overlapping ticks read the same cursor", async () => {
+    // Both runs reach the echo SELECTs before either has inserted. With no
+    // Message-ID there is nothing for the mirror's Message-ID check to match,
+    // so only the unique index on (outlook_message_id, from_address) and the
+    // conflict-aware insert keep the message off the timeline twice.
+    stubGraph({
+      sent: [[{ id: "s-race" }]],
+      mimes: {
+        "s-race": mime({
+          from: MAILBOX,
+          to: "customer@example.com",
+        }),
+      },
+    });
+
+    const row = await account();
+    const tick = () =>
+      syncOutlookAccount(
+        getDb(),
+        row,
+        env as unknown as CloudflareBindings,
+        fakeCtx(),
+        CFG,
+      );
+    const [a, b] = await Promise.all([tick(), tick()]);
+
+    const sent = await getDb().select().from(sentEmails);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].outlookMessageId).toBe("s-race");
+    expect(a.mirrored + b.mirrored).toBe(1);
+    expect(a.skipped + b.skipped).toBe(1);
+    expect(a.failed + b.failed).toBe(0);
   });
 
   it("re-reads from the last sync when Graph has expired the delta link — no gap", async () => {

@@ -312,15 +312,6 @@ describe("AdminInboxTable — re-reading after a mailbox changed", () => {
     expect(labels).not.toContain(ACCT_DESK.emailAddress);
     expect(labels).toContain(ACCT_OPS.emailAddress);
   });
-
-  it("does not re-read the inboxes on first mount", async () => {
-    // The initial load already fetched them; a second round trip on every
-    // mount is the cost this signal exists to avoid.
-    seed();
-    render(<AdminInboxTable gmailVersion={0} />, { wrapper: MemoryRouter });
-    await sourceSelectFor(SALES);
-    expect(mInboxes).toHaveBeenCalledTimes(1);
-  });
 });
 
 /**

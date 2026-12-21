@@ -1026,10 +1026,17 @@ describe("ingestParsedEmail — a failure part-way through", () => {
    * does not finish, which nothing pinned before.
    */
   async function ingest(opts: Parameters<typeof buildRawEmail>[0]) {
-    const rawBytes = await new Response(buildRawEmail(opts)).arrayBuffer();
+    return ingestRaw(buildRawEmail(opts), opts);
+  }
+
+  async function ingestRaw(
+    raw: string,
+    envelope: { from: string; to: string },
+  ) {
+    const rawBytes = await new Response(raw).arrayBuffer();
     const parsed = await parseRaw(rawBytes, {
-      from: opts.from,
-      to: opts.to,
+      from: envelope.from,
+      to: envelope.to,
     });
     const waitUntilCalls: Promise<unknown>[] = [];
     const outcome = await ingestParsedEmail(
@@ -1053,28 +1060,60 @@ describe("ingestParsedEmail — a failure part-way through", () => {
     },
   };
 
-  it("leaves no orphaned attachment row when storing the bytes fails", async () => {
-    // The R2 put and the `attachments` insert used to commit BEFORE the
-    // `emails` row. A failure in between left a row pointing at an email
-    // that does not exist — unreachable by every delete path, because they
-    // all find attachments by an email or a person.
+  it("removes the attachments already stored when a later one fails to store", async () => {
+    // The first attachment's bytes and row are written before the second
+    // attachment's R2 put fails, so the message is not stored and what was
+    // written for it must go again: nothing else can find a row or an object
+    // whose email does not exist.
+    const mixed = "bnd-two";
+    const raw = [
+      "From: jane@example.com",
+      "To: support@acme.dev",
+      "Subject: Two files",
+      "Message-ID: <two-files@example.com>",
+      `Content-Type: multipart/mixed; boundary="${mixed}"`,
+      "",
+      `--${mixed}`,
+      "Content-Type: text/plain; charset=utf-8",
+      "",
+      "plain body",
+      ...["first.bin", "second.bin"].flatMap((name) => [
+        `--${mixed}`,
+        `Content-Type: application/octet-stream; name="${name}"`,
+        "Content-Transfer-Encoding: base64",
+        `Content-Disposition: attachment; filename="${name}"`,
+        "",
+        btoa(`bytes of ${name}`),
+      ]),
+      `--${mixed}--`,
+    ].join("\r\n");
+
+    const bucket = env.R2 as R2Bucket;
+    const keysBefore = (await bucket.list()).objects.map((o) => o.key);
+    const realPut = bucket.put.bind(bucket);
+    const putKeys: string[] = [];
     const put = vi
-      .spyOn(env.R2 as R2Bucket, "put")
-      .mockRejectedValue(new Error("R2 unavailable"));
+      .spyOn(bucket, "put")
+      .mockImplementation(async (key, value, options) => {
+        putKeys.push(key);
+        if (key.endsWith("/second.bin")) throw new Error("R2 unavailable");
+        return realPut(key, value, options);
+      });
     try {
       await expect(
-        ingest({ ...withAttachment, messageId: "<orphan@example.com>" }),
+        ingestRaw(raw, { from: "jane@example.com", to: "support@acme.dev" }),
       ).rejects.toThrow(/R2 unavailable/);
     } finally {
       put.mockRestore();
     }
 
-    // This fork writes the files before the row (so a JMAP Email never gains
-    // a blobId after a client has seen it): the message is not stored, the
-    // sender's retry delivers it, and nothing dangles.
-    const emailRows = await getDb().select().from(emails);
-    expect(emailRows).toHaveLength(0);
+    // The failure came after the first attachment was fully stored.
+    expect(putKeys).toHaveLength(2);
+    expect(putKeys[0]).toMatch(/\/first\.bin$/);
+
+    expect(await getDb().select().from(emails)).toHaveLength(0);
     expect(await getDb().select().from(attachments)).toHaveLength(0);
+    expect((await bucket.list()).objects.map((o) => o.key)).toEqual(keysBefore);
   });
 
   it("still completes the ingest when cancelling sequences fails", async () => {

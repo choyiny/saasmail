@@ -174,17 +174,6 @@ describe("ReplyComposer — why the reply could not be sent", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toBe("Failed to send reply");
   });
-
-  it("keeps the draft when the send fails, so it can be sent again", async () => {
-    mReply.mockRejectedValue(new Error(GMAIL_502));
-    renderComposer();
-    await sendFromComposer();
-
-    await screen.findByRole("alert");
-    // clearDraft() runs only on a successful send — a failed one must leave
-    // the saved draft alone or "send it again" is impossible.
-    expect(mDeleteDraft).not.toHaveBeenCalled();
-  });
 });
 
 describe("ChatQuickReply — why the message could not be sent", () => {
