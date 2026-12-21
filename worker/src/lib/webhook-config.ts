@@ -15,13 +15,13 @@ export const WEBHOOK_EVENTS = [
   "message.failed",
 ] as const;
 export type WebhookEvent = (typeof WEBHOOK_EVENTS)[number];
-/** The events about mail sent from here: queued, retried and logged. */
+/** The events about mail sent from here (`message.received` is about mail that arrived). */
 export type OutboundWebhookEvent = Exclude<WebhookEvent, "message.received">;
 
 /** A config saved before the event list existed sends only this. */
 const DEFAULT_EVENTS: WebhookEvent[] = ["message.received"];
 
-/** Final failures in a row that pause the outbound events. */
+/** Final failures in a row that pause every event. */
 export const AUTO_DISABLE_AFTER = 20;
 
 export interface WebhookConfig {
@@ -31,7 +31,7 @@ export interface WebhookConfig {
   /** Goes up on every save and re-enable; a delivery of another one is cancelled. */
   generation: number;
   enabledAt: number | null;
-  /** Set when the outbound events were paused after repeated failures. */
+  /** Set when every event was paused after repeated failures. */
   disabledAt: number | null;
   disabledReason: string | null;
 }
@@ -54,16 +54,13 @@ function numberOrNull(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-/**
- * Whether the config sends this event. A paused config still sends
- * `message.received`, which never counts toward the pause.
- */
+/** Whether the config sends this event: ticked, and not paused. */
 export function webhookWants(
   config: WebhookConfig | null,
   event: WebhookEvent,
 ): boolean {
   if (!config || !config.events.includes(event)) return false;
-  return event === "message.received" || config.disabledAt === null;
+  return config.disabledAt === null;
 }
 
 /** Read the single global webhook config. null = unconfigured/disabled/malformed. */
@@ -218,7 +215,7 @@ const SAME_GENERATION = (generation: number) =>
 
 /**
  * After a delivery of `generation` ended failed: the statement that adds 1 to
- * the config's `failStreak` and, at `AUTO_DISABLE_AFTER`, pauses the outbound
+ * the config's `failStreak` and, at `AUTO_DISABLE_AFTER`, pauses the webhook
  * events, in one statement, for the caller to batch with the row's own
  * transition (it changes nothing unless `when` holds). Concurrent failures
  * therefore pause once, and a stale generation never touches a newer save.

@@ -637,7 +637,7 @@ describe("Outlook sync and the fork's ingestion steps", () => {
         { object_id: `received:${seen.stored[0].id}`, op: "c" },
         { object_id: `received:${seen.stored[0].id}`, op: "u" },
       ]);
-      expect(seen.webhookCalls).toBe(1);
+      expect(seen.webhooksQueued).toBe(1);
       expect(seen.ruleMatches).toBe(1);
       expect(seen.suggestedReplies).toBe(1);
       expect(seen.pushes).toBeGreaterThan(0);
@@ -680,8 +680,8 @@ describe("Outlook sync and the fork's ingestion steps", () => {
       expect(seen.snoozed).toBe(true);
       expect(seen.audit).toEqual([]);
       expect(seen.pushes).toBe(0);
-      expect(seen.webhookCalls).toBe(0);
-      // Push, webhook and forward all start in the background: none did.
+      expect(seen.webhooksQueued).toBe(0);
+      // Push and forward start in the background: neither did.
       expect(seen.backgroundTasks).toBe(0);
       expect(seen.sequenceStatus).toBe("active");
     } finally {

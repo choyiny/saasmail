@@ -14,6 +14,7 @@ import {
   webhookWants,
   type OutboundWebhookEvent,
   type WebhookConfig,
+  type WebhookEvent,
 } from "./webhook-config";
 import { signWebhookBody } from "./webhook-signature";
 
@@ -38,6 +39,11 @@ export interface WebhookPayload {
   attachments: WebhookAttachment[];
   auth: { spf: string | null; dkim: string | null; dmarc: string | null };
   url: string;
+  /**
+   * Stable across retries, also sent as `X-Postyard-Delivery` (and
+   * `X-SaaSMail-Delivery`). Absent on a Send test, which is not logged.
+   */
+  deliveryId?: string;
 }
 
 /** Pure: assemble the webhook body from already-parsed email data. */
@@ -128,7 +134,7 @@ export async function sendWebhook(
     config,
     JSON.stringify(payload),
     payload.event,
-    "deliveryId" in payload ? payload.deliveryId : null,
+    payload.deliveryId ?? null,
     fetchImpl,
   );
 }
@@ -177,31 +183,8 @@ async function postWebhook(
   }
 }
 
-/** Fire-and-forget delivery off the ingest path. No-op when unconfigured. */
-export function deliverWebhook(
-  db: DrizzleD1Database<any>,
-  ctx: ExecutionContext,
-  payload: WebhookPayload,
-): void {
-  ctx.waitUntil(
-    (async () => {
-      try {
-        const config = await getWebhookConfig(db);
-        if (!config || !webhookWants(config, "message.received")) return;
-        const result = await sendWebhook(config, payload);
-        if (!result.ok) {
-          console.warn(
-            `Webhook delivery failed: ${result.status ?? result.error}`,
-          );
-        }
-      } catch (err) {
-        console.warn("Webhook delivery error:", err);
-      }
-    })(),
-  );
-}
-
-// --- Outbound events: recorded in `webhook_deliveries`, sent from EMAIL_QUEUE.
+// --- Every event from ingest or a send: recorded in `webhook_deliveries`,
+// sent from EMAIL_QUEUE.
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = DrizzleD1Database<any>;
@@ -345,17 +328,77 @@ export function webhookIntent(
     message: input.message,
     ...(input.delivery ? { delivery: input.delivery } : {}),
   };
+  const statement = insertDelivery(db, config, {
+    deliveryId,
+    sourceKey,
+    event: input.event,
+    messageId: input.message.id,
+    body: JSON.stringify(payload),
+    frozen: opts.frozen ?? false,
+    guard: opts.guard,
+    now,
+  });
+  return { deliveryId, statement };
+}
+
+/** The guarded insert of one `pending` row; a repeated `sourceKey` inserts nothing. */
+function insertDelivery(
+  db: Db,
+  config: WebhookConfig,
+  row: {
+    deliveryId: string;
+    sourceKey: string;
+    event: WebhookEvent;
+    messageId: string;
+    body: string;
+    frozen: boolean;
+    guard?: SQL;
+    now: number;
+  },
+) {
   // Every column, in the schema's order.
-  const statement = db
+  return db
     .insert(webhookDeliveries)
     .select(
-      sql`SELECT ${deliveryId}, ${sourceKey}, ${input.event}, ${input.message.id}, ${config.generation},
-                 ${JSON.stringify(payload)}, ${opts.frozen ? 1 : 0}, 'pending', 0, NULL, NULL, NULL, ${now}, ${now}, NULL
-           WHERE ${opts.guard ?? sql`1`}`,
+      sql`SELECT ${row.deliveryId}, ${row.sourceKey}, ${row.event}, ${row.messageId}, ${config.generation},
+                 ${row.body}, ${row.frozen ? 1 : 0}, 'pending', 0, NULL, NULL, NULL, ${row.now}, ${row.now}, NULL
+           WHERE ${row.guard ?? sql`1`}`,
     )
     .onConflictDoNothing({ target: webhookDeliveries.sourceKey })
     .returning({ id: webhookDeliveries.id });
-  return { deliveryId, statement };
+}
+
+/**
+ * `message.received` for a stored inbound message: recorded and queued like
+ * the send events, so it is retried, listed and held while paused; its
+ * failures never count toward the pause (see `failDelivery`).
+ * The body is `payload` plus its `deliveryId`, final from the start (no
+ * freeze step). Nothing when the event is not wanted, while paused, or in
+ * demo mode; a second call for the same email records nothing. Never throws.
+ */
+export async function recordReceivedWebhook(
+  env: CloudflareBindings,
+  db: Db,
+  payload: WebhookPayload,
+): Promise<void> {
+  try {
+    if (isDemoMode(env)) return;
+    const config = await getWebhookConfig(db);
+    if (!config || !webhookWants(config, "message.received")) return;
+    const deliveryId = `wd_${nanoid()}`;
+    const inserted = await insertDelivery(db, config, {
+      deliveryId,
+      sourceKey: `received:${payload.id}`,
+      event: "message.received",
+      messageId: payload.id,
+      body: JSON.stringify({ ...payload, deliveryId }),
+      frozen: true,
+      now: nowSeconds(),
+    });
+    if (inserted.length > 0) await dispatchWebhook(env, deliveryId);
+  } catch (err) {
+    console.error(`[webhook] message.received not recorded:`, err);
+  }
 }
 
 /**
@@ -593,7 +636,8 @@ async function finishDelivery(
 }
 
 /**
- * A final failure, counted toward the pause in the same transaction when
+ * A final failure, counted toward the pause (except a `message.received`
+ * delivery) in the same transaction when
  * this call made it: a D1 error leaves both undone (the row stays pending).
  */
 async function failDelivery(
@@ -610,13 +654,18 @@ async function failDelivery(
     guard,
     fields,
     now,
+    // A received message never counts toward the pause: whether a receiver
+    // accepts it can depend on its content, which the sender chooses, and
+    // the pause also stops the events about mail sent from here.
     (done) =>
       failureStatement(
         db,
         row.generation,
         { status: fields.lastStatus, error: fields.lastError },
         now,
-        done,
+        sql`${done} AND NOT EXISTS (SELECT 1 FROM webhook_deliveries AS wr
+                                    WHERE wr.id = ${row.id}
+                                      AND wr.event = 'message.received')`,
       ),
   );
   if (!finished) return false;
@@ -732,7 +781,7 @@ export async function runWebhookDelivery(
     const config = await getWebhookConfig(db);
     if (
       !config ||
-      !webhookWants(config, row.event as OutboundWebhookEvent) ||
+      !webhookWants(config, row.event as WebhookEvent) ||
       config.generation !== row.generation
     ) {
       // Unticked, paused, or saved since (the URL or secret may differ).

@@ -27,7 +27,7 @@ const ConfigResponse = z.object({
   url: z.string(),
   hasSecret: z.boolean(),
   events: z.array(EventSchema),
-  /** Set while the outbound events are paused after repeated failures. */
+  /** Set while every event is paused after repeated failures. */
   disabledAt: z.number().nullable(),
   disabledReason: z.string().nullable(),
 });
@@ -49,7 +49,7 @@ const getRoute = createRoute({
   path: "/",
   tags: ["Webhook"],
   description:
-    "Get the global outbound webhook config: destination URL, whether a signing secret is set, the events it sends, and whether its delivery events are paused. Admin only.",
+    "Get the global outbound webhook config: destination URL, whether a signing secret is set, the events it sends, and whether its events are paused. Admin only.",
   responses: { ...json200Response(ConfigResponse, "Webhook config") },
 });
 
@@ -119,7 +119,7 @@ const enableRoute = createRoute({
   path: "/enable",
   tags: ["Webhook"],
   description:
-    "Re-enable the outbound delivery events after they were paused for repeated failures. Deliveries recorded before are not sent. Admin only.",
+    "Re-enable the webhook events after they were paused for repeated failures. Deliveries recorded before are not sent. Admin only.",
   responses: {
     500: { description: "Internal server error" },
     ...json200Response(ConfigResponse, "Re-enabled"),
@@ -160,7 +160,7 @@ const deliveriesRoute = createRoute({
   path: "/deliveries",
   tags: ["Webhook"],
   description:
-    "The latest outbound webhook deliveries (message.sent, message.bounced, ...), newest first, kept 7 days. message.received is not logged. Admin only.",
+    "The latest webhook deliveries (message.received, message.sent, message.bounced, ...), newest first, kept 7 days. No address, subject or body. Admin only.",
   request: {
     query: z.object({
       limit: z.coerce.number().int().min(1).max(100).optional(),

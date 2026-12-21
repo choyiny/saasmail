@@ -29,7 +29,7 @@ import { sql } from "drizzle-orm";
 import { getWebhookConfig, recordFailure } from "../lib/webhook-config";
 import {
   buildWebhookPayload,
-  deliverWebhook,
+  recordReceivedWebhook,
   recordSendWebhook,
   runWebhookDelivery,
   sweepWebhookDeliveries,
@@ -77,7 +77,7 @@ describe("outbound delivery edges", () => {
     vi.unstubAllGlobals();
   });
 
-  it("pauses after 20 deliveries the consumer failed, once, cancels the next pending one, records no more, and still sends message.received", async () => {
+  it("pauses after 20 deliveries the consumer failed, once, cancels the next pending one, records no more, message.received included", async () => {
     await configureWebhook(["message.received", "message.sent"]);
     for (let i = 1; i <= 21; i += 1) await recordSent(`se-${i}`);
     expect(queue.sent).toHaveLength(21);
@@ -117,15 +117,10 @@ describe("outbound delivery edges", () => {
     expect(queue.sent).toEqual([]);
     expect(await deliveryRows()).toHaveLength(21);
 
-    // ...and message.received keeps its single inline attempt.
-    const inbound = scriptedFetch([200]);
-    vi.stubGlobal("fetch", inbound);
-    const waits: Promise<unknown>[] = [];
-    deliverWebhook(
+    // ...and neither does message.received.
+    await recordReceivedWebhook(
+      bindings,
       getDb(),
-      {
-        waitUntil: (p: Promise<unknown>) => waits.push(p),
-      } as unknown as ExecutionContext,
       buildWebhookPayload({
         emailId: "e-1",
         receivedAt: 1717459200,
@@ -140,8 +135,47 @@ describe("outbound delivery edges", () => {
         baseUrl: "https://mail.d.com",
       }),
     );
-    await Promise.all(waits);
-    expect(inbound).toHaveBeenCalledOnce();
+    expect(queue.sent).toEqual([]);
+    expect(await deliveryRows()).toHaveLength(21);
+  });
+
+  it("never pauses on failed message.received deliveries, whatever the receiver answers", async () => {
+    await configureWebhook(["message.received", "message.sent"]);
+    const received = (i: number) =>
+      buildWebhookPayload({
+        emailId: `e-${i}`,
+        receivedAt: 1717459200,
+        inbox: "support@postyard.test",
+        fromAddress: "stranger@example.com",
+        fromName: null,
+        subject: "Crafted",
+        bodyText: "content the receiver refuses",
+        conversationId: `conv-${i}`,
+        attachments: [],
+        auth: { spf: null, dkim: null, dmarc: null },
+        baseUrl: "https://mail.d.com",
+      });
+    for (let i = 1; i <= 25; i += 1) {
+      await recordReceivedWebhook(bindings, getDb(), received(i));
+    }
+    expect(queue.sent).toHaveLength(25);
+    const fetchImpl = scriptedFetch([400]);
+    for (const body of queue.sent) {
+      const msg = queueMessage(pointerOf(body));
+      await runWebhookDelivery(getDb(), bindings, msg, { fetchImpl });
+      expect(msg.ack).toHaveBeenCalledOnce();
+    }
+    expect(fetchImpl).toHaveBeenCalledTimes(25);
+    expect(
+      (await deliveryRows()).filter((r) => r.status === "failed"),
+    ).toHaveLength(25);
+
+    // Not paused: the events about sent mail still go out.
+    const cfg = await getWebhookConfig(getDb());
+    expect(cfg?.disabledAt).toBeNull();
+    queue.sent.length = 0;
+    await recordSent("se-after");
+    expect(queue.sent).toHaveLength(1);
   });
 
   it("pauses after 20 failures in a row even when the earlier ones were pruned from the log", async () => {

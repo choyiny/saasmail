@@ -11,7 +11,7 @@ import { inboxPermissions } from "../db/inbox-permissions.schema";
 import { setRejectUnknownRecipients } from "../lib/inbound-rejection";
 import { splitSubaddress } from "../lib/inbound/subaddress";
 import { selectMatchingRules, runMatchedRules } from "../lib/rules/evaluate";
-import { deliverWebhook } from "../lib/webhook-delivery";
+import { recordReceivedWebhook } from "../lib/webhook-delivery";
 import { forwardInbound } from "../lib/inbound-forward";
 import { wakeConversation } from "../lib/messages/conversation-state";
 import { cancelSequencesForPerson } from "../lib/cancel-sequence";
@@ -30,7 +30,10 @@ vi.mock("../lib/rules/evaluate", async (importOriginal) => {
 vi.mock("../lib/webhook-delivery", async (importOriginal) => {
   const original =
     await importOriginal<typeof import("../lib/webhook-delivery")>();
-  return { ...original, deliverWebhook: vi.fn(original.deliverWebhook) };
+  return {
+    ...original,
+    recordReceivedWebhook: vi.fn(original.recordReceivedWebhook),
+  };
 });
 vi.mock("../lib/inbound-forward", async (importOriginal) => {
   const original =
@@ -168,7 +171,7 @@ describe("ingest — test inboxes", () => {
     expect(scoreInbound).not.toHaveBeenCalled();
     expect(selectMatchingRules).not.toHaveBeenCalled();
     expect(runMatchedRules).not.toHaveBeenCalled();
-    expect(deliverWebhook).not.toHaveBeenCalled();
+    expect(recordReceivedWebhook).not.toHaveBeenCalled();
     expect(forwardInbound).not.toHaveBeenCalled();
     expect(wakeConversation).not.toHaveBeenCalled();
     expect(cancelSequencesForPerson).not.toHaveBeenCalled();
@@ -180,7 +183,7 @@ describe("ingest — test inboxes", () => {
     await addInbox(NORMAL_INBOX, "mail");
     await deliver(NORMAL_INBOX, "m1");
     expect(selectMatchingRules).toHaveBeenCalled();
-    expect(deliverWebhook).toHaveBeenCalled();
+    expect(recordReceivedWebhook).toHaveBeenCalled();
     expect(forwardInbound).toHaveBeenCalled();
     expect(cancelSequencesForPerson).toHaveBeenCalled();
   });
@@ -325,7 +328,7 @@ describe("ingest — plus addresses of a normal inbox", () => {
       expect.objectContaining({ inbox: NORMAL_INBOX }),
     );
     expect(scoreInbound).toHaveBeenCalled();
-    expect(deliverWebhook).toHaveBeenCalled();
+    expect(recordReceivedWebhook).toHaveBeenCalled();
     expect(forwardInbound).toHaveBeenCalled();
   });
 

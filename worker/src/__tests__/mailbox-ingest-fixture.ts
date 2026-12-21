@@ -1,4 +1,3 @@
-import { vi } from "vitest";
 import { env } from "cloudflare:workers";
 import { eq, sql } from "drizzle-orm";
 import { emails } from "../db/emails.schema";
@@ -24,7 +23,8 @@ const HOOK_URL = "https://hook.example.com/inbound";
  * whether a Gmail or Outlook sync ran it: a webhook, a rule, the spam filter,
  * a forward, an autodraft inbox with a model, push, a snoozed conversation and
  * an active sequence for the sender. Call after the provider's fetch stub is
- * in place; the webhook is recorded here and every other fetch goes to it.
+ * in place; every fetch goes to it, and the webhook's queued deliveries are
+ * counted.
  */
 export async function armLiveSteps(opts: { inbox: string; sender: string }) {
   const db = getDb();
@@ -94,19 +94,6 @@ export async function armLiveSteps(opts: { inbox: string; sender: string }) {
     await db.all<{ id: string }>(sql`SELECT id FROM audit_events`)
   ).map((row) => row.id);
 
-  const webhookCalls: string[] = [];
-  const inner = globalThis.fetch;
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (String(input) === HOOK_URL) {
-        webhookCalls.push(String(input));
-        return new Response(null, { status: 200 });
-      }
-      return inner(input, init);
-    }),
-  );
-
   const mutableEnv = env as unknown as Record<string, unknown>;
   const saved = {
     queue: mutableEnv.EMAIL_QUEUE,
@@ -171,7 +158,8 @@ export async function armLiveSteps(opts: { inbox: string; sender: string }) {
         emailChanges,
         audit: audit.map((row) => row.action),
         backgroundTasks: background.length,
-        webhookCalls: webhookCalls.length,
+        webhooksQueued: queued.filter((m) => m.type === "webhook_delivery")
+          .length,
         suggestedReplies: queued.filter((m) => m.type === "suggest_reply")
           .length,
         pushes: pushes.length,

@@ -16,6 +16,7 @@ import { attachments } from "../db/attachments.schema";
 import { senderIdentities } from "../db/sender-identities.schema";
 import { blocklist } from "../db/blocklist.schema";
 import { setWebhookConfig } from "../lib/webhook-config";
+import { captureQueue, deliveryRows } from "./webhook-fixtures";
 import { eq } from "drizzle-orm";
 import { rules } from "../db/rules.schema";
 import { sequences } from "../db/sequences.schema";
@@ -480,11 +481,16 @@ describe("handleEmail — ctx wiring", () => {
 });
 
 describe("handleEmail — webhook delivery", () => {
+  let queue: ReturnType<typeof captureQueue>;
+  beforeEach(() => {
+    queue = captureQueue();
+  });
   afterEach(() => {
+    queue.restore();
     vi.unstubAllGlobals();
   });
 
-  it("POSTs to the configured webhook URL when one is set", async () => {
+  it("records and queues one message.received delivery when a URL is set, without a POST of its own", async () => {
     await setWebhookConfig(
       getDb(),
       { url: "https://hook.example.com/inbound", secret: null },
@@ -501,8 +507,16 @@ describe("handleEmail — webhook delivery", () => {
       messageId: "<m1@example.com>",
     });
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toBe("https://hook.example.com/inbound");
+    expect(fetchMock).not.toHaveBeenCalled();
+    const rows = await deliveryRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      event: "message.received",
+      status: "pending",
+    });
+    expect(queue.sent).toEqual([
+      { type: "webhook_delivery", deliveryId: rows[0].id },
+    ]);
   });
 });
 

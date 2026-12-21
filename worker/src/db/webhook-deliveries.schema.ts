@@ -7,9 +7,8 @@ import {
 } from "drizzle-orm/sqlite-core";
 
 /**
- * The delivery log of the outbound webhook events (docs/webhooks.md): one row
- * per event, retried through `EMAIL_QUEUE`. `message.received` keeps its
- * single inline attempt and writes no row. Finished rows are pruned after 7
+ * The delivery log of the webhook events (docs/webhooks.md): one row per
+ * event, retried through `EMAIL_QUEUE`. Finished rows are pruned after 7
  * days.
  */
 export const webhookDeliveries = sqliteTable(
@@ -17,10 +16,10 @@ export const webhookDeliveries = sqliteTable(
   {
     /** The deliveryId sent in the `X-Postyard-Delivery` (and `X-SaaSMail-Delivery`) header and the body. */
     id: text("id").primaryKey(),
-    /** `sent:<sent_emails.id>:<event>` or `delivery:<delivery_events.id>`. */
+    /** `sent:<sent_emails.id>:<event>`, `delivery:<delivery_events.id>` or `received:<emails.id>`. */
     sourceKey: text("source_key").notNull(),
     event: text("event").notNull(),
-    /** `sent_emails.id`. No address and no subject outside the payload. */
+    /** `sent_emails.id`, or `emails.id` for `message.received`. No address and no subject outside the payload. */
     messageId: text("message_id").notNull(),
     /** The config generation it was recorded under. */
     generation: integer("generation").notNull(),

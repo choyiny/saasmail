@@ -27,10 +27,11 @@ import {
   queueMessage,
   scriptedFetch,
 } from "./webhook-fixtures";
+import { emails } from "../db/emails.schema";
 import { webhookDeliveries } from "../db/webhook-deliveries.schema";
+import { handleEmail } from "../email-handler";
 import {
   buildWebhookPayload,
-  deliverWebhook,
   recordSendWebhook,
   runWebhookDelivery,
   sendWebhook,
@@ -553,49 +554,66 @@ describe("outbound delivery job", () => {
   });
 });
 
-describe("message.received keeps its single inline attempt", () => {
+describe("message.received through the queued deliveries", () => {
+  let queue: ReturnType<typeof captureQueue>;
+
   beforeAll(applyMigrations);
   beforeEach(async () => {
     await cleanDb();
+    (env as any).DEMO_MODE = "0";
+    queue = captureQueue();
   });
-  afterEach(() => vi.unstubAllGlobals());
-
-  const payload = buildWebhookPayload({
-    emailId: "e-1",
-    receivedAt: 1717459200,
-    inbox: "support@postyard.test",
-    fromAddress: "jane@example.com",
-    fromName: null,
-    subject: "Hi",
-    bodyText: "hello",
-    conversationId: "conv1",
-    attachments: [],
-    auth: { spf: null, dkim: null, dmarc: null },
-    baseUrl: "https://mail.d.com",
+  afterEach(() => {
+    queue.restore();
+    vi.unstubAllGlobals();
   });
 
-  async function deliverOnce() {
-    const fetchMock = scriptedFetch([500]);
-    vi.stubGlobal("fetch", fetchMock);
-    const calls: Promise<unknown>[] = [];
-    deliverWebhook(
-      getDb(),
+  const INBOX = "support@postyard.test";
+
+  /** One inbound message through the live handler, its background settled. */
+  async function receive(messageId = "<in-1@example.com>") {
+    const raw = [
+      "From: Jane Doe <jane@example.com>",
+      `To: ${INBOX}`,
+      "Subject: Order question",
+      `Message-ID: ${messageId}`,
+      "Authentication-Results: mx.example.com; spf=pass; dkim=pass; dmarc=pass",
+      'Content-Type: multipart/mixed; boundary="mix"',
+      "",
+      "--mix",
+      "Content-Type: text/plain; charset=utf-8",
+      "",
+      "Where is my order? " + "x".repeat(400),
+      "--mix",
+      'Content-Type: text/plain; name="note.txt"',
+      "Content-Transfer-Encoding: base64",
+      'Content-Disposition: attachment; filename="note.txt"',
+      "",
+      btoa("hello"),
+      "--mix--",
+    ].join("\r\n");
+    const waits: Promise<unknown>[] = [];
+    await handleEmail(
       {
-        waitUntil: (p: Promise<unknown>) => calls.push(p),
+        from: "jane@example.com",
+        to: INBOX,
+        raw: new Response(raw).body!,
+        rawSize: raw.length,
+        headers: new Headers(),
+        setReject: vi.fn(),
+        async forward() {},
+        async reply() {},
+      } as unknown as ForwardableEmailMessage,
+      bindings,
+      {
+        waitUntil: (p: Promise<unknown>) => void waits.push(p),
+        passThroughOnException() {},
       } as unknown as ExecutionContext,
-      payload,
     );
-    await Promise.all(calls);
-    return fetchMock;
+    await Promise.allSettled(waits);
   }
 
-  it("sends nothing when the event is unticked", async () => {
-    await configureWebhook(["message.sent"]);
-    expect(await deliverOnce()).not.toHaveBeenCalled();
-  });
-
-  it("makes one attempt and writes no row when ticked, even while paused", async () => {
-    await configureWebhook(["message.received", "message.sent"]);
+  async function pause() {
     const db = getDb();
     const [{ generation }] = await db.all<{ generation: number }>(
       sql`SELECT json_extract(value, '$.generation') AS generation FROM app_settings WHERE key = 'webhook'`,
@@ -604,13 +622,153 @@ describe("message.received keeps its single inline attempt", () => {
       await recordFailure(db, generation, { status: 500, error: null });
     }
     expect((await getWebhookConfig(db))?.disabledAt).not.toBeNull();
+  }
 
-    const fetchMock = await deliverOnce();
-    expect(fetchMock).toHaveBeenCalledOnce();
-    const headers = new Headers(fetchMock.mock.calls[0][1]?.headers);
+  it("records one pending row and queues it; a 503 then a 200 ends delivered, the same signed body both times", async () => {
+    await configureWebhook(["message.received"]);
+    await receive();
+
+    const [email] = await getDb().select().from(emails);
+    const rows = await deliveryRows();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      sourceKey: `received:${email.id}`,
+      event: "message.received",
+      messageId: email.id,
+      status: "pending",
+      attempts: 0,
+    });
+    const deliveryId = rows[0].id;
+    expect(queue.sent).toEqual([{ type: "webhook_delivery", deliveryId }]);
+
+    const fetchImpl = scriptedFetch([503, 200]);
+    const first = queueMessage({ type: "webhook_delivery", deliveryId }, 1);
+    await runWebhookDelivery(getDb(), bindings, first, { fetchImpl });
+    expect(first.retry).toHaveBeenCalledWith({ delaySeconds: 60 });
+    const second = queueMessage({ type: "webhook_delivery", deliveryId }, 2);
+    await runWebhookDelivery(getDb(), bindings, second, { fetchImpl });
+    expect(second.ack).toHaveBeenCalledOnce();
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    const [[url, init1], [, init2]] = fetchImpl.mock.calls;
+    expect(url).toBe(HOOK_URL);
+    const body = init2?.body as string;
+    expect(init1?.body).toBe(body);
+    const headers = new Headers(init2?.headers);
+    expect(headers.get("X-Postyard-Event")).toBe("message.received");
     expect(headers.get("X-SaaSMail-Event")).toBe("message.received");
-    expect(headers.has("X-SaaSMail-Delivery")).toBe(false);
+    expect(headers.get("X-Postyard-Delivery")).toBe(deliveryId);
+    expect(headers.get("X-SaaSMail-Delivery")).toBe(deliveryId);
+    const signature = await signWebhookBody(body, HOOK_SECRET);
+    expect(headers.get("X-Postyard-Signature")).toBe(signature);
+    expect(headers.get("X-SaaSMail-Signature")).toBe(signature);
+    expect(JSON.parse(body).deliveryId).toBe(deliveryId);
+
+    const [done] = await deliveryRows();
+    expect(done).toMatchObject({
+      status: "delivered",
+      attempts: 2,
+      lastStatus: 200,
+      payload: null,
+    });
+  });
+
+  it("sends the buildWebhookPayload body plus deliveryId, nothing else", async () => {
+    await configureWebhook(["message.received"]);
+    await receive();
+    const [email] = await getDb().select().from(emails);
+    const [row] = await deliveryRows();
+    const fetchImpl = scriptedFetch([200]);
+    await runWebhookDelivery(
+      getDb(),
+      bindings,
+      queueMessage({ type: "webhook_delivery", deliveryId: row.id }),
+      { fetchImpl },
+    );
+    const sent = JSON.parse(fetchImpl.mock.calls[0][1]?.body as string);
+    expect(sent).toEqual({
+      ...buildWebhookPayload({
+        emailId: email.id,
+        receivedAt: email.receivedAt,
+        inbox: INBOX,
+        fromAddress: "jane@example.com",
+        fromName: "Jane Doe",
+        subject: "Order question",
+        bodyText: email.bodyText,
+        conversationId: email.conversationId!,
+        attachments: [
+          { filename: "note.txt", contentType: "text/plain", size: 5 },
+        ],
+        auth: { spf: "pass", dkim: "pass", dmarc: "pass" },
+        baseUrl: bindings.BASE_URL,
+      }),
+      deliveryId: row.id,
+    });
+    expect(sent.textPreview).toHaveLength(280);
+  });
+
+  it("records nothing when the event is unticked", async () => {
+    await configureWebhook(["message.sent"]);
+    await receive();
+    expect(await getDb().select().from(emails)).toHaveLength(1);
     expect(await deliveryRows()).toEqual([]);
+    expect(queue.sent).toEqual([]);
+  });
+
+  it("records nothing while paused", async () => {
+    await configureWebhook(["message.received"]);
+    await pause();
+    await receive();
+    expect(await getDb().select().from(emails)).toHaveLength(1);
+    expect(await deliveryRows()).toEqual([]);
+    expect(queue.sent).toEqual([]);
+  });
+
+  it("records nothing in demo mode", async () => {
+    await configureWebhook(["message.received"]);
+    (env as any).DEMO_MODE = "1";
+    try {
+      await receive();
+    } finally {
+      (env as any).DEMO_MODE = "0";
+    }
+    expect(await deliveryRows()).toEqual([]);
+  });
+
+  it("records no second row for a redelivered message", async () => {
+    await configureWebhook(["message.received"]);
+    await receive();
+    await receive();
+    expect(await getDb().select().from(emails)).toHaveLength(1);
+    expect(await deliveryRows()).toHaveLength(1);
+    expect(queue.sent).toHaveLength(1);
+  });
+
+  it("is listed in GET /api/webhook/deliveries without its body", async () => {
+    await configureWebhook(["message.received"]);
+    await receive();
+    const [row] = await deliveryRows();
+    expect(row.payload).toContain("Where is my order?");
+    const { apiKey } = await createTestUser({ role: "admin" });
+    const res = await authFetch("/api/webhook/deliveries", { apiKey });
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(JSON.parse(text).deliveries).toEqual([
+      {
+        id: row.id,
+        event: "message.received",
+        messageId: row.messageId,
+        status: "pending",
+        attempts: 0,
+        lastStatus: null,
+        lastError: null,
+        createdAt: row.createdAt,
+        finishedAt: null,
+      },
+    ]);
+    expect(text).not.toContain("Where is my order?");
+    expect(text).not.toContain("jane@example.com");
+    expect(text).not.toContain("Order question");
   });
 });
 

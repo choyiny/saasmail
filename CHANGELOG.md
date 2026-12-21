@@ -148,6 +148,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`message.received` webhooks are retried.** Each received message's webhook is now recorded and sent from the queue like the delivery events: up to 4 attempts over about 36 minutes, listed under Recent deliveries, and held while the webhook is paused. A failed `message.received` delivery does not count toward the 20-failure pause. The body gains a `deliveryId` field and the request an `X-Postyard-Delivery` header with the same id on every retry: receivers should dedupe on `X-Postyard-Delivery`, since an event can now arrive more than once. See [Webhooks](docs/webhooks.md#headers-retries-and-dedupe).
+
 - **New look.** The default layout now follows the cite-met design system: a navy navigation rail and top band around a light work panel, Inter with IBM Plex Mono labels, an indigo accent, and a dark mode. Seven colour themes (Navy, Ink, Slate, Indigo, Forest, Claret, Paper) in Settings → Appearance (migration `0049`).
 - **Faster triage in the default layout.** Keyboard shortcuts (`?` lists them), the next conversation opens after archive or snooze, recipient suggestions and templates in compose, command palette actions, and swipe actions on phones.
 - **Layout settings follow your account.** The default layout's collapsed rail, conversation-list width, inbox sort and "Hide signatures in chat", and the Gmail and Outlook layouts' view settings, are saved to your account instead of one browser, so they are the same on every device. Values a browser had saved before are not carried over, so set them once more after upgrading. Dismissing the push-notification prompt and recent searches stay per device.

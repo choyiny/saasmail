@@ -21,7 +21,10 @@ import {
   computeFanoutTargets,
 } from "./lib/notification-fanout";
 import { sanitizeFilename } from "./lib/sanitize-filename";
-import { buildWebhookPayload, deliverWebhook } from "./lib/webhook-delivery";
+import {
+  buildWebhookPayload,
+  recordReceivedWebhook,
+} from "./lib/webhook-delivery";
 import { forwardInbound } from "./lib/inbound-forward";
 import { wakeConversation } from "./lib/messages/conversation-state";
 import { setSystemSpamState } from "./lib/messages/state";
@@ -497,13 +500,14 @@ export async function ingestParsedEmail(
     );
   }
 
-  // Best-effort outbound webhook for external automation (n8n / Make / etc.).
-  // No-op unless an admin has configured a destination URL. Mirrors the push
-  // fan-out: fire-and-forget via ctx.waitUntil so a slow/failing receiver
-  // never blocks ingestion. One event per received message (after dedupe).
-  deliverWebhook(
+  // The message.received webhook for external automation (n8n / Make / etc.).
+  // No-op unless an admin has configured a destination URL. Only recorded and
+  // queued here, after the email row is committed: the POST and its retries
+  // run from EMAIL_QUEUE, so a slow or failing receiver never blocks
+  // ingestion. One event per received message (after dedupe); never throws.
+  await recordReceivedWebhook(
+    env,
     db,
-    ctx,
     buildWebhookPayload({
       emailId,
       receivedAt: now,
@@ -527,7 +531,7 @@ export async function ingestParsedEmail(
   // inbox's configured destination through the outbound provider, because
   // Cloudflare Email Routing's own forwarding rules relay from IPs that Outlook
   // blocklists (550 5.7.1 S3150). See lib/inbound-forward.ts for the full
-  // rationale. Best-effort and non-blocking, like the webhook above — and it
+  // rationale. Best-effort and non-blocking — and, like the webhook above, it
   // sits after the blocklist and dedupe gates, so blocked senders and duplicate
   // deliveries are never forwarded.
   forwardInbound(env, ctx, {

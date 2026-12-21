@@ -281,9 +281,9 @@ export interface ForwardInboundParams extends Omit<
 /**
  * Fire-and-forget dispatch of the forwarded copy.
  *
- * Best-effort by design, mirroring `deliverWebhook`: it runs inside
- * `ctx.waitUntil` with its own try/catch, after the inbound message is already
- * durably stored, so a forwarding failure can never cost us the message.
+ * Best-effort by design: it runs inside `ctx.waitUntil` with its own
+ * try/catch, after the inbound message is already durably stored, so a
+ * forwarding failure can never cost us the message.
  *
  * There is no retry. `sendViaOutbox` needs a `sent_emails` row id and reloads
  * attachments from R2 filtered on `kind = "sent"`; a forward has neither, and

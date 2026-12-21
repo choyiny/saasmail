@@ -402,9 +402,9 @@ function WebhookSection() {
       <div className="p-5">
         <p className="text-[13px] text-text-secondary">
           Fire an HTTP <code className="font-code">POST</code> to n8n, Make or
-          similar whenever a new inbound message is received. Global, single
-          best-effort attempt, disabled by default. Events about sent mail are
-          opt-in and retried. With a signing secret set, requests carry an{" "}
+          similar whenever a new inbound message is received. Global, retried on
+          failure, disabled by default. Events about sent mail are opt-in. With
+          a signing secret set, requests carry an{" "}
           <code className="font-code">
             X-Postyard-Signature: sha256=&lt;hmac&gt;
           </code>{" "}
@@ -420,8 +420,8 @@ function WebhookSection() {
             <PauseCircle size={14} aria-hidden className="shrink-0" />
             <span className="min-w-0 flex-1">
               Delivery events paused after 20 failed deliveries
-              {paused.reason ? `: ${paused.reason}` : ""}. New inbound messages
-              are still sent.
+              {paused.reason ? `: ${paused.reason}` : ""}. Nothing is sent, new
+              inbound messages included, until you re-enable it.
             </span>
             <Button size="sm" onClick={onEnable} disabled={busy}>
               Re-enable
@@ -567,7 +567,7 @@ function WebhookSection() {
           </p>
           {deliveries.length === 0 ? (
             <p className="mt-1 text-xs text-text-tertiary">
-              No delivery events yet. Inbound messages are not listed.
+              No deliveries yet.
             </p>
           ) : (
             <div className="mt-2 overflow-x-auto">
