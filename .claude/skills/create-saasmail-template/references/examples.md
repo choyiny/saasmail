@@ -294,7 +294,7 @@ Welcome to {{productName?}}
 
 ```json
 {
-  "variables": ["name", "email", "unsubscribe_url"],
+  "variables": ["name", "email"],
   "optional": ["productName", "firstProjectUrl"],
   "sections": [
     {
@@ -307,8 +307,8 @@ Welcome to {{productName?}}
 ```
 
 Read that as a warning label, not a contract: on the sequence path nothing enforces
-`variables`, which is precisely why this template can get away with a bare
-`{{unsubscribe_url}}` that would fail every direct send.
+`variables`. `{{unsubscribe_url}}` is absent from it because saasmail supplies that
+one itself.
 
 Rules this template is obeying:
 
@@ -318,12 +318,8 @@ Rules this template is obeying:
 - **Everything else carries `?`.** `productName` and `firstProjectUrl` come from the
   enrollment's `variables`, which nothing validates — without `?` an enrollment that
   omitted them would mail `{{productName}}` verbatim.
-- **`{{unsubscribe_url}}` is used bare, and only here.** On the sequence path the
-  renderer leaves the unresolved tag in place and the send pipeline swaps in the
-  per-recipient URL, which is how you control where the link sits. Put that same tag
-  in a template sent through `POST /api/email-templates/{slug}/send` and every send
-  fails with `missingVariables: ["unsubscribe_url"]` — there, omit it entirely and
-  let the footer auto-append.
-
-A template used on _both_ paths cannot mention `{{unsubscribe_url}}`. Keep the
-sequence version separate, or drop the tag and accept the appended footer.
+- **`{{unsubscribe_url}}` places the unsubscribe link.** The send pipeline swaps in
+  the per-recipient URL, and because the link is already in the body, no footer is
+  appended. The tag works on every send path, so this template can also be sent
+  through `POST /api/email-templates/{slug}/send`. Leave the tag out and saasmail
+  appends its own small footer instead.

@@ -1,4 +1,5 @@
 import { isSuppressed, type Database } from "./suppressions";
+import { UNSUBSCRIBE_URL_PLACEHOLDER } from "./interpolate";
 import { signToken } from "./unsubscribe-token";
 import type {
   EmailSender,
@@ -47,12 +48,24 @@ export interface SendOutput {
   renderedText?: string;
 }
 
-const UNSUB_PLACEHOLDER = /\{\{unsubscribe_url\}\}/g;
-
 function buildUnsubscribeUrl(baseUrl: string, token: string): string {
   return `${baseUrl.replace(/\/+$/, "")}/unsubscribe?token=${encodeURIComponent(
     token,
   )}`;
+}
+
+/** The signed unsubscribe URL for one recipient. */
+export async function unsubscribeUrlFor(
+  email: string,
+  env: SendInput["env"],
+): Promise<string> {
+  const token = await signToken(email, env.UNSUBSCRIBE_SECRET);
+  return buildUnsubscribeUrl(env.BASE_URL, token);
+}
+
+/** Put a recipient's unsubscribe URL wherever the body asked for it. */
+export function fillUnsubscribeUrl(body: string, url: string): string {
+  return body.replaceAll(UNSUBSCRIBE_URL_PLACEHOLDER, url);
 }
 
 function appendHtmlFooter(html: string, url: string): string {
@@ -157,19 +170,18 @@ export async function sendWithSuppressionCheck(
 
     const results = await Promise.all(
       allDelivered.map(async (recipient) => {
-        const token = await signToken(recipient.email, env.UNSUBSCRIBE_SECRET);
-        const url = buildUnsubscribeUrl(env.BASE_URL, token);
+        const url = await unsubscribeUrlFor(recipient.email, env);
 
         let recipientHtml = html;
         let recipientText = text;
         if (typeof recipientHtml === "string") {
-          recipientHtml = recipientHtml.replace(UNSUB_PLACEHOLDER, url);
+          recipientHtml = fillUnsubscribeUrl(recipientHtml, url);
           if (!recipientHtml.includes(url)) {
             recipientHtml = appendHtmlFooter(recipientHtml, url);
           }
         }
         if (typeof recipientText === "string") {
-          recipientText = recipientText.replace(UNSUB_PLACEHOLDER, url);
+          recipientText = fillUnsubscribeUrl(recipientText, url);
           if (!recipientText.includes(url)) {
             recipientText = appendTextFooter(recipientText, url);
           }

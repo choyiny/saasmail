@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **`{{unsubscribe_url}}` works in every template.** Put it where the unsubscribe link belongs and saasmail fills in each recipient's URL, in place of the footer it otherwise appends. It used to work only on sequence steps: a template sent through `POST /api/email-templates/{slug}/send` or the template editor's test send failed with `missingVariables: ["unsubscribe_url"]`. It is no longer listed as a required variable by `GET /api/email-templates/{slug}/variables`. Templates without it keep the appended footer.
+
 - **New look.** The default layout now follows the cite-met design system: a navy navigation rail and top band around a light work panel, Inter with IBM Plex Mono labels, an indigo accent, and a dark mode. Seven colour themes (Navy, Ink, Slate, Indigo, Forest, Claret, Paper) in Settings → Appearance (migration `0049`).
 - **Faster triage in the default layout.** Keyboard shortcuts (`?` lists them), the next conversation opens after archive or snooze, recipient suggestions and templates in compose, command palette actions, and swipe actions on phones.
 - **Layout settings follow your account.** The default layout's collapsed rail, conversation-list width, inbox sort and "Hide signatures in chat", and the Gmail and Outlook layouts' view settings, are saved to your account instead of one browser, so they are the same on every device. Values a browser had saved before are not carried over, so set them once more after upgrading. Dismissing the push-notification prompt and recent searches stay per device.

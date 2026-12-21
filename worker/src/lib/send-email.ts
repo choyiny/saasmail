@@ -23,7 +23,12 @@ import { renderTemplate, type TemplateVariables } from "./interpolate";
 import { generateMessageId } from "./message-id";
 import type { ParsedFile } from "./multipart-send";
 import { sendViaOutbox, type OutboxOutcome } from "./outbox";
-import { sendWithSuppressionCheck, type SendOutput } from "./send";
+import {
+  fillUnsubscribeUrl,
+  sendWithSuppressionCheck,
+  unsubscribeUrlFor,
+  type SendOutput,
+} from "./send";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = DrizzleD1Database<any>;
@@ -548,7 +553,13 @@ export async function replyToEmail(
     }
 
     finalSubject = rendered.subject;
-    finalBodyHtml = rendered.bodyHtml;
+    // A reply is transactional, so the send helper leaves its body alone. A
+    // template that places {{unsubscribe_url}} still needs a working link, so
+    // it is filled in here, for the person being replied to.
+    finalBodyHtml = fillUnsubscribeUrl(
+      rendered.bodyHtml,
+      await unsubscribeUrlFor(toAddress, env),
+    );
   } else if (bodyHtml) {
     // Freeform reply
     finalSubject = origSubject?.startsWith("Re: ")
