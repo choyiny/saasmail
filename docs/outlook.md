@@ -94,7 +94,10 @@ so it leaves from the mailbox itself, signed by Microsoft, lands in its Sent
 Items, and threads in Outlook by its `In-Reply-To`. Like Gmail replies it is
 sent directly and never queued for the configured provider: a failure is
 reported and the draft kept, and a mailbox whose grant is dead refuses the
-reply rather than rerouting it.
+reply rather than rerouting it. So does an Outlook-mapped inbox on a server
+where Microsoft sign-in is not set up (no OAuth client or
+`TOKEN_ENCRYPTION_KEY`): the `502` says so, and an admin sets it up on the
+Inboxes page.
 
 The same send controls apply as for Gmail: the daily cap, a `409`
 `MAILBOX_SEND_NOT_HELD` refusal while sending is paused, and a `502` whose

@@ -28,8 +28,8 @@ export type GmailAuthConfig = {
  *
  * Clearing the row (rather than refreshing in place) is deliberate: if the
  * refresh also fails, the next reply from this inbox takes the refresh path
- * inside `createSenderForInbox`, which falls back to the configured provider
- * — the documented "a revoked grant degrades, it doesn't break" behaviour.
+ * inside `createSenderForInbox`, which refuses the reply rather than rerouting
+ * it (see docs/gmail.md, "A broken grant refuses the reply").
  */
 export async function invalidateAccessToken(
   db: DrizzleD1Database<typeof schema>,

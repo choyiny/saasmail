@@ -835,4 +835,57 @@ describe("send router — Gmail reply routing", () => {
       fetchMock.mock.calls.map(([u]) => new URL(String(u)).host),
     ).toStrictEqual(fetchMock.mock.calls.map(() => "oauth2.googleapis.com"));
   });
+
+  it("refuses a Gmail-mapped reply when Google sign-in is not set up, and says so", async () => {
+    await seedGmailAccount();
+    await seedGmailIdentity();
+    const person = await createTestPerson({
+      id: "p-nocfg",
+      email: "customer4@example.com",
+    });
+    await createTestEmail({
+      id: "rcv-nocfg",
+      personId: person.id,
+      recipient: "support@acme.dev",
+      subject: "Question",
+      messageId: "parent-nocfg@example.com",
+    });
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      throw new Error(`no transport may be reached: ${String(input)}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const e = env as any;
+    const saved = {
+      id: e.GOOGLE_OAUTH_CLIENT_ID,
+      secret: e.GOOGLE_OAUTH_CLIENT_SECRET,
+    };
+    e.GOOGLE_OAUTH_CLIENT_ID = undefined;
+    e.GOOGLE_OAUTH_CLIENT_SECRET = undefined;
+    let res: Response;
+    try {
+      res = await authFetch("/api/send/reply/rcv-nocfg", {
+        apiKey,
+        method: "POST",
+        body: buildSendForm({
+          fromAddress: "support@acme.dev",
+          bodyHtml: "<p>Thanks for reaching out.</p>",
+        }),
+      });
+    } finally {
+      e.GOOGLE_OAUTH_CLIENT_ID = saved.id;
+      e.GOOGLE_OAUTH_CLIENT_SECRET = saved.secret;
+    }
+
+    expect(res.status).toBe(502);
+    const body = (await res.json()) as { error: string };
+    expect(body.error).toMatch(
+      /The Google sign-in for support@acme\.dev is not set up on this server/,
+    );
+    expect(body.error).toMatch(/was not queued for retry/i);
+    expect(body.error).not.toMatch(/reconnect this mailbox/i);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await getDb().select().from(sentEmails)).toHaveLength(0);
+    expect(await getDb().select().from(outboxEmails)).toHaveLength(0);
+  });
 });

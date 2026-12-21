@@ -336,7 +336,7 @@ describe.each(PROVIDERS)("a reply from an inbox mapped to $name", (p) => {
   // Spec § 5.1: the refusal follows the sender the reply resolves to, not the
   // inbox's mapping; an inbox that falls back to the configured provider is
   // held while paused, like any other.
-  it("while paused, a mailbox reply with a file stores nothing; the same inbox falling back is held", async () => {
+  it("while paused, a mailbox reply with a file stores nothing, with or without the provider set up", async () => {
     await setSendingPaused(getDb(), true);
     const sends = stubMailbox(p.accepted);
     const objects = async () =>
@@ -369,17 +369,17 @@ describe.each(PROVIDERS)("a reply from an inbox mapped to $name", (p) => {
     expect(await getDb().select().from(attachments)).toHaveLength(0);
     expect((await objects()).filter((key) => !before.has(key))).toEqual([]);
 
-    // No TOKEN_ENCRYPTION_KEY: the mapping falls back to the configured
-    // provider (as upstream), and that send is held as usual.
+    // No TOKEN_ENCRYPTION_KEY: the inbox is still mapped, so the reply is
+    // refused rather than rerouted to the configured provider and held.
     mutableEnv.TOKEN_ENCRYPTION_KEY = "";
-    const held = await withFile();
-    expect(held.status).toBe(201);
-    expect(await held.json()).toMatchObject({
-      status: "retrying",
-      paused: true,
-    });
-    expect(await getDb().select().from(outboxEmails)).toHaveLength(1);
-    expect(await getDb().select().from(attachments)).toHaveLength(1);
+    const unconfigured = await withFile();
+    expect(unconfigured.status).toBe(502);
+    expect(((await unconfigured.json()) as { error: string }).error).toMatch(
+      /sign-in for .* is not set up on this server/,
+    );
+    await nothingStored();
+    expect(await getDb().select().from(attachments)).toHaveLength(0);
+    expect((await objects()).filter((key) => !before.has(key))).toEqual([]);
     expect(sends).toHaveLength(0);
     expect(cloudflareSend).not.toHaveBeenCalled();
   });

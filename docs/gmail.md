@@ -593,10 +593,13 @@ SPF/DKIM does not authorise, fails DMARC, and is retried every hour.
 The line is drawn on the mapping, not on the error. An inbox that is **not**
 Gmail-mapped still uses the configured provider with no fuss, because that
 provider genuinely is its transport — including when the three OAuth secrets
-are unset, which makes no inbox Gmail-mapped at all. An inbox that **is**
-Gmail-mapped and cannot produce a token is refused: a revoked grant, a
-mailbox that was disconnected while an inbox still pointed at it, or Google
-being unreachable.
+are unset. An inbox that **is** Gmail-mapped and cannot produce a token is
+refused: a revoked grant, a mailbox that was disconnected while an inbox still
+pointed at it, or Google being unreachable. So is a Gmail-mapped inbox on a
+server where Google sign-in is not set up (the OAuth client or
+`TOKEN_ENCRYPTION_KEY` is missing, or a stored client secret no longer
+decrypts): the `502` then says the sign-in is not set up on this server, and an
+admin fixes it on the Inboxes page.
 
 A revocation is discovered when Postyard next refreshes the access token,
 which is either when the cached one expires or when Gmail rejects it
@@ -604,9 +607,9 @@ mid-send. Either way that reply is refused with the `502` above and an error
 telling you to reconnect the mailbox rather than to resend. The account's
 `lastError` records the refresh failure and `GET /api/admin/gmail` surfaces
 it, the same as it does for a sync failure. (Unset secrets are a
-configuration problem, not an account one: they are logged, but nothing is
-written to `lastError`, because Postyard never reaches the account row to
-write it.)
+configuration problem, not an account one: the reply is refused and logged,
+but nothing is written to `lastError`, because Postyard never reaches the
+account row to write it.)
 
 When a reply does go out through the configured provider, all four — Resend,
 Postmark, Bavimail, and Cloudflare Email Sending — carry the full `Cc` list.

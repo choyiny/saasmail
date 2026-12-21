@@ -214,4 +214,84 @@ describe("createSenderForInbox", () => {
 
     expect(sender.provider).toBe("resend");
   });
+
+  async function refusalOf(env: Record<string, unknown>) {
+    return createSenderForInbox(
+      getDb(),
+      env as unknown as CloudflareBindings,
+      "support@acme.dev",
+    ).then(
+      (s) => s,
+      (e) => e,
+    );
+  }
+
+  it("refuses a Gmail-mapped inbox when Google sign-in is not set up at all", async () => {
+    // No GOOGLE_OAUTH_* and no stored config. Falling back would hand a
+    // Workspace address to Resend.
+    await seedGmailAccount();
+    await seedIdentity({ source: "gmail", gmailAccountId: "acct-1" });
+    const fetchFn = vi.fn();
+    vi.stubGlobal("fetch", fetchFn);
+
+    const err = await refusalOf({
+      RESEND_API_KEY: "re_test",
+      TOKEN_ENCRYPTION_KEY: KEY,
+    });
+
+    expect(err).toBeInstanceOf(GmailSenderUnavailableError);
+    expect((err as GmailSenderUnavailableError).code).toBe("not_configured");
+    expect((err as GmailSenderUnavailableError).provider).toBe("gmail");
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("refuses a Gmail-mapped inbox when TOKEN_ENCRYPTION_KEY is missing", async () => {
+    await seedGmailAccount();
+    await seedIdentity({ source: "gmail", gmailAccountId: "acct-1" });
+    const fetchFn = vi.fn();
+    vi.stubGlobal("fetch", fetchFn);
+
+    const err = await refusalOf({
+      RESEND_API_KEY: "re_test",
+      GOOGLE_OAUTH_CLIENT_ID: "cid",
+      GOOGLE_OAUTH_CLIENT_SECRET: "csecret",
+    });
+
+    expect(err).toBeInstanceOf(GmailSenderUnavailableError);
+    expect((err as GmailSenderUnavailableError).code).toBe("not_configured");
+    expect((err as GmailSenderUnavailableError).provider).toBe("gmail");
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("refuses an Outlook-mapped inbox when Microsoft sign-in is not set up", async () => {
+    await seedIdentity({ source: "outlook", outlookAccountId: "ol-1" });
+    const fetchFn = vi.fn();
+    vi.stubGlobal("fetch", fetchFn);
+
+    const err = await refusalOf({
+      RESEND_API_KEY: "re_test",
+      TOKEN_ENCRYPTION_KEY: KEY,
+    });
+
+    expect(err).toBeInstanceOf(GmailSenderUnavailableError);
+    expect((err as GmailSenderUnavailableError).code).toBe("not_configured");
+    expect((err as GmailSenderUnavailableError).provider).toBe("outlook");
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("still uses the configured provider for a Cloudflare inbox when no OAuth provider is set up", async () => {
+    // The common install: neither Google nor Microsoft configured.
+    await seedIdentity({ source: "cloudflare" });
+    const fetchFn = vi.fn();
+    vi.stubGlobal("fetch", fetchFn);
+
+    const sender = await createSenderForInbox(
+      getDb(),
+      { RESEND_API_KEY: "re_test" } as unknown as CloudflareBindings,
+      "support@acme.dev",
+    );
+
+    expect(sender.provider).toBe("resend");
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
 });

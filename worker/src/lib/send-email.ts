@@ -211,6 +211,18 @@ async function senderForInbox(
   } catch (err) {
     if (!(err instanceof GmailSenderUnavailableError)) throw err;
     const which = err.provider === "outlook" ? "Microsoft" : "Google";
+    // Reconnecting the mailbox cannot help when the server itself has no
+    // sign-in for this provider: say what an admin has to set up instead.
+    if (err.code === "not_configured") {
+      return {
+        sender: null,
+        failure:
+          `The ${which} sign-in for ${fromAddress} is not set up on this ` +
+          "server (its OAuth client or TOKEN_ENCRYPTION_KEY is missing), so " +
+          "this message was not sent and was not queued for retry. An admin " +
+          "can set it up on the Inboxes page.",
+      };
+    }
     return {
       sender: null,
       failure:
