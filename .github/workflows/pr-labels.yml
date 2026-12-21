@@ -1,17 +1,30 @@
 name: Check PR labels
 
+# Every PR needs exactly one semver label (major, minor or patch) for the
+# release draft, and none while it carries "hold". Reads the labels from the
+# event payload: no token and no third-party action.
 on:
-  pull_request_target:
-    types: [opened, labeled, unlabeled, synchronize]
+  pull_request:
+    types: [opened, reopened, labeled, unlabeled, synchronize]
+
+permissions: {}
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: jesusvasquez333/verify-pr-label-action@v1.4.0
-        with:
-          github-token: "${{ secrets.GITHUB_TOKEN }}"
-          valid-labels: "major, minor, patch"
-          invalid-labels: "hold"
-          disable-reviews: "true"
-          pull-request-number: "${{ github.event.pull_request.number }}"
+      - name: Check labels
+        env:
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          semver=$(jq -r '[.[] | select(. == "major" or . == "minor" or . == "patch")] | length' <<<"$LABELS")
+          hold=$(jq -r '[.[] | select(. == "hold")] | length' <<<"$LABELS")
+          if [ "$hold" -gt 0 ]; then
+            echo "::error::This PR is labelled hold."
+            exit 1
+          fi
+          if [ "$semver" -ne 1 ]; then
+            echo "::error::Add exactly one of the labels major, minor or patch (found $semver)."
+            exit 1
+          fi
+          echo "Labels OK: $LABELS"
