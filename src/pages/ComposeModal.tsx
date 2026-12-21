@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Check, PenSquare, Send, X } from "lucide-react";
+import { Check, ChevronDown, PenSquare, Send, X } from "lucide-react";
 import TiptapEditor from "@/components/TiptapEditor";
 import CcInput from "@/components/CcInput";
 import {
@@ -352,18 +352,28 @@ export default function ComposeModal({
             data-testid="compose-metadata"
           >
             <TrayMetaRow label="From">
-              <select
-                value={fromAddress}
-                onChange={(e) => setFromAddress(e.target.value)}
-                required
-                className="w-full bg-transparent py-2.5 pr-3 text-sm text-text-primary outline-none"
-              >
-                {recipients.map((r) => (
-                  <option key={r} value={r}>
-                    {getFromLabel(r, senderIdentities)}
-                  </option>
-                ))}
-              </select>
+              {/* appearance-none so the value starts on the same left edge
+                  as To / Cc / Subject; the chevron is drawn by hand. */}
+              <div className="relative">
+                <select
+                  value={fromAddress}
+                  onChange={(e) => setFromAddress(e.target.value)}
+                  required
+                  aria-label="From"
+                  className="w-full cursor-pointer appearance-none bg-transparent py-2.5 pr-8 pl-0 text-sm text-text-primary outline-none"
+                >
+                  {recipients.map((r) => (
+                    <option key={r} value={r}>
+                      {getFromLabel(r, senderIdentities)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={14}
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-text-tertiary"
+                />
+              </div>
             </TrayMetaRow>
             <TrayMetaRow label="To" htmlFor="compose-to">
               <RecipientInput
@@ -385,6 +395,8 @@ export default function ComposeModal({
                 onChange={setCc}
                 internalDomains={internalDomains}
                 testId="compose-cc-input"
+                variant="inline"
+                placeholder="colleague@example.com"
               />
             </TrayMetaRow>
             <TrayMetaRow label="Subject" htmlFor="compose-subject">
@@ -426,33 +438,39 @@ export default function ComposeModal({
           {/* Body — no min-height, just flex-1 so the editor fills the
               tray. The smooth-scroll wrapper keeps long drafts scrollable. */}
           <div
-            className="smooth-scroll flex min-h-0 flex-1 flex-col overflow-y-auto bg-card px-4 py-3 sm:px-5"
+            className="smooth-scroll flex min-h-0 flex-1 flex-col overflow-y-auto bg-card"
             data-testid="compose-body"
           >
             <AttachmentPicker
               enableDragDrop
               buttonClassName="hidden"
+              wrapperClassName="flex min-h-0 flex-1 flex-col"
               onFilesAdded={(added) => setFiles((prev) => [...prev, ...added])}
             >
               <TiptapEditor
+                variant="flush"
                 content={bodyHtml}
                 onUpdate={(html, text) => {
                   setBodyHtml(html);
                   setBodyText(text);
                 }}
               />
-              <AttachmentChips
-                files={files}
-                capBytes={ATTACHMENT_CAP_BYTES}
-                onRemove={(idx) =>
-                  setFiles((prev) => prev.filter((_, i) => i !== idx))
-                }
-              />
+              {files.length > 0 && (
+                <div className="px-4 pb-3 sm:px-5">
+                  <AttachmentChips
+                    files={files}
+                    capBytes={ATTACHMENT_CAP_BYTES}
+                    onRemove={(idx) =>
+                      setFiles((prev) => prev.filter((_, i) => i !== idx))
+                    }
+                  />
+                </div>
+              )}
               {safeSignatureHtml && (
                 <div
                   data-signature
                   data-testid="compose-signature-preview"
-                  className="mt-4 border-t border-border-subtle pt-3 text-text-secondary opacity-80"
+                  className="mx-4 mb-3 border-t border-border-subtle pt-3 text-text-secondary opacity-80 sm:mx-5"
                   // Read-only signature preview. Auto-attached at send time;
                   // edited via the admin Inboxes page rather than inline.
                   // Pre-sanitized via sanitizeEmailHtml — see safeSignatureHtml.

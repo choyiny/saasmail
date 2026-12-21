@@ -12,6 +12,12 @@ interface CcInputProps {
   placeholder?: string;
   /** Test id for the input element (form-control identity). */
   testId?: string;
+  /**
+   * "boxed" (default) draws its own bordered field. "inline" drops the
+   * border so it sits flush in a row of plain fields, like the compose
+   * window's From / To / Subject rows.
+   */
+  variant?: "boxed" | "inline";
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -59,6 +65,7 @@ export default function CcInput({
   internalDomains = [],
   placeholder = "Add CC — Enter to confirm",
   testId,
+  variant = "boxed",
 }: CcInputProps) {
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -96,7 +103,11 @@ export default function CcInput({
 
   return (
     <div
-      className="flex min-h-9 flex-wrap items-center gap-1 rounded-lg border border-border-strong bg-card px-2 py-1 shadow-card transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/15"
+      className={
+        variant === "inline"
+          ? "flex min-h-10 flex-wrap items-center gap-1 py-1.5 pr-3"
+          : "flex min-h-9 flex-wrap items-center gap-1 rounded-lg border border-border-strong bg-card px-2 py-1 shadow-card transition-[border-color,box-shadow] focus-within:border-accent focus-within:ring-3 focus-within:ring-accent/15"
+      }
       onClick={() => inputRef.current?.focus()}
     >
       {value.map((c) => {

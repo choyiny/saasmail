@@ -63,7 +63,7 @@ export function TrayMetaRow({
     <div className="flex items-center gap-2 px-4 sm:px-5">
       <label
         htmlFor={htmlFor}
-        className="font-label w-16 shrink-0 text-[10.5px] text-text-tertiary"
+        className="font-label w-16 shrink-0 text-[10.5px] text-text-secondary"
       >
         {label}
       </label>

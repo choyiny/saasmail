@@ -22,6 +22,12 @@ interface TiptapEditorProps {
    * Doesn't scroll — the caller owns positioning the editor on screen.
    */
   autoFocus?: boolean;
+  /**
+   * "card" (default) draws a bordered box with a shaded toolbar. "flush"
+   * drops the box so the editor fills its container edge to edge — used
+   * by the compose window, whose body runs straight on from the fields.
+   */
+  variant?: "card" | "flush";
 }
 
 const DEFAULT_MAX_IMAGE_BYTES = 2 * 1024 * 1024;
@@ -86,6 +92,7 @@ export default function TiptapEditor({
   className,
   maxImageBytes = DEFAULT_MAX_IMAGE_BYTES,
   autoFocus = false,
+  variant = "card",
 }: TiptapEditorProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Inline error surface for rejected images (oversize / wrong type).
@@ -176,7 +183,11 @@ export default function TiptapEditor({
   if (!editor) return null;
 
   return (
-    <div className={`notion-editor-wrapper relative ${className ?? ""}`}>
+    <div
+      className={`notion-editor-wrapper relative ${
+        variant === "flush" ? "notion-editor-flush" : ""
+      } ${className ?? ""}`}
+    >
       {/* Floating toolbar */}
       <div className="notion-toolbar">
         <div className="flex items-center gap-0.5">
@@ -352,6 +363,7 @@ export default function TiptapEditor({
           >
             <span className="font-code text-[10px]">{"{ }"}</span>
           </ToolbarButton>
+          <Separator />
           <ToolbarButton
             onClick={() => editor.chain().focus().setHorizontalRule().run()}
             title="Divider"
@@ -421,7 +433,17 @@ export default function TiptapEditor({
       )}
 
       {/* Editor area */}
-      <div className="notion-editor-content">
+      <div
+        className="notion-editor-content"
+        // Clicking the empty space under the text puts the cursor at the end,
+        // so the whole body area behaves like the editor.
+        onMouseDown={(e) => {
+          if (e.target === e.currentTarget) {
+            e.preventDefault();
+            editor.commands.focus("end");
+          }
+        }}
+      >
         <EditorContent
           editor={editor}
           className="h-full [&>.tiptap]:h-full [&>.tiptap]:min-h-full"
@@ -449,7 +471,7 @@ function ToolbarButton({
       aria-pressed={active}
       className={`flex h-7 min-w-7 items-center justify-center rounded-md px-1.5 text-xs font-medium transition-colors ${
         active
-          ? "bg-accent-subtle text-accent-subtle-fg"
+          ? "bg-bg-muted text-text-primary"
           : "text-text-secondary hover:bg-bg-muted hover:text-text-primary"
       }`}
       onClick={onClick}
