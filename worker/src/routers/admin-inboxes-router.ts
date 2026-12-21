@@ -543,6 +543,7 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
   const sourceGiven = body.source !== undefined;
   const accountGiven = body.gmailAccountId !== undefined;
   const outlookGiven = body.outlookAccountId !== undefined;
+  const mappingGiven = sourceGiven || accountGiven || outlookGiven;
 
   // Naming both providers' mailboxes, or an Outlook mailbox with a source
   // other than "outlook", has no single meaning — refuse rather than guess.
@@ -945,7 +946,6 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
     const untouchedAtDefault = (given: boolean, condition: SQL) =>
       given ? [] : [condition];
     const s = senderIdentities;
-    const mappingGiven = sourceGiven || accountGiven || outlookGiven;
     const purposeGiven =
       body.purpose !== undefined || body.testRetentionDays !== undefined;
     const removed = await db
@@ -1028,12 +1028,15 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
   // land between the check above and this statement.
   //
   // A mapped inbox is never a test inbox, whatever another request did
-  // meanwhile: this write sets the source, so it clears the purpose with it.
+  // meanwhile: a write that sets the source clears the purpose with it. One
+  // that leaves the mapping alone leaves the purpose to the row it lands on.
   const cloudflareRouted = nextSource === "cloudflare";
   const wantsTest = body.purpose === "test";
   const stillEmpty = sql`NOT EXISTS (SELECT 1 FROM ${emails} WHERE ${emails.recipient} = ${email})`;
-  // The row's resulting source is `nextSource`: the upsert writes it.
-  const canBeTest = sql`(${nextSource} = 'cloudflare' AND (${senderIdentities.purpose} = 'test' OR ${stillEmpty}))`;
+  // The row's resulting source: `nextSource` when the upsert writes the
+  // mapping, else whatever the row holds when the write lands.
+  const resultingSource = mappingGiven ? nextSource : senderIdentities.source;
+  const canBeTest = sql`(${resultingSource} = 'cloudflare' AND (${senderIdentities.purpose} = 'test' OR ${stillEmpty}))`;
   const notTest = { purpose: "mail" as const, testRetentionDays: null };
   const insertPurpose = !cloudflareRouted
     ? notTest
@@ -1046,7 +1049,7 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
           : null,
       };
   const updatePurpose =
-    !cloudflareRouted || body.purpose === "mail"
+    (mappingGiven && !cloudflareRouted) || body.purpose === "mail"
       ? notTest
       : wantsTest
         ? {
@@ -1090,27 +1093,44 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
         ...(body.threadingMode !== undefined
           ? { threadingMode: nextThreadingMode }
           : {}),
-        displayName: nextDisplayName,
-        displayMode: nextDisplayMode,
-        signatureHtml: nextSignatureHtml,
-        forwardTo: nextForwardTo,
-        spamThreshold: nextSpamThreshold,
-        agentInstructions: nextAgentInstructions,
-        agentAutodraft: nextAgentAutodraft,
-        source: nextSource,
-        gmailAccountId: nextGmailAccountId,
-        outlookAccountId: nextOutlookAccountId,
+        // Every other column too: a field this request leaves alone keeps
+        // what the row holds now, not what it held when the handler read it.
+        ...(body.displayName !== undefined
+          ? { displayName: nextDisplayName }
+          : {}),
+        ...(body.displayMode !== undefined
+          ? { displayMode: nextDisplayMode }
+          : {}),
+        ...(body.signatureHtml !== undefined
+          ? { signatureHtml: nextSignatureHtml }
+          : {}),
+        ...(body.forwardTo !== undefined ? { forwardTo: nextForwardTo } : {}),
+        ...(body.spamThreshold !== undefined
+          ? { spamThreshold: nextSpamThreshold }
+          : {}),
+        ...(body.agentInstructions !== undefined
+          ? { agentInstructions: nextAgentInstructions }
+          : {}),
+        ...(body.agentAutodraft !== undefined
+          ? { agentAutodraft: nextAgentAutodraft }
+          : {}),
+        // The mapping is validated as one, so it is written as one.
+        ...(mappingGiven
+          ? {
+              source: nextSource,
+              gmailAccountId: nextGmailAccountId,
+              outlookAccountId: nextOutlookAccountId,
+            }
+          : {}),
         ...updatePurpose,
         updatedAt: now,
       },
     });
 
-  // What was written: the purpose may be another admin's, or refused.
+  // What was written: a field this request left alone, or the purpose, may be
+  // another admin's, and the purpose may have been refused.
   const [saved] = await db
-    .select({
-      purpose: senderIdentities.purpose,
-      testRetentionDays: senderIdentities.testRetentionDays,
-    })
+    .select()
     .from(senderIdentities)
     .where(eq(senderIdentities.email, email))
     .limit(1);
@@ -1147,18 +1167,20 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
   return c.json(
     {
       email,
-      displayName: nextDisplayName,
-      displayMode: nextDisplayMode,
-      threadingMode: nextThreadingMode,
+      displayName: saved ? saved.displayName : nextDisplayName,
+      displayMode: saved ? saved.displayMode : nextDisplayMode,
+      threadingMode: saved ? saved.threadingMode : nextThreadingMode,
       threadBackfill,
-      signatureHtml: nextSignatureHtml,
-      forwardTo: nextForwardTo,
-      spamThreshold: nextSpamThreshold,
-      agentInstructions: nextAgentInstructions,
-      agentAutodraft: nextAgentAutodraft === 1,
-      source: nextSource,
-      gmailAccountId: nextGmailAccountId,
-      outlookAccountId: nextOutlookAccountId,
+      signatureHtml: saved ? saved.signatureHtml : nextSignatureHtml,
+      forwardTo: saved ? saved.forwardTo : nextForwardTo,
+      spamThreshold: saved ? saved.spamThreshold : nextSpamThreshold,
+      agentInstructions: saved
+        ? saved.agentInstructions
+        : nextAgentInstructions,
+      agentAutodraft: (saved ? saved.agentAutodraft : nextAgentAutodraft) === 1,
+      source: saved ? saved.source : nextSource,
+      gmailAccountId: saved ? saved.gmailAccountId : nextGmailAccountId,
+      outlookAccountId: saved ? saved.outlookAccountId : nextOutlookAccountId,
       purpose: savedPurpose,
       testRetentionDays: savedRetention,
     },

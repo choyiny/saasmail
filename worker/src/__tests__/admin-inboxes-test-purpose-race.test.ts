@@ -110,3 +110,35 @@ describe("PATCH /api/admin/inboxes/{email} — a stale purpose", () => {
     expect(await identity()).toMatchObject({ purpose: "mail" });
   });
 });
+
+describe("PATCH /api/admin/inboxes/{email} — a stale field", () => {
+  it("keeps a display name another admin saved while a signature was saved", async () => {
+    await getDb()
+      .update(senderIdentities)
+      .set({ displayName: "A", purpose: "mail", testRetentionDays: null })
+      .where(eq(senderIdentities.email, INBOX));
+    between.run = async () => {
+      await getDb()
+        .update(senderIdentities)
+        .set({ displayName: "B" })
+        .where(eq(senderIdentities.email, INBOX));
+    };
+    const res = await authFetch(
+      `/api/admin/inboxes/${encodeURIComponent(INBOX)}`,
+      {
+        apiKey,
+        method: "PATCH",
+        body: JSON.stringify({ signatureHtml: "<p>s</p>" }),
+      },
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      displayName: "B",
+      signatureHtml: "<p>s</p>",
+    });
+    expect(await identity()).toMatchObject({
+      displayName: "B",
+      signatureHtml: "<p>s</p>",
+    });
+  });
+});

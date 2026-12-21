@@ -175,6 +175,28 @@ describe("admin inboxes router — Gmail mapping", () => {
     expect(rows[0].gmailAccountId).toBe("acct-1");
   });
 
+  it("writes all three mapping columns, and only those, when a mapping is saved", async () => {
+    const { apiKey } = await createTestUser({ role: "admin" });
+    await seedGmailAccount();
+    await seedIdentity({ signatureHtml: "<p>kept</p>" });
+    stubSendAs({ addresses: ["a@x.com"] });
+
+    const res = await patchInbox(apiKey, "a@x.com", {
+      source: "gmail",
+      gmailAccountId: "acct-1",
+    });
+    expect(res.status).toBe(200);
+
+    const [row] = await rowsFor("a@x.com");
+    expect(row).toMatchObject({
+      source: "gmail",
+      gmailAccountId: "acct-1",
+      outlookAccountId: null,
+      displayName: "Original",
+      signatureHtml: "<p>kept</p>",
+    });
+  });
+
   it("starts the mailbox's import job as soon as an inbox is mapped to it", async () => {
     const { apiKey } = await createTestUser({ role: "admin" });
     // Mapping is what makes a mailbox importable: until then the job would

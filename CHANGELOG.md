@@ -321,6 +321,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Saving one setting of an inbox no longer reverts another setting an admin saved at the same moment.** `PATCH /api/admin/inboxes/{email}` now writes only the fields it was sent (the mapping as one), and its answer reports what is stored.
 - **Drafts and Undo Send no longer overwrite each other.** Opening a new message while another waited out its Undo Send delay brought back the message being sent; it now starts empty, and Undo still reopens the sent message. Once a message goes, its draft is removed only if no newer draft was saved in its place, so a draft written in the meantime is no longer deleted (default, Gmail and Outlook layouts).
 - **Gmail layout: switching a reply from Reply all to Reply drops the hidden Cc.** The Cc row disappeared but its recipients were still copied; switching back to Reply all brings them back.
 - **A reply from a Gmail- or Outlook-mapped inbox is refused when that provider's sign-in is not set up.** With the Google or Microsoft OAuth client or `TOKEN_ENCRYPTION_KEY` missing (or a stored client secret that no longer decrypts), such a reply used to go out through the configured provider instead, or nowhere on a mailbox-only install. It now answers `502`, keeps the draft, and says the sign-in is not set up on this server and that an admin can set it up on the Inboxes page. Inboxes that are not mapped are unchanged. See [Sending through Gmail](docs/gmail.md#a-broken-grant-refuses-the-reply-it-does-not-reroute-it).
