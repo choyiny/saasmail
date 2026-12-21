@@ -67,9 +67,21 @@ export class PostmarkSender implements EmailSender {
   readonly provider = "postmark" as const;
   private apiKey: string;
   private fetchFn: typeof fetch;
+  private broadcastStream: string | undefined;
 
-  constructor(apiKey: string, fetchFn?: typeof fetch) {
+  /**
+   * `broadcastStream` is the ID of a Postmark Broadcast message stream
+   * (`POSTMARK_BROADCAST_STREAM`). When set, marketing sends go to it;
+   * everything else, and every send when it is unset, uses the server's
+   * default transactional stream.
+   */
+  constructor(
+    apiKey: string,
+    fetchFn?: typeof fetch,
+    broadcastStream?: string,
+  ) {
     this.apiKey = apiKey;
+    this.broadcastStream = broadcastStream?.trim() || undefined;
     // Bind to globalThis: invoking the global `fetch` as a method reference
     // (`this.fetchFn(...)`) throws "Illegal invocation" in the Cloudflare
     // Workers runtime. Tests inject their own fetch, so the unbound default
@@ -88,6 +100,9 @@ export class PostmarkSender implements EmailSender {
       };
       if (params.text) {
         payload.TextBody = params.text;
+      }
+      if (input.marketing && this.broadcastStream) {
+        payload.MessageStream = this.broadcastStream;
       }
       if (params.cc && params.cc.length > 0) {
         payload.Cc = params.cc.join(",");

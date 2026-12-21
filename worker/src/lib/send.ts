@@ -263,6 +263,7 @@ export async function sendWithSuppressionCheck(
           ...(recipientText !== undefined ? { text: recipientText } : {}),
           headers: recipientHeaders,
           ...(attachments ? { attachments } : {}),
+          marketing: true,
         });
 
         return { result, recipientHtml, recipientText };

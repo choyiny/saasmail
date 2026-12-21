@@ -25,6 +25,13 @@ export interface SendEmailParams {
    * Optional and Gmail-specific — other providers ignore it.
    */
   threadId?: string;
+  /**
+   * True for a marketing (non-transactional) send: the per-recipient path
+   * that carries List-Unsubscribe and honors the suppression list. Providers
+   * that keep bulk mail on its own stream (Postmark's Broadcast stream) use
+   * it to pick that stream; the others ignore it.
+   */
+  marketing?: boolean;
 }
 
 export interface SendEmailError {

@@ -29,6 +29,7 @@ export function createEmailSender(
     BAVIMAIL_API_KEY?: string;
     BAVIMAIL_ALIAS_ID?: string;
     POSTMARK_API_KEY?: string;
+    POSTMARK_BROADCAST_STREAM?: string;
   },
 ): EmailSender {
   if (isDemoMode(env)) {
@@ -38,7 +39,11 @@ export function createEmailSender(
     return new BavimailSender(env.BAVIMAIL_API_KEY, env.BAVIMAIL_ALIAS_ID);
   }
   if (env.POSTMARK_API_KEY) {
-    return new PostmarkSender(env.POSTMARK_API_KEY);
+    return new PostmarkSender(
+      env.POSTMARK_API_KEY,
+      undefined,
+      env.POSTMARK_BROADCAST_STREAM,
+    );
   }
   if (env.RESEND_API_KEY) {
     return new ResendSender(env.RESEND_API_KEY);
