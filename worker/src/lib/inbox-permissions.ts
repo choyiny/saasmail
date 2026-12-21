@@ -5,8 +5,7 @@ import type { AnyColumn } from "drizzle-orm";
 import { inboxPermissions } from "../db/inbox-permissions.schema";
 
 export type AllowedInboxes =
-  | { isAdmin: true }
-  | { isAdmin: false; inboxes: string[] };
+  { isAdmin: true } | { isAdmin: false; inboxes: string[] };
 
 export async function resolveAllowedInboxes(
   db: DrizzleD1Database<any>,

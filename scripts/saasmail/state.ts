@@ -24,11 +24,7 @@ export type Status =
 export type ResourceKind = "worker" | "d1" | "r2" | "queue" | "workflow";
 
 export type Provider =
-  | "cloudflare"
-  | "resend"
-  | "postmark"
-  | "bavimail"
-  | "none";
+  "cloudflare" | "resend" | "postmark" | "bavimail" | "none";
 
 export interface Resource {
   key: string;

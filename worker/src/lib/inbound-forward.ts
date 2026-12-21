@@ -55,10 +55,7 @@ export const FORWARD_ORIGINAL_MESSAGE_ID_HEADER =
 export const FORWARD_ORIGINAL_FROM_HEADER = "X-SaaSMail-Original-From";
 
 export type ForwardSkipReason =
-  | "no-destination"
-  | "loop-self"
-  | "loop-known-inbox"
-  | "loop-header";
+  "no-destination" | "loop-self" | "loop-known-inbox" | "loop-header";
 
 export type BuildForwardResult =
   | { ok: true; message: SendEmailParams; skippedAttachments: string[] }

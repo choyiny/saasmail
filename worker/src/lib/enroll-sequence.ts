@@ -66,8 +66,7 @@ export type EnrollSequenceFailure = {
 };
 
 export type EnrollSequenceResult =
-  | EnrollSequenceSuccess
-  | EnrollSequenceFailure;
+  EnrollSequenceSuccess | EnrollSequenceFailure;
 
 /** Schedules land on hour boundaries so batched steps share a cron tick. */
 function snapToNextHour(timestampSeconds: number): number {
