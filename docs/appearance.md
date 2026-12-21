@@ -132,8 +132,9 @@ the same on every computer and phone you sign in on: in the default layout the
 rail being collapsed, the width of the conversation list, the inbox sort and
 "Hide signatures in chat"; in the Gmail and Outlook layouts the reading pane,
 density, inbox type, tabs, swipe actions, favorites and collapsed folders. The
-Undo Send delay is shared by all three layouts. Values a browser had saved before
-this change are moved into your account the first time you open Postyard there.
+Undo Send delay is shared by all three layouts. Settings that older versions kept
+only in the browser are not carried over: set them again once and they follow
+your account from then on.
 
 Two things stay on each device: whether you dismissed the push-notification prompt,
 and recent searches.

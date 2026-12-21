@@ -30,7 +30,7 @@ controls are unchanged and still usable directly — see
   imports the previous 365 days, newest first, quietly — see
   [The one-year import](#the-one-year-import).
 - **One mailbox can back several inboxes.** Map the account's own address and
-  any of its "Send mail as" aliases (say `choyin@` and `hello@`) to the same
+  any of its "Send mail as" aliases (say `alex@` and `hello@`) to the same
   mailbox, and each message lands in the inbox it was addressed to — see
   [Several inboxes on one mailbox](#several-inboxes-on-one-mailbox). Google
   Group addresses are still rejected — see
@@ -329,7 +329,7 @@ message is routed like this:
    the inbox at the account's own address if that is mapped, or to the only
    mapped inbox if there is just one.
 3. **Otherwise it is skipped**: with only `hello@` and `sales@` mapped to
-   `choyin@`'s mailbox, mail sent to `choyin@` themselves is not either
+   `alex@`'s mailbox, mail sent to `alex@` themselves is not either
    alias's to claim. Skipping is not a stall, and the cursor moves on.
 
 Mail sent from Gmail is mirrored under the inbox its `From:` address names,
@@ -337,7 +337,7 @@ so a reply sent as `hello@` lands on `hello@`'s timeline.
 
 `To:` and `Cc:` are written by the sender, and that is acceptable here
 precisely because every mapped address is a real, deliverable alias of the
-same mailbox. A sender who writes `To: hello@` while mailing `choyin@` gets
+same mailbox. A sender who writes `To: hello@` while mailing `alex@` gets
 exactly what they would by mailing `hello@` directly. A forged header only
 ever moves the forger's own message, and only between inboxes your team
 already reads. It can't redirect anyone else's mail. `Delivered-To` is not

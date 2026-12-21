@@ -69,11 +69,6 @@ Full docs live in **[docs/](docs/README.md)**.
 
 Everything runs inside a single Cloudflare Worker — no separate mail server to operate. See [Architecture](docs/architecture.md) for the full diagram and the component-by-component breakdown.
 
-## Sponsors
-
-<a href="https://givefeedback.dev/saas"><img width="200" height="44" alt="givefeedback.dev" src="https://github.com/user-attachments/assets/7da9ef06-cc47-4aa5-94b1-2108a302439c" /></a>
-GiveFeedback.dev uses AI to turn client screen recordings into actionable tasks and prevent scope creep.
-
 ## Demo Video
 
 One person's mail across four inboxes in a single timeline, the table overview, the mailbox view with folders, automations, a newsletter campaign in the block editor, and a browser agent working through unread mail over WebMCP.

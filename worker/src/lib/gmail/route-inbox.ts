@@ -3,14 +3,14 @@
  * belongs to.
  *
  * One Google mailbox can back several inboxes: the account's own address plus
- * any "Send mail as" aliases it holds (`hello@` delivered into `choyin@`'s
+ * any "Send mail as" aliases it holds (`hello@` delivered into `alex@`'s
  * mailbox). The mapping route only accepts an address the account can send
  * as, so every mapped address is one of those.
  *
  * WHY THE To:/Cc: LINES, AND WHY NOT Delivered-To / List-ID.
  *
  * Gmail stamps Delivered-To with the PRIMARY address for alias mail, so it
- * cannot tell `hello@` from `choyin@` at all — and it was already rejected as
+ * cannot tell `hello@` from `alex@` at all — and it was already rejected as
  * forgeable via duplicate-header collapse (the parser takes last-wins). The
  * only place an alias's address survives is the recipient lines the sender
  * wrote. Those are sender-controlled too, and that is accepted here on

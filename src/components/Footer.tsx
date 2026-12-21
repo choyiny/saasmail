@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import { cn } from "@/lib/utils";
 
 const link =
   "rounded-md px-1.5 py-0.5 text-chrome-dim transition-colors hover:bg-chrome-hover hover:text-chrome-fg";
@@ -30,18 +29,6 @@ export default function Footer() {
         </nav>
 
         <div className="tabular">© {new Date().getFullYear()} Postyard</div>
-
-        <div className="flex items-center gap-1">
-          <span>Sponsored by</span>
-          <a
-            href="https://givefeedback.dev/saas"
-            target="_blank"
-            rel="noreferrer"
-            className={cn(link, "font-medium text-chrome-fg-2")}
-          >
-            givefeedback.dev
-          </a>
-        </div>
       </div>
     </footer>
   );
