@@ -24,36 +24,43 @@ autolabeler:
     body:
       - '/\[x] Chore/gm'
 
-version-resolver:
-  major:
-    labels:
-      - "major"
-  minor:
-    labels:
-      - "minor"
-  patch:
-    labels:
-      - "patch"
-  default: patch
-
 name-template: "v$RESOLVED_VERSION"
 tag-template: "v$RESOLVED_VERSION"
 categories:
   - title: "Features"
-    labels:
-      - "feature"
-      - "enhancement"
+    when:
+      labels:
+        - "feature"
+        - "enhancement"
   - title: "Bug Fixes"
-    labels:
-      - "fix"
-      - "bug"
-      - "bugfix"
+    when:
+      labels:
+        - "fix"
+        - "bug"
+        - "bugfix"
   - title: "Maintenance"
-    labels:
-      - "chore"
-      - "refactor"
-      - "documentation"
-change-template: "- $TITLE @$AUTHOR (#$NUMBER)"
+    when:
+      labels:
+        - "chore"
+        - "refactor"
+        - "documentation"
+  # Semver labels drive the next version. The last category, with no `when`,
+  # is the fallback: a change with no semver label is a patch.
+  - type: "version-resolver"
+    semver-increment: "major"
+    when:
+      label: "major"
+  - type: "version-resolver"
+    semver-increment: "minor"
+    when:
+      label: "minor"
+  - type: "version-resolver"
+    semver-increment: "patch"
+    when:
+      label: "patch"
+  - type: "version-resolver"
+    semver-increment: "patch"
+change-template: "- $CHANGE_TITLE $CHANGE_AUTHORS ($CHANGE_REFERENCE)"
 change-title-escapes: '\<*_&' # You can add # and @ to disable mentions, and add ` to disable code blocks.
 template: |
   ## What's Changed
