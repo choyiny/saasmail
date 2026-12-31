@@ -15,6 +15,7 @@ import {
   generatedSecrets,
   migrationsDigest,
   optionalSecrets,
+  publishDomains,
   renderConfig,
   resumeCommand,
   setupStatus,
@@ -421,6 +422,8 @@ export async function install(
       (k) => (step = k),
       true,
     ));
+    step = "domains";
+    await publishDomains(ctx, s);
 
     // 9. Verify.
     step = "verify";
@@ -462,6 +465,8 @@ export async function resumeInstalled(
   optional: Optional,
   opts: {
     newSetupCode?: boolean;
+    /** Only adds domains (`saasmail domains add`): the setup code is not brought up. */
+    domainsOnly?: boolean;
     /** The digest of the plan shown (and confirmed); a plan that changes meanwhile stops. */
     expectPlan?: string;
   } = {},
@@ -526,7 +531,8 @@ export async function resumeInstalled(
     const replace =
       setupRequired === true &&
       (opts.newSetupCode === true ||
-        (upToDate &&
+        (!opts.domainsOnly &&
+          upToDate &&
           ctx.io.tty &&
           (await ctx.io.confirm(
             "Issue a new setup code? The old one stops working.",
@@ -535,7 +541,7 @@ export async function resumeInstalled(
     if (replace) {
       code = generateSetupCode();
       secrets.SETUP_CODE_HASH = setupCodeHash(code);
-    } else if (setupRequired === true && !ctx.io.tty) {
+    } else if (setupRequired === true && !ctx.io.tty && !opts.domainsOnly) {
       ctx.io.print(
         `The first admin still needs the setup code. If it is lost, issue a new one (the old one stops working): ${newCodeCommand(s, ctx.source)}`,
       );
@@ -572,6 +578,8 @@ export async function resumeInstalled(
       (k) => (step = k),
       false,
     );
+    step = "domains";
+    await publishDomains(ctx, s);
 
     step = "verify";
     await verifyAt(ctx, s, s.deployedVersion ?? head);

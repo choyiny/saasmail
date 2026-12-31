@@ -12,6 +12,70 @@ Every email from a given person — marketing campaigns, transactional notificat
 
 Run multiple inbound addresses from a single deployment. Admins configure display names per inbox (`support@`, `sales@`, etc.) and assign members to specific inboxes. Members only see email, templates, and sequences scoped to the inboxes they're allowed to access.
 
+## Several domains
+
+One instance can handle mail for any number of domains. The **Inboxes** page
+lists the ones that are set up, and whether each receives mail, sends it, or
+both. New inboxes and aliases pick their domain from that list.
+
+To add a domain, run this in your terminal and reload the page:
+
+```bash
+npx saasmail domains add example.org
+```
+
+It shows what will change and asks before doing it. It then points the domain's
+Email Routing catch-all at saasmail and, if you send with Cloudflare, sets the
+domain up for sending and prints the DNS records to add. The domain must be an
+active zone in the same Cloudflare account. No redeploy is needed.
+
+- `--receive-only` leaves sending alone.
+- `--send-only` leaves the domain's incoming mail where it is, for example on
+  Google Workspace. With Resend, Postmark or Bavimail this only adds the domain
+  to the list: verify it in your provider's dashboard.
+- `npx saasmail domains` lists what is set up. In a clone, use
+  `yarn saasmail domains`. Pass `--name <name>` if you run several instances.
+
+**Upgrading an instance the CLI installed:** `npx saasmail@latest upgrade`
+fills the list from the domains you gave the installer. If you routed another
+domain by hand in the Cloudflare dashboard, run `domains add` for it once; it
+recognises the existing route.
+
+**Deployed by hand:** list your domains in the `MAIL_DOMAINS` var in
+`wrangler.jsonc` (`"example.com,example.org"`) and deploy. Until then saasmail
+cannot tell which domains are yours, and accepts any address.
+
+The list also offers the domains of connected Google and Microsoft mailboxes, and
+any domain an existing inbox already uses, marked **Not set up** if the CLI does
+not know it.
+
+Once your addresses span more than one domain, the page shows a filter for each.
+Display name, signature, forwarding and members are set per inbox, so two brands
+can share an instance without sharing a team.
+
+## Aliases
+
+An alias is an extra address that delivers into an existing inbox. Use one when
+several addresses should reach the same people: `help@` and `support@`, or
+`support@` on two domains.
+
+On the **Inboxes** page, choose **Add alias** under an inbox's address and enter
+the extra address. The dropdown offers the domains saasmail receives mail for.
+
+- New mail to the alias arrives in the inbox and is treated as the inbox's own:
+  same members, notifications, forwarding and webhooks.
+- Replies go out from the **inbox's** address, not the alias. If customers should
+  see the other address, make it an inbox of its own instead.
+- An address feeds one inbox. If it is already set up as an inbox, delete that
+  inbox first. Mail it received before stays listed under the old address.
+- A message sent to both the inbox and its alias is stored once.
+- Removing an alias leaves delivered mail where it is. New mail to that address
+  is then listed under the address itself. Deleting an inbox removes its aliases.
+
+Aliases apply to mail that Cloudflare Email Routing delivers. For addresses on a
+connected Google or Microsoft mailbox, see
+[Several inboxes on one mailbox](gmail.md#several-inboxes-on-one-mailbox).
+
 ## Thread or chat, per inbox
 
 Different inboxes call for different UX. Set each inbox to render as **Thread** or **Chat**:

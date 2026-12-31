@@ -20,6 +20,9 @@ import {
 vi.mock("@/lib/api", () => ({
   fetchAdminInboxes: vi.fn(),
   fetchAdminUsers: vi.fn(),
+  fetchMailDomains: vi.fn(() =>
+    Promise.resolve({ managedBy: null, domains: [] }),
+  ),
   fetchGmailAccounts: vi.fn(),
   // No Outlook mailboxes in these tests; the Outlook ones live below.
   fetchOutlookAccounts: vi.fn(() => Promise.resolve([])),
@@ -47,6 +50,8 @@ const inbox = (over: Partial<AdminInbox> & { email: string }): AdminInbox => ({
   forwardTo: null,
   forwardReplyMode: "direct",
   assignedUserIds: [],
+  aliases: [],
+  aliasOf: null,
   source: "cloudflare",
   gmailAccountId: null,
   outlookAccountId: null,

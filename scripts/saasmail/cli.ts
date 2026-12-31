@@ -6,7 +6,12 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { install, resumeInstalled, type Ctx, type Optional } from "./apply.ts";
-import { assertConfigWritable, OPTIONAL_ITEMS } from "./apply-steps.ts";
+import {
+  assertConfigWritable,
+  configuredDomains,
+  OPTIONAL_ITEMS,
+  publishDomains,
+} from "./apply-steps.ts";
 import { restCloudflare, type Cloudflare } from "./cloudflare.ts";
 import { clackIo, collect, type Io } from "./collect.ts";
 import {
@@ -23,10 +28,12 @@ import { preflight } from "./preflight.ts";
 import { processRunner, type Runner } from "./runner.ts";
 import { checkoutSource, packageSource, type Source } from "./source.ts";
 import {
+  acquireLock,
   hasStep,
   listStates,
   newState,
   readState,
+  writeState,
   type InstallState,
   type Provider,
 } from "./state.ts";
@@ -40,6 +47,7 @@ export const usage = (
 
 Commands:
   install    Create or update a saasmail installation on Cloudflare
+  domains    List the mail domains set up, or add one: domains add <domain>
   status     Show a recorded installation and check that it answers
   upgrade    Move an installation to this package's version (npx only)
 
@@ -65,6 +73,14 @@ install options:
   SAASMAIL_RESEND_API_KEY (resend), SAASMAIL_POSTMARK_API_KEY (postmark),
   SAASMAIL_BAVIMAIL_API_KEY and SAASMAIL_BAVIMAIL_ALIAS_ID (bavimail).
   Without them a terminal asks for them (hidden input).
+
+domains options:
+  --name <name>             Which installation (default: the only one recorded)
+  With add, which routes the domain's mail to saasmail and, with Cloudflare as the
+  provider, sets it up for sending:
+  --receive-only            Do not set the domain up for sending
+  --send-only               Do not route the domain's mail (it stays where it is)
+  --plan, --expect-plan <digest>, --yes   As for install
 
 status options:
   --name <name>             Which installation (default: the only one recorded)
@@ -146,6 +162,24 @@ const UPGRADE_OPTIONS = {
   yes: { type: "boolean" },
   "replace-custom-code": { type: "boolean" },
 } as const;
+
+const DOMAINS_OPTIONS = {
+  name: { type: "string" },
+  "receive-only": { type: "boolean" },
+  "send-only": { type: "boolean" },
+  plan: { type: "boolean" },
+  "expect-plan": { type: "string" },
+  yes: { type: "boolean" },
+} as const;
+
+type DomainsFlags = {
+  name?: string;
+  "receive-only"?: boolean;
+  "send-only"?: boolean;
+  plan?: boolean;
+  "expect-plan"?: string;
+  yes?: boolean;
+};
 
 type UpgradeFlags = {
   name?: string;
@@ -242,6 +276,15 @@ export async function main(argv: string[], deps: Deps): Promise<number> {
         allowPositionals: false,
       });
       return await runInstall(values, deps);
+    }
+    if (command === "domains") {
+      const { values, positionals } = parseArgs({
+        args: rest,
+        options: DOMAINS_OPTIONS,
+        strict: true,
+        allowPositionals: true,
+      });
+      return await runDomains(values, positionals, deps);
     }
     if (command === "status") {
       const { values } = parseArgs({
@@ -635,7 +678,12 @@ async function collectCredentials(
 const movedMessage = (movedTo: string) =>
   `This install moved to ${movedTo}. Run npx saasmail upgrade --name ${basename(movedTo)}.`;
 
-async function runInstall(f: InstallFlags, deps: Deps): Promise<number> {
+async function runInstall(
+  f: InstallFlags,
+  deps: Deps,
+  /** From `domains add`: no questions about credentials or the setup code. */
+  domainsOnly = false,
+): Promise<number> {
   const { io } = deps;
   checkFlags(f);
   // Before the token or any Cloudflare call.
@@ -842,7 +890,9 @@ async function runInstall(f: InstallFlags, deps: Deps): Promise<number> {
       io.print("Nothing was changed.");
       return 1;
     }
-    const { optional, missing } = await collectCredentials(deps, s);
+    const { optional, missing } = domainsOnly
+      ? { optional: {}, missing: [] }
+      : await collectCredentials(deps, s);
     if (missing.length > 0) {
       io.print(
         io.tty
@@ -854,6 +904,7 @@ async function runInstall(f: InstallFlags, deps: Deps): Promise<number> {
     if (installed) {
       await resumeInstalled(ctx, s, optional, {
         newSetupCode: Boolean(f["new-setup-code"]),
+        domainsOnly,
         expectPlan: pendingMail ? (expected ?? plan.digest) : undefined,
       });
     } else {
@@ -872,6 +923,176 @@ async function runInstall(f: InstallFlags, deps: Deps): Promise<number> {
     io.print((e as Error).message);
     return 1;
   }
+}
+
+/** `domains`: lists what is set up; `domains add <domain>…` adds to an installed instance. */
+async function runDomains(
+  f: DomainsFlags,
+  [verb, ...names]: string[],
+  deps: Deps,
+): Promise<number> {
+  const { io, home } = deps;
+  const add = verb === "add";
+  if (verb !== undefined && !add && verb !== "list")
+    throw new UsageError(
+      `Unknown domains command: ${verb}. Did you mean domains add ${verb}?`,
+    );
+  if (!add && names.length > 0)
+    throw new UsageError("domains list takes no domain.");
+  const domains = normaliseDomains(names);
+  if (add) {
+    if (domains.length === 0)
+      throw new UsageError("Name the domain to add: domains add example.com");
+    const bad = domains.map(hostProblem).find((p) => p !== undefined);
+    if (bad) throw new UsageError(bad);
+    if (f["receive-only"] && f["send-only"])
+      throw new UsageError(
+        "Pass either --receive-only or --send-only, not both.",
+      );
+  } else if (
+    f["receive-only"] ||
+    f["send-only"] ||
+    f.plan ||
+    f["expect-plan"] !== undefined ||
+    f.yes
+  ) {
+    throw new UsageError("These options are only for domains add.");
+  }
+
+  const picked = home !== null ? pickInstall(home, f.name) : null;
+  const dir = picked ? installDir(home!, picked.slug) : deps.dir;
+  const s = picked ? picked.state : findState(dir, f.name);
+  if (!s) {
+    io.print(
+      f.name === undefined
+        ? `No installation found in ${dir}. Install one with: ${deps.source.command("install")}`
+        : `No installation named ${f.name} found in ${dir}.`,
+    );
+    return 1;
+  }
+  if (s.movedTo !== undefined) {
+    io.print(
+      `This install moved to ${s.movedTo}. Run npx saasmail domains --name ${basename(s.movedTo)}.`,
+    );
+    return 1;
+  }
+  const { name, provider } = s.inputs;
+  if (!add) {
+    io.print(formatDomains(s, deps.source));
+    return 0;
+  }
+  if (s.status !== "installed") {
+    io.print(
+      `${name} is not installed yet (status ${s.status}). Finish that first: ${deps.source.command(`status --name ${name}`)} shows where it is.`,
+    );
+    return 1;
+  }
+
+  if (f["send-only"] && provider !== "cloudflare")
+    return recordSendDomains(f, s, domains, dir, deps);
+  return runInstall(
+    {
+      name: picked?.slug ?? name,
+      resume: true,
+      ...(f["send-only"] ? {} : { "inbound-domain": domains }),
+      ...(f["receive-only"] || provider !== "cloudflare"
+        ? {}
+        : { "send-domain": domains }),
+      plan: f.plan,
+      "expect-plan": f["expect-plan"],
+      yes: f.yes,
+    },
+    deps,
+    true,
+  );
+}
+
+/**
+ * A send-only domain with a provider other than Cloudflare: it is verified at the provider, so
+ * nothing changes on Cloudflare. It is recorded, and the app told to offer it.
+ */
+async function recordSendDomains(
+  f: DomainsFlags,
+  found: InstallState,
+  domains: string[],
+  dir: string,
+  deps: Deps,
+): Promise<number> {
+  const { io } = deps;
+  const { name, provider } = found.inputs;
+  if (provider === "none") {
+    io.print(`${name} has no email provider, so it cannot send. See --help.`);
+    return 1;
+  }
+  if (f["expect-plan"] !== undefined)
+    throw new UsageError(
+      `Recording a send-only domain with ${provider} has no plan to expect.`,
+    );
+  io.print(
+    `${domains.join(", ")} will be offered as a sender address in ${name}. Nothing changes on Cloudflare; verify the domain in ${provider}'s dashboard.`,
+  );
+  if (f.plan) return 0;
+  if (!f.yes) {
+    if (!io.tty) {
+      io.print(NOT_A_TERMINAL);
+      return 2;
+    }
+    if (!(await io.confirm("Record it?", true))) {
+      io.print("Nothing was changed.");
+      return 1;
+    }
+  }
+  try {
+    const cf = deps.cloudflare(await deps.token());
+    const release = acquireLock(dir, found.installationId);
+    try {
+      const s = readState(dir, found.installationId) ?? found;
+      const next = {
+        ...s,
+        inputs: {
+          ...s.inputs,
+          sendDomains: normaliseDomains([...s.inputs.sendDomains, ...domains]),
+        },
+      };
+      // The app first: a failure then leaves the state as it was, and a rerun does both.
+      await publishDomains({ ...deps, cf, dir }, next);
+      writeState(dir, next);
+      io.print(`\n${formatDomains(next, deps.source)}`);
+    } finally {
+      release();
+    }
+    return 0;
+  } catch (e) {
+    io.print((e as Error).message);
+    return 1;
+  }
+}
+
+/** One line per domain, then how to add one. */
+export function formatDomains(s: InstallState, source: Source): string {
+  const { name, provider, inboundDomains, sendDomains } = s.inputs;
+  const ready = configuredDomains(s);
+  const pending = normaliseDomains([...inboundDomains, ...sendDomains]).filter(
+    (d) => !ready.some((r) => r.domain === d),
+  );
+  const w = Math.max(
+    0,
+    ...[...ready.map((r) => r.domain), ...pending].map((d) => d.length),
+  );
+  const what = (r: (typeof ready)[number]) =>
+    r.sends === null
+      ? `receives (sending is up to ${provider})`
+      : [r.receives && "receives", r.sends && "sends"]
+          .filter(Boolean)
+          .join(", ");
+  return [
+    `Domains of ${name}`,
+    ...ready.map((r) => `  ${r.domain.padEnd(w)}  ${what(r)}`),
+    ...pending.map((d) => `  ${d.padEnd(w)}  not finished`),
+    ...(ready.length + pending.length === 0 ? ["  (none)"] : []),
+    "",
+    `Add one with: ${source.command(`domains add example.com --name ${name}`)}`,
+  ].join("\n");
 }
 
 /** `upgrade` (spec §5): package mode only (ruling P2); a checkout points at npx. */

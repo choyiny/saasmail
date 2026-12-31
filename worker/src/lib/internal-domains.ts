@@ -1,8 +1,10 @@
 import type { DrizzleD1Database } from "drizzle-orm/d1";
+import { inboxAliases } from "../db/inbox-aliases.schema";
 import { senderIdentities } from "../db/sender-identities.schema";
 
 /**
- * The domains saasmail itself owns, derived from every sender identity.
+ * The domains saasmail itself owns, derived from every sender identity
+ * and every inbox alias.
  *
  * This is the input to `externalsOnly`, which is the input to
  * `computeConversationId` — so it decides which participants define a
@@ -30,13 +32,14 @@ export function internalDomainsFrom(rows: { email: string }[]): string[] {
   );
 }
 
-/** `internalDomainsFrom` over every sender identity in the database. */
+/** `internalDomainsFrom` over every sender identity and alias in the database. */
 export async function fetchInternalDomains(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   db: DrizzleD1Database<any>,
 ): Promise<string[]> {
-  const rows = await db
-    .select({ email: senderIdentities.email })
-    .from(senderIdentities);
-  return internalDomainsFrom(rows);
+  const [identities, aliases] = await Promise.all([
+    db.select({ email: senderIdentities.email }).from(senderIdentities),
+    db.select({ email: inboxAliases.alias }).from(inboxAliases),
+  ]);
+  return internalDomainsFrom([...identities, ...aliases]);
 }

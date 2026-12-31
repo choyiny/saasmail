@@ -10,6 +10,7 @@ import { sequences } from "./sequences.schema";
 import { sequenceEnrollments } from "./sequence-enrollments.schema";
 import { sequenceEmails } from "./sequence-emails.schema";
 import { senderIdentities } from "./sender-identities.schema";
+import { inboxAliases } from "./inbox-aliases.schema";
 import { inboxPermissions } from "./inbox-permissions.schema";
 import { pushSubscriptions } from "./push-subscriptions.schema";
 import { appSettings } from "./app-settings.schema";
@@ -40,6 +41,7 @@ export const schema = {
   sequenceEnrollments,
   sequenceEmails,
   senderIdentities,
+  inboxAliases,
   inboxPermissions,
   pushSubscriptions,
   appSettings,

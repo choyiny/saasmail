@@ -84,6 +84,8 @@ export async function applyMigrations() {
     `CREATE TABLE IF NOT EXISTS sequence_emails (id TEXT PRIMARY KEY, enrollment_id TEXT NOT NULL, step_order INTEGER NOT NULL, template_slug TEXT NOT NULL, scheduled_at INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'pending', sent_at INTEGER, sent_email_id TEXT)`,
     `CREATE INDEX IF NOT EXISTS seq_emails_status_scheduled_idx ON sequence_emails(status, scheduled_at)`,
     `CREATE TABLE IF NOT EXISTS sender_identities (email TEXT PRIMARY KEY NOT NULL, display_name TEXT, display_mode TEXT NOT NULL DEFAULT 'thread', signature_html TEXT, forward_to TEXT, forward_reply_mode TEXT NOT NULL DEFAULT 'direct', source TEXT NOT NULL DEFAULT 'cloudflare', gmail_account_id TEXT, gmail_group_address TEXT, outlook_account_id TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS inbox_aliases (alias TEXT PRIMARY KEY NOT NULL, inbox TEXT NOT NULL, created_at INTEGER NOT NULL)`,
+    `CREATE INDEX IF NOT EXISTS inbox_aliases_inbox_idx ON inbox_aliases(inbox)`,
     `CREATE TABLE IF NOT EXISTS forward_relays (token TEXT PRIMARY KEY NOT NULL, email_id TEXT NOT NULL, inbox TEXT NOT NULL, destination TEXT NOT NULL, created_at INTEGER NOT NULL)`,
     `CREATE INDEX IF NOT EXISTS forward_relays_email_idx ON forward_relays(email_id)`,
     `CREATE TABLE IF NOT EXISTS forward_relay_replies (id TEXT PRIMARY KEY NOT NULL, token TEXT NOT NULL, source_message_id TEXT NOT NULL, from_address TEXT NOT NULL, outcome TEXT NOT NULL DEFAULT 'pending', reason TEXT, sent_email_id TEXT, created_at INTEGER NOT NULL)`,
@@ -315,6 +317,7 @@ export async function cleanDb() {
     DELETE FROM inbox_permissions;
     DELETE FROM forward_relay_replies;
     DELETE FROM forward_relays;
+    DELETE FROM inbox_aliases;
     DELETE FROM sender_identities;
     DELETE FROM sequence_emails;
     DELETE FROM sequence_enrollments;

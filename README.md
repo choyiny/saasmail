@@ -40,6 +40,8 @@ Your install's state and generated `wrangler.jsonc` live in `~/.saasmail/<name>/
 ```bash
 npx saasmail@latest upgrade   # move to the newest release
 npx saasmail status           # what is installed, what is latest
+npx saasmail domains          # which domains are set up
+npx saasmail domains add example.org   # set up another, no redeploy
 ```
 
 Running a fork or modified code? Clone the repo and use `yarn saasmail install` instead ([Setup](docs/setup.md#install-from-a-clone)); a clone's install is updated from the clone ([Updating](docs/updating.md#forks-and-modified-code)).
@@ -100,6 +102,8 @@ https://github.com/user-attachments/assets/100196d0-a4d7-4d11-848c-ebf0ffebbff4
 
 - <a id="one-timeline-per-customer"></a>**[One timeline per customer](docs/inboxes.md#one-timeline-per-customer)** — marketing, transactional, and support mail from a person, collapsed into one conversation.
 - <a id="multi-inbox-with-team-permissions"></a>**[Multi-inbox with team permissions](docs/inboxes.md#multi-inbox-with-team-permissions)** — many inbound addresses on one deployment; members see only the inboxes they're assigned.
+- **[Several domains](docs/inboxes.md#several-domains)** — run every brand from one deployment: add a domain with `saasmail domains add`, then pick it from a dropdown when you create an inbox.
+- **[Aliases](docs/inboxes.md#aliases)** — extra addresses, on any of your receiving domains, that deliver into one inbox.
 - <a id="thread-or-chat-per-inbox"></a>**[Thread or chat, per inbox](docs/inboxes.md#thread-or-chat-per-inbox)** — formal threading for `marketing@`, iMessage-style bubbles for `support@`.
 - <a id="per-inbox-forwarding"></a>**[Per-inbox forwarding](docs/inboxes.md#per-inbox-forwarding)** — re-send inbound mail to any address through your own provider, sidestepping the IP blocks that break Email Routing forwards.
 - <a id="gmail-integration"></a>**[Gmail integration](docs/gmail.md)** — put a Google Workspace mailbox on a saasmail timeline without moving its MX records: mail syncs in over the Gmail API, replies go back out as that mailbox, and anything typed in Gmail shows up too. [Local setup guide](docs/gmail-local-setup.md).

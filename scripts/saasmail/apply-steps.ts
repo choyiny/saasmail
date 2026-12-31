@@ -20,7 +20,7 @@ import {
   generateVapidKeys,
   withSecretsFile,
 } from "./secrets.ts";
-import type { InstallState, Provider } from "./state.ts";
+import { hasStep, type InstallState, type Provider } from "./state.ts";
 
 export type Ctx = {
   cf: Cloudflare;
@@ -203,6 +203,48 @@ export async function applyMigrations(ctx: Ctx): Promise<void> {
   );
 }
 
+export type ConfiguredDomain = {
+  domain: string;
+  /** Email Routing hands its mail to the worker. */
+  receives: boolean;
+  /** Set up for sending; null = up to the outbound provider, which the CLI cannot see. */
+  sends: boolean | null;
+};
+
+/**
+ * The domains this installation is set up for, as the app shows them: only steps that finished
+ * count, so a domain whose routing failed is not offered.
+ */
+export function configuredDomains(s: InstallState): ConfiguredDomain[] {
+  const { inboundDomains, sendDomains, provider } = s.inputs;
+  const receives = inboundDomains.filter((d) => hasStep(s, `routing:${d}`));
+  // With another provider a send domain is only recorded: there is no step to wait for.
+  const sends = sendDomains.filter(
+    (d) => provider !== "cloudflare" || hasStep(s, `sending:${d}`),
+  );
+  const unlisted = provider === "cloudflare" || provider === "none";
+  return [...new Set([...receives, ...sends])].sort().map((domain) => ({
+    domain,
+    receives: receives.includes(domain),
+    sends: sends.includes(domain) ? true : unlisted ? false : null,
+  }));
+}
+
+/**
+ * Tells the app which domains are set up, in the `install_state` row's manifest. The rest of the
+ * manifest is the deployed version's and stays as it is. Idempotent.
+ */
+export async function publishDomains(ctx: Ctx, s: InstallState): Promise<void> {
+  const d1 = s.resources.find((r) => r.key === "d1");
+  if (!d1) throw new Error("The install state has no d1 resource.");
+  await ctx.cf.queryD1(
+    s.accountId,
+    d1.id,
+    "UPDATE install_state SET manifest_json = json_set(COALESCE(manifest_json, '{}'), '$.domains', json(?)) WHERE installation_id = ?",
+    [JSON.stringify(configuredDomains(s)), s.installationId],
+  );
+}
+
 /** The D1 ownership marker: written after the migrations created `install_state`. */
 export async function writeInstallRow(
   ctx: Ctx,
@@ -219,7 +261,7 @@ export async function writeInstallRow(
       s.installationId,
       s.ownershipNonce,
       version,
-      JSON.stringify({ schemaDigest }),
+      JSON.stringify({ schemaDigest, domains: configuredDomains(s) }),
       ctx.now().getTime(),
     ],
   );

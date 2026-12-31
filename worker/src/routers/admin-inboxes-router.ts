@@ -1,6 +1,7 @@
 import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { senderIdentities } from "../db/sender-identities.schema";
+import { inboxAliases } from "../db/inbox-aliases.schema";
 import { inboxPermissions } from "../db/inbox-permissions.schema";
 import { emails } from "../db/emails.schema";
 import { json200Response, json201Response } from "../lib/helpers";
@@ -19,6 +20,7 @@ import {
   getProfile as getOutlookProfile,
   MicrosoftAuthError,
 } from "../lib/outlook/oauth";
+import { domainProblem, listMailDomains } from "../lib/mail-domains";
 import type { Variables } from "../variables";
 import { buildReplyAddress } from "../lib/forward-relay";
 
@@ -26,6 +28,8 @@ type InboxesEnv = CloudflareBindings & {
   GOOGLE_OAUTH_CLIENT_ID?: string;
   GOOGLE_OAUTH_CLIENT_SECRET?: string;
   TOKEN_ENCRYPTION_KEY?: string;
+  /** Comma-separated domains, for instances deployed without the CLI. */
+  MAIL_DOMAINS?: string;
 };
 
 const ForwardReplyModeSchema = z.enum(["direct", "relay"]);
@@ -46,6 +50,13 @@ const InboxRowSchema = z.object({
   source: z.enum(["cloudflare", "gmail", "outlook"]),
   gmailAccountId: z.string().nullable(),
   outlookAccountId: z.string().nullable(),
+  aliases: z.array(z.string()).openapi({
+    description: "Extra addresses whose mail is delivered to this inbox.",
+  }),
+  aliasOf: z.string().nullable().openapi({
+    description:
+      "Set when this address used to receive mail itself and is now an alias: new mail goes to the inbox named here, older mail stays listed under this address.",
+  }),
 });
 
 const listInboxesRoute = createRoute({
@@ -101,6 +112,15 @@ adminInboxesRouter.openapi(listInboxesRoute, async (c) => {
     LEFT JOIN ${senderIdentities} s ON s.email = u.email
     ORDER BY u.email
   `);
+  const aliasRows = await db
+    .select()
+    .from(inboxAliases)
+    .orderBy(inboxAliases.alias);
+  const aliasesByInbox = new Map<string, string[]>();
+  for (const { alias, inbox } of aliasRows) {
+    aliasesByInbox.set(inbox, [...(aliasesByInbox.get(inbox) ?? []), alias]);
+  }
+  const inboxByAlias = new Map(aliasRows.map((a) => [a.alias, a.inbox]));
 
   return c.json(
     rows.map((r) => ({
@@ -114,17 +134,52 @@ adminInboxesRouter.openapi(listInboxesRoute, async (c) => {
       source: r.source ?? "cloudflare",
       gmailAccountId: r.gmailAccountId,
       outlookAccountId: r.outlookAccountId,
+      aliases: aliasesByInbox.get(r.email.toLowerCase()) ?? [],
+      aliasOf: inboxByAlias.get(r.email.toLowerCase()) ?? null,
     })),
     200,
   );
 });
+
+const listDomainsRoute = createRoute({
+  method: "get",
+  path: "/domains",
+  tags: ["Admin Inboxes"],
+  description:
+    "List the mail domains this instance knows about and how each is set up. When managedBy is not null, new inboxes and aliases must use a listed domain.",
+  responses: {
+    ...json200Response(
+      z.object({
+        managedBy: z.enum(["cli", "config"]).nullable().openapi({
+          description:
+            "Where the list is kept: the saasmail CLI, or the MAIL_DOMAINS var. Null when neither lists any, and any domain is accepted.",
+        }),
+        domains: z.array(
+          z.object({
+            domain: z.string(),
+            receives: z.boolean(),
+            sends: z.boolean().nullable().openapi({
+              description: "Null when only the outbound provider knows.",
+            }),
+            source: z.enum(["cli", "config", "mailbox", "inbox"]),
+          }),
+        ),
+      }),
+      "Mail domains",
+    ),
+  },
+});
+
+adminInboxesRouter.openapi(listDomainsRoute, async (c) =>
+  c.json(await listMailDomains(c.get("db"), c.env.MAIL_DOMAINS), 200),
+);
 
 const createInboxRoute = createRoute({
   method: "post",
   path: "/",
   tags: ["Admin Inboxes"],
   description:
-    "Create a new inbox by inserting a sender_identities row. Returns 409 if an identity already exists for that email.",
+    "Create a new inbox by inserting a sender_identities row. Returns 409 if an identity already exists for that email, or the address is an alias of another inbox.",
   request: {
     body: {
       content: {
@@ -151,8 +206,16 @@ const createInboxRoute = createRoute({
       }),
       "Created inbox",
     ),
+    400: {
+      description: "The domain is not set up on this instance",
+      content: {
+        "application/json": {
+          schema: z.object({ error: z.string() }),
+        },
+      },
+    },
     409: {
-      description: "Inbox already exists",
+      description: "Inbox already exists, or the address is an alias",
       content: {
         "application/json": {
           schema: z.object({ error: z.string() }),
@@ -178,6 +241,25 @@ adminInboxesRouter.openapi(createInboxRoute, async (c) => {
   if (existing.length > 0) {
     return c.json({ error: "Inbox already exists" }, 409);
   }
+  const [alias] = await db
+    .select()
+    .from(inboxAliases)
+    .where(eq(inboxAliases.alias, email))
+    .limit(1);
+  if (alias) {
+    return c.json(
+      {
+        error: `${email} is an alias of ${alias.inbox}. Remove the alias first to make it an inbox of its own.`,
+      },
+      409,
+    );
+  }
+  const problem = domainProblem(
+    await listMailDomains(db, c.env.MAIL_DOMAINS),
+    email,
+    "inbox",
+  );
+  if (problem) return c.json({ error: problem }, 400);
 
   await db.insert(senderIdentities).values({
     email,
@@ -255,7 +337,7 @@ const patchInboxRoute = createRoute({
   path: "/{email}",
   tags: ["Admin Inboxes"],
   description:
-    "Update display name, display mode, signature HTML, forward destination, forward reply mode, and/or Gmail source mapping for an inbox. forwardReplyMode 'relay' makes replies to a forwarded copy come back to this instance and go out as the inbox; it needs a forward destination and a Cloudflare-sourced inbox, and is reset to 'direct' when either goes away. Row is deleted only when all four display/forward fields are at defaults (null + 'chat' + null + null). Google Group routing (gmailGroupAddress) is not accepted in this release.",
+    "Update display name, display mode, signature HTML, forward destination, forward reply mode, and/or Gmail source mapping for an inbox. forwardReplyMode 'relay' makes replies to a forwarded copy come back to this instance and go out as the inbox; it needs a forward destination and a Cloudflare-sourced inbox, and is reset to 'direct' when either goes away. Row is deleted only when all four display/forward fields are at defaults (null + 'chat' + null + null) and the inbox has no aliases. Google Group routing (gmailGroupAddress) is not accepted in this release.",
   request: {
     params: z.object({ email: z.string() }),
     body: {
@@ -346,6 +428,10 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
     .where(eq(senderIdentities.email, email))
     .limit(1);
   const currentRow = current[0];
+  const aliases = await db
+    .select({ alias: inboxAliases.alias })
+    .from(inboxAliases)
+    .where(eq(inboxAliases.inbox, email));
 
   const nextDisplayName =
     body.displayName !== undefined
@@ -454,6 +540,15 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
   if (nextForwardTo !== null && nextForwardTo === email) {
     return c.json(
       { error: "Forward destination cannot be the inbox itself" },
+      400,
+    );
+  }
+  if (
+    body.forwardTo !== undefined &&
+    aliases.some((a) => a.alias === nextForwardTo)
+  ) {
+    return c.json(
+      { error: "Forward destination cannot be one of this inbox's aliases" },
       400,
     );
   }
@@ -649,8 +744,11 @@ adminInboxesRouter.openapi(patchInboxRoute, async (c) => {
   const mappingChanged =
     nextGmailAccountId !== (currentRow?.gmailAccountId ?? null);
 
-  // All fields at defaults → delete the row to keep the table sparse.
+  // All fields at defaults → delete the row to keep the table sparse, unless
+  // aliases still deliver here: without the row the inbox could drop off the
+  // list while mail keeps arriving in it.
   if (
+    aliases.length === 0 &&
     nextDisplayName === null &&
     nextDisplayMode === "chat" &&
     nextSignatureHtml === null &&
@@ -787,7 +885,7 @@ const deleteInboxRoute = createRoute({
   path: "/{email}",
   tags: ["Admin Inboxes"],
   description:
-    "Delete an inbox (sender_identity row + its inbox_permissions). Inbound emails are not removed.",
+    "Delete an inbox (sender_identity row + its inbox_permissions and aliases). Inbound emails are not removed.",
   request: {
     params: z.object({ email: z.string() }),
   },
@@ -818,10 +916,196 @@ adminInboxesRouter.openapi(deleteInboxRoute, async (c) => {
   }
 
   await db.delete(inboxPermissions).where(eq(inboxPermissions.email, email));
+  await db
+    .delete(inboxAliases)
+    .where(eq(inboxAliases.inbox, email.trim().toLowerCase()));
   await db.delete(senderIdentities).where(eq(senderIdentities.email, email));
 
   return c.json({ success: true as const }, 200);
 });
+
+const AliasListSchema = z.object({
+  email: z.string(),
+  aliases: z.array(z.string()),
+});
+const aliasError = (description: string) => ({
+  description,
+  content: {
+    "application/json": { schema: z.object({ error: z.string() }) },
+  },
+});
+
+const addAliasRoute = createRoute({
+  method: "post",
+  path: "/{email}/aliases",
+  tags: ["Admin Inboxes"],
+  description:
+    "Add an alias: an extra address, on any domain routed to this instance, whose new mail is delivered to this inbox. Mail the address already received stays where it is.",
+  request: {
+    params: z.object({ email: z.string() }),
+    body: {
+      content: {
+        "application/json": {
+          schema: z.object({ alias: z.string().trim().email() }),
+        },
+      },
+    },
+  },
+  responses: {
+    ...json201Response(AliasListSchema, "The inbox's aliases"),
+    400: aliasError(
+      "The alias is the inbox's own address or its forward destination, or its domain is not set up to receive mail here",
+    ),
+    404: aliasError("Inbox not found"),
+    409: aliasError("The address is already an inbox or an alias"),
+  },
+});
+
+adminInboxesRouter.openapi(addAliasRoute, async (c) => {
+  const db = c.get("db");
+  const email = c.req.valid("param").email.trim().toLowerCase();
+  const alias = c.req.valid("json").alias.toLowerCase();
+  const now = Math.floor(Date.now() / 1000);
+
+  if (alias === email) {
+    return c.json({ error: "That is already this inbox's address." }, 400);
+  }
+
+  const identities = await db
+    .select({
+      email: senderIdentities.email,
+      forwardTo: senderIdentities.forwardTo,
+    })
+    .from(senderIdentities);
+  const own = identities.find((i) => i.email.toLowerCase() === email);
+  if (!own) {
+    // An inbox can exist only through the mail it received.
+    const [received] = await db
+      .select({ id: emails.id })
+      .from(emails)
+      .where(eq(emails.recipient, email))
+      .limit(1);
+    if (!received) return c.json({ error: "Inbox not found" }, 404);
+  }
+  if (own?.forwardTo?.toLowerCase() === alias) {
+    return c.json(
+      {
+        error: `This inbox forwards to ${alias}, so it can't also be an alias. Clear Forward to first.`,
+      },
+      400,
+    );
+  }
+  if (identities.some((i) => i.email.toLowerCase() === alias)) {
+    return c.json(
+      {
+        error: `${alias} is already an inbox. Delete that inbox first to use its address as an alias.`,
+      },
+      409,
+    );
+  }
+
+  const taken = await db
+    .select()
+    .from(inboxAliases)
+    .where(sql`${inboxAliases.alias} IN (${alias}, ${email})`);
+  const parent = taken.find((t) => t.alias === email);
+  if (parent) {
+    return c.json(
+      {
+        error: `${email} is itself an alias of ${parent.inbox}. Add the alias there instead.`,
+      },
+      409,
+    );
+  }
+  const holder = taken.find((t) => t.alias === alias);
+  if (holder && holder.inbox !== email) {
+    return c.json(
+      { error: `${alias} is already an alias of ${holder.inbox}.` },
+      409,
+    );
+  }
+  // The alias has aliases of its own: chaining would strand their mail.
+  const [child] = await db
+    .select()
+    .from(inboxAliases)
+    .where(eq(inboxAliases.inbox, alias))
+    .limit(1);
+  if (child) {
+    return c.json(
+      { error: `${alias} has aliases of its own. Remove them first.` },
+      409,
+    );
+  }
+
+  if (!holder) {
+    const problem = domainProblem(
+      await listMailDomains(db, c.env.MAIL_DOMAINS),
+      alias,
+      "alias",
+    );
+    if (problem) return c.json({ error: problem }, 400);
+  }
+
+  await db
+    .insert(senderIdentities)
+    .values({
+      email,
+      displayMode: "chat",
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoNothing();
+  await db
+    .insert(inboxAliases)
+    .values({ alias, inbox: email, createdAt: now })
+    .onConflictDoNothing();
+
+  return c.json({ email, aliases: await aliasesOf(db, email) }, 201);
+});
+
+const removeAliasRoute = createRoute({
+  method: "delete",
+  path: "/{email}/aliases/{alias}",
+  tags: ["Admin Inboxes"],
+  description:
+    "Remove an alias. Mail it already delivered stays in the inbox; new mail to the address starts an inbox of its own.",
+  request: {
+    params: z.object({ email: z.string(), alias: z.string() }),
+  },
+  responses: {
+    ...json200Response(AliasListSchema, "The inbox's remaining aliases"),
+    404: aliasError("Alias not found on this inbox"),
+  },
+});
+
+adminInboxesRouter.openapi(removeAliasRoute, async (c) => {
+  const db = c.get("db");
+  const params = c.req.valid("param");
+  const email = params.email.trim().toLowerCase();
+  const removed = await db
+    .delete(inboxAliases)
+    .where(
+      and(
+        eq(inboxAliases.inbox, email),
+        eq(inboxAliases.alias, params.alias.trim().toLowerCase()),
+      ),
+    )
+    .returning({ alias: inboxAliases.alias });
+  if (removed.length === 0) return c.json({ error: "Alias not found" }, 404);
+  return c.json({ email, aliases: await aliasesOf(db, email) }, 200);
+});
+
+async function aliasesOf(
+  db: Variables["db"],
+  inbox: string,
+): Promise<string[]> {
+  const rows = await db
+    .select({ alias: inboxAliases.alias })
+    .from(inboxAliases)
+    .where(eq(inboxAliases.inbox, inbox))
+    .orderBy(inboxAliases.alias);
+  return rows.map((r) => r.alias);
+}
 
 const listUserInboxesRoute = createRoute({
   method: "get",

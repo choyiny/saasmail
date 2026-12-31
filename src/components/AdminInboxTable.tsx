@@ -9,6 +9,10 @@ import {
   Loader2,
   Pen,
 } from "lucide-react";
+import AddressInput, { isCompleteAddress } from "@/components/AddressInput";
+import InboxAliases from "@/components/InboxAliases";
+import InboxMembers from "@/components/InboxMembers";
+import MailDomainList from "@/components/MailDomainList";
 import TiptapEditor from "@/components/TiptapEditor";
 import {
   createInbox,
@@ -16,6 +20,7 @@ import {
   fetchAdminInboxes,
   fetchAdminUsers,
   fetchGmailAccounts,
+  fetchMailDomains,
   fetchOutlookAccounts,
   updateInboxAssignments,
   updateInboxSettings,
@@ -23,6 +28,7 @@ import {
   type ForwardReplyMode,
   type AdminUser,
   type GmailAccount,
+  type MailDomains,
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +58,13 @@ export default function AdminInboxTable({
   const [createError, setCreateError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  // Until it loads, or if it cannot, addresses are typed in full: the server
+  // checks the domain either way.
+  const [mailDomains, setMailDomains] = useState<MailDomains>({
+    managedBy: null,
+    domains: [],
+  });
+  const [domainFilter, setDomainFilter] = useState<string | null>(null);
   // Email of the inbox currently having its signature edited (null = none open).
   const [signatureEditingFor, setSignatureEditingFor] = useState<string | null>(
     null,
@@ -113,6 +126,19 @@ export default function AdminInboxTable({
     };
   }, [gmailVersion]);
 
+  // Connected mailboxes and existing inboxes both add domains to choose from.
+  useEffect(() => {
+    let cancelled = false;
+    fetchMailDomains()
+      .then((d) => {
+        if (!cancelled) setMailDomains(d);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [gmailVersion]);
+
   // A disconnect unmaps inboxes server-side, so the rows themselves are stale
   // too. Only on a change, never on first mount — the load above covers that.
   useEffect(() => {
@@ -135,8 +161,26 @@ export default function AdminInboxTable({
     [users],
   );
 
+  // Domains in use, with how many inboxes each has an address in. Aliases
+  // count: that is often the only thing a second domain is used for.
+  const domains = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const inbox of inboxes) {
+      for (const d of domainsOf(inbox)) counts.set(d, (counts.get(d) ?? 0) + 1);
+    }
+    return [...counts].sort(([a], [b]) => a.localeCompare(b));
+  }, [inboxes]);
+  // A filter whose last address was just removed stops applying.
+  const activeDomain =
+    domains.length > 1 && domains.some(([d]) => d === domainFilter)
+      ? domainFilter
+      : null;
+  const visible = activeDomain
+    ? inboxes.filter((i) => domainsOf(i).has(activeDomain))
+    : inboxes;
+
   const allSelected =
-    inboxes.length > 0 && inboxes.every((i) => selected.has(i.email));
+    visible.length > 0 && visible.every((i) => selected.has(i.email));
 
   function toggleSelected(email: string) {
     setSelected((prev) => {
@@ -148,7 +192,7 @@ export default function AdminInboxTable({
   }
 
   function toggleSelectAll() {
-    setSelected(allSelected ? new Set() : new Set(inboxes.map((i) => i.email)));
+    setSelected(allSelected ? new Set() : new Set(visible.map((i) => i.email)));
   }
 
   function clearSelection() {
@@ -186,6 +230,8 @@ export default function AdminInboxTable({
                 source: "cloudflare" as const,
                 gmailAccountId: null,
                 outlookAccountId: null,
+                aliases: [],
+                aliasOf: null,
               },
             ].sort((a, b) => a.email.localeCompare(b.email)),
       );
@@ -423,14 +469,21 @@ export default function AdminInboxTable({
     const nextIds = has
       ? inbox.assignedUserIds.filter((x) => x !== userId)
       : [...inbox.assignedUserIds, userId];
-    const res = await updateInboxAssignments(inbox.email, nextIds);
-    setInboxes((prev) =>
-      prev.map((r) =>
-        r.email === inbox.email
-          ? { ...r, assignedUserIds: res.assignedUserIds }
-          : r,
-      ),
-    );
+    const apply = (ids: string[]) =>
+      setInboxes((prev) =>
+        prev.map((r) =>
+          r.email === inbox.email ? { ...r, assignedUserIds: ids } : r,
+        ),
+      );
+    // Shown at once: each save replaces the whole set, so a second tick made
+    // before the first answers must already build on it.
+    apply(nextIds);
+    try {
+      await updateInboxAssignments(inbox.email, nextIds);
+    } catch (err) {
+      apply(inbox.assignedUserIds);
+      console.error("Failed to update inbox members", err);
+    }
   }
 
   async function handleDelete(emails: string[]) {
@@ -438,7 +491,14 @@ export default function AdminInboxTable({
       emails.length === 1
         ? `Delete inbox "${emails[0]}"?`
         : `Delete ${emails.length} inboxes?`;
-    if (!window.confirm(`${label} This cannot be undone.`)) return;
+    const aliasCount = inboxes
+      .filter((i) => emails.includes(i.email))
+      .reduce((n, i) => n + i.aliases.length, 0);
+    const aliasNote =
+      aliasCount === 0
+        ? ""
+        : ` ${aliasCount === 1 ? "Its alias stops" : `${aliasCount} aliases stop`} delivering too.`;
+    if (!window.confirm(`${label}${aliasNote} This cannot be undone.`)) return;
     setBulkBusy(true);
     try {
       await Promise.all(emails.map((email) => deleteInbox(email)));
@@ -477,6 +537,8 @@ export default function AdminInboxTable({
 
   return (
     <div className="space-y-4">
+      <MailDomainList mailDomains={mailDomains} />
+
       {/* Create form — always visible */}
       <form
         onSubmit={handleCreate}
@@ -484,14 +546,16 @@ export default function AdminInboxTable({
       >
         <div className="font-label mb-2 text-text-tertiary">Create inbox</div>
         <div className="flex flex-col gap-2 md:flex-row">
-          <input
-            type="email"
-            required
+          <AddressInput
             value={newEmail}
-            onChange={(e) => setNewEmail(e.currentTarget.value)}
-            placeholder="inbox@example.com"
-            data-testid="inbox-create-email"
-            className="h-9 w-full rounded-lg border border-border-strong bg-card px-3 text-sm text-text-primary shadow-card transition-[border-color,box-shadow] placeholder:text-text-tertiary hover:border-text-tertiary/60 focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15 flex-1"
+            onChange={setNewEmail}
+            mailDomains={mailDomains}
+            placeholder={
+              mailDomains.managedBy ? "support" : "inbox@example.com"
+            }
+            label="Inbox address"
+            testId="inbox-create-email"
+            className="h-9 text-sm"
           />
           <input
             type="text"
@@ -499,13 +563,13 @@ export default function AdminInboxTable({
             onChange={(e) => setNewDisplayName(e.currentTarget.value)}
             placeholder="Display name (optional)"
             data-testid="inbox-create-display-name"
-            className="h-9 w-full rounded-lg border border-border-strong bg-card px-3 text-sm text-text-primary shadow-card transition-[border-color,box-shadow] placeholder:text-text-tertiary hover:border-text-tertiary/60 focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15 flex-1"
+            className="h-9 w-full rounded-lg border border-border-strong bg-card px-3 text-sm text-text-primary shadow-card transition-[border-color,box-shadow] placeholder:text-text-tertiary hover:border-text-tertiary/60 focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15 sm:flex-1"
           />
           <button
             type="submit"
             data-testid="inbox-create-button"
-            disabled={creating || newEmail.trim() === ""}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground shadow-card transition-colors hover:bg-accent-hover disabled:opacity-50"
+            disabled={creating || !isCompleteAddress(newEmail)}
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground shadow-card transition-colors hover:bg-accent-hover disabled:opacity-50"
           >
             <Plus size={14} />
             {creating ? "Creating…" : "Create"}
@@ -596,6 +660,38 @@ export default function AdminInboxTable({
           );
         })()}
 
+      {/* Domain filter — only once there is more than one domain */}
+      {domains.length > 1 && (
+        <div
+          role="group"
+          aria-label="Filter inboxes by domain"
+          className="flex flex-wrap gap-1.5"
+        >
+          {[[null, inboxes.length] as const, ...domains].map(([d, count]) => (
+            <button
+              key={d ?? "all"}
+              type="button"
+              data-testid="inbox-domain-filter"
+              aria-pressed={activeDomain === d}
+              onClick={() => {
+                setDomainFilter(d);
+                // Bulk actions must never reach rows the filter hides.
+                clearSelection();
+              }}
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors",
+                activeDomain === d
+                  ? "border-accent-subtle bg-accent-subtle text-accent-subtle-fg"
+                  : "border-border bg-card text-text-secondary hover:text-text-primary",
+              )}
+            >
+              {d ?? "All domains"}
+              <span className="tabular-nums opacity-70">{count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Table */}
       {inboxes.length > 0 && (
         <div className="overflow-hidden rounded-2xl bg-card border border-border shadow-card">
@@ -611,7 +707,9 @@ export default function AdminInboxTable({
                     />
                   </th>
                   <th className="px-3 py-2.5 font-semibold">Address</th>
-                  <th className="px-3 py-2.5 font-semibold">Display name</th>
+                  <th className="min-w-[160px] px-3 py-2.5 font-semibold">
+                    Display name
+                  </th>
                   <th className="px-3 py-2.5 font-semibold">Signature</th>
                   <th className="px-3 py-2.5 font-semibold">Mode</th>
                   <th className="px-3 py-2.5 font-semibold">Source</th>
@@ -623,7 +721,7 @@ export default function AdminInboxTable({
                 </tr>
               </thead>
               <tbody>
-                {inboxes.map((inbox) => {
+                {visible.map((inbox) => {
                   const isSelected = selected.has(inbox.email);
                   return (
                     <tr
@@ -658,6 +756,22 @@ export default function AdminInboxTable({
                             {inbox.email}
                           </span>
                         </div>
+                        <InboxAliases
+                          inbox={inbox}
+                          mailDomains={mailDomains}
+                          onChange={(aliases) => {
+                            // A newly added alias may be a listed address, so
+                            // its row changes too; re-read rather than guess.
+                            setInboxes((prev) =>
+                              prev.map((r) =>
+                                r.email === inbox.email ? { ...r, aliases } : r,
+                              ),
+                            );
+                            fetchAdminInboxes()
+                              .then(setInboxes)
+                              .catch(() => {});
+                          }}
+                        />
                       </td>
 
                       {/* Display name (inline editable, blur to save) */}
@@ -749,45 +863,13 @@ export default function AdminInboxTable({
                         )}
                       </td>
 
-                      {/* Members — inline chip toggles */}
+                      {/* Members — initials, with a menu to assign */}
                       <td className="px-3 py-2.5">
-                        {members.length === 0 ? (
-                          <span className="text-xs italic text-text-tertiary">
-                            Admins only
-                          </span>
-                        ) : (
-                          <div className="flex flex-wrap items-center gap-1">
-                            {members.map((u) => {
-                              const on = inbox.assignedUserIds.includes(u.id);
-                              return (
-                                <button
-                                  key={u.id}
-                                  type="button"
-                                  data-testid="inbox-member-toggle"
-                                  data-user-id={u.id}
-                                  data-assigned={on}
-                                  onClick={() =>
-                                    handleToggleAssignment(inbox, u.id)
-                                  }
-                                  title={u.email}
-                                  className={cn(
-                                    "inline-flex h-6 items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors",
-                                    on
-                                      ? "border-accent-subtle bg-accent-subtle text-accent-subtle-fg"
-                                      : "border-border bg-bg-muted/40 text-text-tertiary hover:border-text-primary/30 hover:text-text-secondary",
-                                  )}
-                                >
-                                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-current/10 text-[9px] font-semibold">
-                                    {(u.name || u.email)[0]?.toUpperCase()}
-                                  </span>
-                                  <span className="truncate max-w-[120px]">
-                                    {u.name || u.email}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
+                        <InboxMembers
+                          inbox={inbox}
+                          members={members}
+                          onToggle={(id) => handleToggleAssignment(inbox, id)}
+                        />
                       </td>
 
                       {/* Actions */}
@@ -836,6 +918,15 @@ export default function AdminInboxTable({
         </p>
       )}
     </div>
+  );
+}
+
+/** Every domain an inbox receives on: its own and its aliases'. */
+function domainsOf(inbox: AdminInbox): Set<string> {
+  return new Set(
+    [inbox.email, ...inbox.aliases].map((a) =>
+      a.slice(a.lastIndexOf("@") + 1).toLowerCase(),
+    ),
   );
 }
 

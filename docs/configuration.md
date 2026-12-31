@@ -24,6 +24,10 @@ Your Cloudflare Workers configuration. `yarn saasmail install` generates it from
   sends you to the production callback.
 - `vars.TRUSTED_ORIGINS` — CORS allowed origins. The installer sets it to `BASE_URL` only; add localhost origins in `.dev.vars` for local work.
 - `vars.COOKIE_PREFIX` — Prefix for better-auth session cookies
+- `vars.MAIL_DOMAINS` — Optional. Comma-separated mail domains offered on the
+  Inboxes page, for instances deployed by hand. Once set, new inboxes and
+  aliases must use a listed domain. The `saasmail` CLI keeps its own list, so
+  leave this out there. See [Several domains](inboxes.md#several-domains)
 - `vars.SAASMAIL_INSTALLATION` / `vars.SAASMAIL_VERSION` — written by
   `yarn saasmail install`; public `GET /.well-known/saasmail` reports the
   installation id, version and schema digest from them (never the ownership

@@ -6,6 +6,7 @@ import { schema } from "./db/schema";
 import { people } from "./db/people.schema";
 import { emails } from "./db/emails.schema";
 import { attachments } from "./db/attachments.schema";
+import { inboxAliases } from "./db/inbox-aliases.schema";
 import { inboxPermissions } from "./db/inbox-permissions.schema";
 import { senderIdentities } from "./db/sender-identities.schema";
 import { users } from "./db/auth.schema";
@@ -14,6 +15,7 @@ import type { ParsedEmail } from "./lib/email-parser";
 import { isBlocked } from "./lib/blocklist";
 import { computeConversationId, externalsOnly } from "./lib/conversation-id";
 import { cancelSequencesForPerson } from "./lib/cancel-sequence";
+import { resolveInboxAlias } from "./lib/inbox-aliases";
 import { internalDomainsFrom } from "./lib/internal-domains";
 import {
   MAX_ADMIN_FANOUT,
@@ -57,7 +59,11 @@ export async function handleEmail(
     return;
   }
 
-  await ingestParsedEmail(db, parsed, env, ctx);
+  // Mail to an alias is mail for its inbox: permissions, notifications,
+  // forwarding and threading all follow from the recipient set here. The
+  // address the sender used stays readable in the stored headers.
+  const inbox = await resolveInboxAlias(db, parsed.to);
+  await ingestParsedEmail(db, { ...parsed, to: inbox }, env, ctx);
 }
 
 /**
@@ -293,8 +299,12 @@ export async function ingestParsedEmail(
       source: senderIdentities.source,
     })
     .from(senderIdentities);
+  const aliasRows = await db
+    .select({ email: inboxAliases.alias })
+    .from(inboxAliases);
+  const ourAddresses = [...identityRows, ...aliasRows];
 
-  const ourDomains = internalDomainsFrom(identityRows);
+  const ourDomains = internalDomainsFrom(ourAddresses);
   const allParticipants = [
     fromAddressCanonical,
     ...parsed.cc.map((c) => c.email),
@@ -469,7 +479,7 @@ export async function ingestParsedEmail(
     auth: parsed.auth,
     attachments: cappedAttachments,
     headers: parsed.headers,
-    knownInboxes: identityRows.map((r) => r.email),
+    knownInboxes: ourAddresses.map((r) => r.email),
     // Reply relay needs the reply to come back to this Worker, which only
     // mail routed by Cloudflare does; a synced mailbox would receive it itself.
     relay:
