@@ -1,10 +1,19 @@
 // e2e/support/reset-db.ts
-import { execSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 
 // Playwright always runs tests from the repo root, so process.cwd() is reliable.
 const REPO_ROOT = process.cwd();
+const WRANGLER = resolve(REPO_ROOT, "node_modules/wrangler/bin/wrangler.js");
+
+/** Run wrangler without a shell, so no argument is ever parsed as a command. */
+function wrangler(args: string[], stdio: "inherit" | "pipe"): void {
+  execFileSync(process.execPath, [WRANGLER, ...args], {
+    cwd: REPO_ROOT,
+    stdio,
+  });
+}
 
 /**
  * Read the D1 database name from wrangler.jsonc by scanning for the
@@ -31,22 +40,19 @@ function getDbName(): string {
  */
 export function wipeAndSeed(): void {
   // Delete the entire local D1 state dir so migrations start from scratch.
-  execSync(`rm -rf .wrangler/state/v3/d1`, {
-    cwd: REPO_ROOT,
-    stdio: "inherit",
+  rmSync(resolve(REPO_ROOT, ".wrangler/state/v3/d1"), {
+    recursive: true,
+    force: true,
   });
 
   const dbName = getDbName();
 
-  execSync(`wrangler d1 migrations apply ${dbName} --local`, {
-    cwd: REPO_ROOT,
-    stdio: "inherit",
-  });
+  wrangler(["d1", "migrations", "apply", dbName, "--local"], "inherit");
 
-  execSync(`wrangler d1 execute ${dbName} --local --file=seeds/e2e.sql`, {
-    cwd: REPO_ROOT,
-    stdio: "inherit",
-  });
+  wrangler(
+    ["d1", "execute", dbName, "--local", "--file=seeds/e2e.sql"],
+    "inherit",
+  );
 }
 
 /**
@@ -56,10 +62,10 @@ export function wipeAndSeed(): void {
  */
 export function truncateAndReseed(): void {
   const dbName = getDbName();
-  execSync(`wrangler d1 execute ${dbName} --local --file=seeds/e2e.sql`, {
-    cwd: REPO_ROOT,
-    stdio: "pipe",
-  });
+  wrangler(
+    ["d1", "execute", dbName, "--local", "--file=seeds/e2e.sql"],
+    "pipe",
+  );
 }
 
 /**
@@ -88,8 +94,5 @@ export function wipeUsers(): void {
     "DELETE FROM invitations",
   ].join("; ");
 
-  execSync(
-    `wrangler d1 execute ${dbName} --local --command="${sql.replace(/"/g, '\\"')}"`,
-    { cwd: REPO_ROOT, stdio: "pipe" },
-  );
+  wrangler(["d1", "execute", dbName, "--local", `--command=${sql}`], "pipe");
 }
