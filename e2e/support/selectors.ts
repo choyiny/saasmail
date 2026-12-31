@@ -15,6 +15,7 @@ export const TEST_IDS = {
   inboxDisplayNameInput: "inbox-display-name-input",
   inboxModeToggle: "inbox-mode-toggle",
   inboxDeleteButton: "inbox-delete-button",
+  inboxMembersButton: "inbox-members-button",
   inboxMemberToggle: "inbox-member-toggle",
   inboxAlias: "inbox-alias",
   inboxAliasAdd: "inbox-alias-add",

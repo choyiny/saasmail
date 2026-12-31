@@ -159,8 +159,9 @@ test.describe.serial("inboxes CRUD", () => {
     );
     await expect(supportRow).toBeVisible();
 
-    // Click the member toggle for the member user (shows name or email).
-    const memberToggle = supportRow.locator(
+    // Open the members menu (portalled out of the row) and tick the member.
+    await supportRow.getByTestId(TEST_IDS.inboxMembersButton).click();
+    const memberToggle = page.locator(
       `[data-testid="${TEST_IDS.inboxMemberToggle}"][data-user-id="${memberId}"]`,
     );
     await expect(memberToggle).toBeVisible();

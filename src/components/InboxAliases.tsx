@@ -1,9 +1,16 @@
 import { useState } from "react";
 import { Loader2, Plus, X } from "lucide-react";
-import { addInboxAlias, removeInboxAlias, type AdminInbox } from "@/lib/api";
+import AddressInput, { isCompleteAddress } from "@/components/AddressInput";
+import {
+  addInboxAlias,
+  removeInboxAlias,
+  type AdminInbox,
+  type MailDomains,
+} from "@/lib/api";
 
 interface InboxAliasesProps {
   inbox: AdminInbox;
+  mailDomains: MailDomains;
   onChange: (aliases: string[]) => void;
 }
 
@@ -11,7 +18,11 @@ interface InboxAliasesProps {
  * The extra addresses that deliver into an inbox, shown under its own.
  * Adding and removing save immediately, like the rest of the table.
  */
-export default function InboxAliases({ inbox, onChange }: InboxAliasesProps) {
+export default function InboxAliases({
+  inbox,
+  mailDomains,
+  onChange,
+}: InboxAliasesProps) {
   const [adding, setAdding] = useState(false);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
@@ -105,26 +116,23 @@ export default function InboxAliases({ inbox, onChange }: InboxAliasesProps) {
         )}
       </div>
       {adding && (
-        <form onSubmit={handleAdd} className="mt-1 w-[260px]">
+        <form onSubmit={handleAdd} className="mt-1 w-[320px]">
           <div className="flex items-center gap-1">
-            <input
-              type="email"
-              required
-              autoFocus
+            <AddressInput
               value={value}
-              onChange={(e) => setValue(e.currentTarget.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") close();
-              }}
-              placeholder="hello@another-domain.com"
-              aria-label={`New alias for ${inbox.email}`}
-              aria-invalid={error ? true : undefined}
-              data-testid="inbox-alias-input"
-              className="h-8 min-w-0 flex-1 rounded-lg border border-border-strong bg-card px-2 font-mono text-xs text-text-primary placeholder:text-text-tertiary focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15"
+              onChange={setValue}
+              mailDomains={mailDomains}
+              receivingOnly
+              onEscape={close}
+              autoFocus
+              placeholder="hello"
+              label={`New alias for ${inbox.email}`}
+              testId="inbox-alias-input"
+              className="h-8 text-xs"
             />
             <button
               type="submit"
-              disabled={busy || value.trim() === ""}
+              disabled={busy || !isCompleteAddress(value)}
               className="inline-flex h-8 items-center rounded-lg bg-accent px-2.5 text-xs font-medium text-accent-foreground hover:bg-accent-hover disabled:opacity-50"
             >
               {busy ? <Loader2 size={12} className="animate-spin" /> : "Add"}

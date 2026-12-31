@@ -87,7 +87,7 @@ Show the user what was set up, substituting their real values (the installer's o
 - D1 database `<name>-db`, R2 bucket `<name>-attachments`, Queue `<name>-sequence-emails`
 - Generated secrets: `BETTER_AUTH_SECRET`, `UNSUBSCRIBE_SECRET`, `TOKEN_ENCRYPTION_KEY` (Gmail), and the VAPID keys for push
 - Cron every 15 minutes for sequence and outbox delivery (and connected-mailbox sync)
-- Later: add domains or credentials with `npx saasmail install --resume --name <name> ...`; update with `/update-saasmail` (`npx saasmail@latest upgrade`)
+- Later: add a mail domain with `npx saasmail domains add <domain>`; add credentials with `npx saasmail install --resume --name <name> ...`; update with `/update-saasmail` (`npx saasmail@latest upgrade`)
 
 ## Common Issues
 

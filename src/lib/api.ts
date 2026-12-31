@@ -1045,6 +1045,24 @@ export async function fetchAdminInboxes(): Promise<AdminInbox[]> {
   return apiFetch("/api/admin/inboxes");
 }
 
+export interface MailDomain {
+  domain: string;
+  receives: boolean;
+  /** Null when only the outbound provider knows. */
+  sends: boolean | null;
+  source: "cli" | "config" | "mailbox" | "inbox";
+}
+
+export interface MailDomains {
+  /** Null: nothing lists the domains, so any address is accepted. */
+  managedBy: "cli" | "config" | null;
+  domains: MailDomain[];
+}
+
+export async function fetchMailDomains(): Promise<MailDomains> {
+  return apiFetch("/api/admin/inboxes/domains");
+}
+
 /**
  * POST /inboxes answers without `source`/`gmailAccountId` — a freshly created
  * inbox is always a Cloudflare one. The caller fills the defaults in rather

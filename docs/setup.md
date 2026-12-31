@@ -67,7 +67,7 @@ Email Routing and Email Sending are independent: a domain can do either, both or
 
 If a run stops, it prints the step that failed and the command to continue: `npx saasmail install --resume --name <name>` skips what is done and creates nothing twice. `--resume` on a finished installation adds what you supply now:
 
-- **Domains** given with `--inbound-domain` or `--send-domain` are _added_ to the recorded ones. A recorded domain can't be removed through the CLI; to drop one (including one that later gained foreign MX records and now blocks every resume), edit the install's state file or pick another domain.
+- **Domains:** `npx saasmail domains add example.org` is the short way to add one, and `npx saasmail domains` lists them ([Several domains](inboxes.md#several-domains)). Domains given with `--inbound-domain` or `--send-domain` are _added_ to the recorded ones. A recorded domain can't be removed through the CLI; to drop one (including one that later gained foreign MX records and now blocks every resume), edit the install's state file or pick another domain.
 - **Credentials** are required until the first deploy has sent them and optional afterwards (added only when given; a terminal asks for the ones you skipped).
 - A new setup code, only with consent and while no user exists.
 

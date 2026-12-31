@@ -1021,7 +1021,8 @@ describe("install", () => {
     ).toBe(0);
     expect(h.out.at(-1)).toBe("Nothing to do.");
     expect(h.confirms).toEqual([]);
-    expect(mutations(h)).toEqual([]);
+    // Only the domain list the app reads is written again.
+    expect(mutations(h).map((c) => c.method)).toEqual(["queryD1"]);
     expect(h.deploys).toEqual([]);
     expect(h.fetched).toContain(`${BASE}/.well-known/saasmail`);
     expect(readState(dir, ID)!.status).toBe("installed");
@@ -1696,5 +1697,134 @@ describe("a checkout install moved to the package", () => {
     ).toBe(1);
     expect(resume.text()).toContain(MOVED_LINE);
     expect(resume.deploys).toHaveLength(0);
+  });
+});
+
+describe("domains", () => {
+  const closed = { setupRequired: true, codeRequired: true };
+  const setup = (
+    over: Partial<InstallState["inputs"]> = {},
+    o: Parameters<typeof harness>[0] = {},
+  ) => {
+    const s = installedState(over);
+    const state = {
+      ...s,
+      steps: [
+        ...s.steps,
+        ...s.inputs.inboundDomains.map((d) => ({
+          key: `routing:${d}`,
+          at: "2026-10-16T00:00:00.000Z",
+        })),
+      ],
+    };
+    writeState(dir, state);
+    return harness({ seed: seedFor(s), setupStatus: closed, ...o });
+  };
+  /** What the last publish told the app. */
+  const published = (h: ReturnType<typeof harness>) => {
+    const args = h
+      .cf()!
+      .calls.filter(
+        (c) =>
+          c.method === "queryD1" &&
+          String(c.args[2]).startsWith("UPDATE install_state"),
+      )
+      .at(-1)?.args[3] as string[] | undefined;
+    return args && { domains: JSON.parse(args[0]!), id: args[1] };
+  };
+
+  it("lists what is set up without touching the network", async () => {
+    const h = setup({
+      provider: "resend",
+      inboundDomains: ["example.com"],
+      sendDomains: ["news.org"],
+    });
+    expect(await main(["domains"], h.deps)).toBe(0);
+    expect(h.text()).toMatch(
+      /example\.com +receives \(sending is up to resend/,
+    );
+    expect(h.text()).toMatch(/news\.org +sends/);
+    expect(h.text()).toContain("domains add example.com --name acme");
+    expect(h.tokenCalls()).toBe(0);
+    expect(h.fetched).toEqual([]);
+  });
+
+  it("add routes the domain, sets up sending and tells the app, asking only once", async () => {
+    const h = setup({}, { tty: true });
+    expect(await main(["domains", "add", "Example.com"], h.deps)).toBe(0);
+    expect(h.confirms).toEqual(["Apply this plan?"]);
+    expect(h.asked).toEqual([]);
+    expect(h.deploys).toEqual([]);
+    const s = readState(dir, ID)!;
+    expect(s.inputs.inboundDomains).toEqual(["example.com"]);
+    expect(s.inputs.sendDomains).toEqual(["example.com"]);
+    expect(published(h)).toEqual({
+      domains: [{ domain: "example.com", receives: true, sends: true }],
+      id: ID,
+    });
+  });
+
+  it("--receive-only and --send-only do one half", async () => {
+    const h = setup();
+    const run = (...a: string[]) =>
+      main(["domains", "add", ...a, "--yes"], h.deps);
+    expect(await run("example.com", "--receive-only")).toBe(0);
+    expect(published(h)!.domains).toEqual([
+      { domain: "example.com", receives: true, sends: false },
+    ]);
+    const h2 = harness({ seed: seedFor(readState(dir, ID)!) });
+    expect(
+      await main(
+        ["domains", "add", "other.org", "--send-only", "--yes"],
+        h2.deps,
+      ),
+    ).toBe(0);
+    expect(published(h2)!.domains).toContainEqual({
+      domain: "other.org",
+      receives: false,
+      sends: true,
+    });
+    expect(
+      h2.cf()!.calls.filter((c) => c.method === "putCatchAllWorker"),
+    ).toHaveLength(0);
+  });
+
+  it("another provider's send-only domain is recorded without changing Cloudflare", async () => {
+    const h = setup({ provider: "resend" });
+    expect(
+      await main(
+        ["domains", "add", "news.org", "--send-only", "--yes"],
+        h.deps,
+      ),
+    ).toBe(0);
+    expect(mutations(h).map((c) => c.method)).toEqual(["queryD1"]);
+    expect(readState(dir, ID)!.inputs.sendDomains).toEqual(["news.org"]);
+    expect(published(h)!.domains).toEqual([
+      { domain: "news.org", receives: false, sends: true },
+    ]);
+  });
+
+  it("--plan changes nothing", async () => {
+    const h = setup();
+    const before = readState(dir, ID);
+    expect(
+      await main(["domains", "add", "example.com", "--plan"], h.deps),
+    ).toBe(0);
+    expect(mutations(h)).toEqual([]);
+    expect(published(h)).toBeUndefined();
+    expect(readState(dir, ID)).toEqual(before);
+  });
+
+  it("refuses bad input and an unfinished install", async () => {
+    const h = setup();
+    expect(await main(["domains", "add"], h.deps)).toBe(2);
+    expect(await main(["domains", "add", "nope"], h.deps)).toBe(2);
+    expect(await main(["domains", "example.com"], h.deps)).toBe(2);
+    expect(await main(["domains", "--yes"], h.deps)).toBe(2);
+    writeState(dir, { ...readState(dir, ID)!, status: "failed" });
+    expect(await main(["domains", "add", "example.com", "--yes"], h.deps)).toBe(
+      1,
+    );
+    expect(h.cf()).toBeNull();
   });
 });

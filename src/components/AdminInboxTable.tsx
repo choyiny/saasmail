@@ -9,7 +9,10 @@ import {
   Loader2,
   Pen,
 } from "lucide-react";
+import AddressInput, { isCompleteAddress } from "@/components/AddressInput";
 import InboxAliases from "@/components/InboxAliases";
+import InboxMembers from "@/components/InboxMembers";
+import MailDomainList from "@/components/MailDomainList";
 import TiptapEditor from "@/components/TiptapEditor";
 import {
   createInbox,
@@ -17,6 +20,7 @@ import {
   fetchAdminInboxes,
   fetchAdminUsers,
   fetchGmailAccounts,
+  fetchMailDomains,
   fetchOutlookAccounts,
   updateInboxAssignments,
   updateInboxSettings,
@@ -24,6 +28,7 @@ import {
   type ForwardReplyMode,
   type AdminUser,
   type GmailAccount,
+  type MailDomains,
 } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -53,6 +58,12 @@ export default function AdminInboxTable({
   const [createError, setCreateError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  // Until it loads, or if it cannot, addresses are typed in full: the server
+  // checks the domain either way.
+  const [mailDomains, setMailDomains] = useState<MailDomains>({
+    managedBy: null,
+    domains: [],
+  });
   const [domainFilter, setDomainFilter] = useState<string | null>(null);
   // Email of the inbox currently having its signature edited (null = none open).
   const [signatureEditingFor, setSignatureEditingFor] = useState<string | null>(
@@ -110,6 +121,19 @@ export default function AdminInboxTable({
       .catch(() => {
         if (!cancelled) setOutlookAccountsFailed(true);
       });
+    return () => {
+      cancelled = true;
+    };
+  }, [gmailVersion]);
+
+  // Connected mailboxes and existing inboxes both add domains to choose from.
+  useEffect(() => {
+    let cancelled = false;
+    fetchMailDomains()
+      .then((d) => {
+        if (!cancelled) setMailDomains(d);
+      })
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -445,14 +469,21 @@ export default function AdminInboxTable({
     const nextIds = has
       ? inbox.assignedUserIds.filter((x) => x !== userId)
       : [...inbox.assignedUserIds, userId];
-    const res = await updateInboxAssignments(inbox.email, nextIds);
-    setInboxes((prev) =>
-      prev.map((r) =>
-        r.email === inbox.email
-          ? { ...r, assignedUserIds: res.assignedUserIds }
-          : r,
-      ),
-    );
+    const apply = (ids: string[]) =>
+      setInboxes((prev) =>
+        prev.map((r) =>
+          r.email === inbox.email ? { ...r, assignedUserIds: ids } : r,
+        ),
+      );
+    // Shown at once: each save replaces the whole set, so a second tick made
+    // before the first answers must already build on it.
+    apply(nextIds);
+    try {
+      await updateInboxAssignments(inbox.email, nextIds);
+    } catch (err) {
+      apply(inbox.assignedUserIds);
+      console.error("Failed to update inbox members", err);
+    }
   }
 
   async function handleDelete(emails: string[]) {
@@ -506,6 +537,8 @@ export default function AdminInboxTable({
 
   return (
     <div className="space-y-4">
+      <MailDomainList mailDomains={mailDomains} />
+
       {/* Create form — always visible */}
       <form
         onSubmit={handleCreate}
@@ -513,14 +546,16 @@ export default function AdminInboxTable({
       >
         <div className="font-label mb-2 text-text-tertiary">Create inbox</div>
         <div className="flex flex-col gap-2 md:flex-row">
-          <input
-            type="email"
-            required
+          <AddressInput
             value={newEmail}
-            onChange={(e) => setNewEmail(e.currentTarget.value)}
-            placeholder="inbox@example.com"
-            data-testid="inbox-create-email"
-            className="h-9 w-full rounded-lg border border-border-strong bg-card px-3 text-sm text-text-primary shadow-card transition-[border-color,box-shadow] placeholder:text-text-tertiary hover:border-text-tertiary/60 focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15 flex-1"
+            onChange={setNewEmail}
+            mailDomains={mailDomains}
+            placeholder={
+              mailDomains.managedBy ? "support" : "inbox@example.com"
+            }
+            label="Inbox address"
+            testId="inbox-create-email"
+            className="h-9 text-sm"
           />
           <input
             type="text"
@@ -528,13 +563,13 @@ export default function AdminInboxTable({
             onChange={(e) => setNewDisplayName(e.currentTarget.value)}
             placeholder="Display name (optional)"
             data-testid="inbox-create-display-name"
-            className="h-9 w-full rounded-lg border border-border-strong bg-card px-3 text-sm text-text-primary shadow-card transition-[border-color,box-shadow] placeholder:text-text-tertiary hover:border-text-tertiary/60 focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15 flex-1"
+            className="h-9 w-full rounded-lg border border-border-strong bg-card px-3 text-sm text-text-primary shadow-card transition-[border-color,box-shadow] placeholder:text-text-tertiary hover:border-text-tertiary/60 focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15 sm:flex-1"
           />
           <button
             type="submit"
             data-testid="inbox-create-button"
-            disabled={creating || newEmail.trim() === ""}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground shadow-card transition-colors hover:bg-accent-hover disabled:opacity-50"
+            disabled={creating || !isCompleteAddress(newEmail)}
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-medium text-accent-foreground shadow-card transition-colors hover:bg-accent-hover disabled:opacity-50"
           >
             <Plus size={14} />
             {creating ? "Creating…" : "Create"}
@@ -543,18 +578,6 @@ export default function AdminInboxTable({
         {createError && (
           <div className="mt-2 text-xs text-destructive">{createError}</div>
         )}
-        <p className="mt-2 text-xs leading-relaxed text-text-tertiary">
-          Use any domain whose mail reaches saasmail; one instance can handle
-          several.{" "}
-          <a
-            href="https://github.com/choyiny/saasmail/blob/main/docs/inboxes.md#several-domains"
-            target="_blank"
-            rel="noreferrer"
-            className="text-text-secondary underline underline-offset-2 hover:text-text-primary"
-          >
-            How to add a domain
-          </a>
-        </p>
       </form>
 
       {/* Bulk action bar — visible when selection ≥ 1 */}
@@ -735,6 +758,7 @@ export default function AdminInboxTable({
                         </div>
                         <InboxAliases
                           inbox={inbox}
+                          mailDomains={mailDomains}
                           onChange={(aliases) => {
                             // A newly added alias may be a listed address, so
                             // its row changes too; re-read rather than guess.
@@ -839,45 +863,13 @@ export default function AdminInboxTable({
                         )}
                       </td>
 
-                      {/* Members — inline chip toggles */}
+                      {/* Members — initials, with a menu to assign */}
                       <td className="px-3 py-2.5">
-                        {members.length === 0 ? (
-                          <span className="text-xs italic text-text-tertiary">
-                            Admins only
-                          </span>
-                        ) : (
-                          <div className="flex flex-wrap items-center gap-1">
-                            {members.map((u) => {
-                              const on = inbox.assignedUserIds.includes(u.id);
-                              return (
-                                <button
-                                  key={u.id}
-                                  type="button"
-                                  data-testid="inbox-member-toggle"
-                                  data-user-id={u.id}
-                                  data-assigned={on}
-                                  onClick={() =>
-                                    handleToggleAssignment(inbox, u.id)
-                                  }
-                                  title={u.email}
-                                  className={cn(
-                                    "inline-flex h-6 items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors",
-                                    on
-                                      ? "border-accent-subtle bg-accent-subtle text-accent-subtle-fg"
-                                      : "border-border bg-bg-muted/40 text-text-tertiary hover:border-text-primary/30 hover:text-text-secondary",
-                                  )}
-                                >
-                                  <span className="flex h-4 w-4 items-center justify-center rounded-full bg-current/10 text-[9px] font-semibold">
-                                    {(u.name || u.email)[0]?.toUpperCase()}
-                                  </span>
-                                  <span className="truncate max-w-[120px]">
-                                    {u.name || u.email}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
+                        <InboxMembers
+                          inbox={inbox}
+                          members={members}
+                          onToggle={(id) => handleToggleAssignment(inbox, id)}
+                        />
                       </td>
 
                       {/* Actions */}

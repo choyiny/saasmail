@@ -20,6 +20,7 @@ import {
   getProfile as getOutlookProfile,
   MicrosoftAuthError,
 } from "../lib/outlook/oauth";
+import { domainProblem, listMailDomains } from "../lib/mail-domains";
 import type { Variables } from "../variables";
 import { buildReplyAddress } from "../lib/forward-relay";
 
@@ -27,6 +28,8 @@ type InboxesEnv = CloudflareBindings & {
   GOOGLE_OAUTH_CLIENT_ID?: string;
   GOOGLE_OAUTH_CLIENT_SECRET?: string;
   TOKEN_ENCRYPTION_KEY?: string;
+  /** Comma-separated domains, for instances deployed without the CLI. */
+  MAIL_DOMAINS?: string;
 };
 
 const ForwardReplyModeSchema = z.enum(["direct", "relay"]);
@@ -138,6 +141,39 @@ adminInboxesRouter.openapi(listInboxesRoute, async (c) => {
   );
 });
 
+const listDomainsRoute = createRoute({
+  method: "get",
+  path: "/domains",
+  tags: ["Admin Inboxes"],
+  description:
+    "List the mail domains this instance knows about and how each is set up. When managedBy is not null, new inboxes and aliases must use a listed domain.",
+  responses: {
+    ...json200Response(
+      z.object({
+        managedBy: z.enum(["cli", "config"]).nullable().openapi({
+          description:
+            "Where the list is kept: the saasmail CLI, or the MAIL_DOMAINS var. Null when neither lists any, and any domain is accepted.",
+        }),
+        domains: z.array(
+          z.object({
+            domain: z.string(),
+            receives: z.boolean(),
+            sends: z.boolean().nullable().openapi({
+              description: "Null when only the outbound provider knows.",
+            }),
+            source: z.enum(["cli", "config", "mailbox", "inbox"]),
+          }),
+        ),
+      }),
+      "Mail domains",
+    ),
+  },
+});
+
+adminInboxesRouter.openapi(listDomainsRoute, async (c) =>
+  c.json(await listMailDomains(c.get("db"), c.env.MAIL_DOMAINS), 200),
+);
+
 const createInboxRoute = createRoute({
   method: "post",
   path: "/",
@@ -170,6 +206,14 @@ const createInboxRoute = createRoute({
       }),
       "Created inbox",
     ),
+    400: {
+      description: "The domain is not set up on this instance",
+      content: {
+        "application/json": {
+          schema: z.object({ error: z.string() }),
+        },
+      },
+    },
     409: {
       description: "Inbox already exists, or the address is an alias",
       content: {
@@ -210,6 +254,12 @@ adminInboxesRouter.openapi(createInboxRoute, async (c) => {
       409,
     );
   }
+  const problem = domainProblem(
+    await listMailDomains(db, c.env.MAIL_DOMAINS),
+    email,
+    "inbox",
+  );
+  if (problem) return c.json({ error: problem }, 400);
 
   await db.insert(senderIdentities).values({
     email,
@@ -903,7 +953,9 @@ const addAliasRoute = createRoute({
   },
   responses: {
     ...json201Response(AliasListSchema, "The inbox's aliases"),
-    400: aliasError("The alias is the inbox's own address or forwards to it"),
+    400: aliasError(
+      "The alias is the inbox's own address or its forward destination, or its domain is not set up to receive mail here",
+    ),
     404: aliasError("Inbox not found"),
     409: aliasError("The address is already an inbox or an alias"),
   },
@@ -983,6 +1035,15 @@ adminInboxesRouter.openapi(addAliasRoute, async (c) => {
       { error: `${alias} has aliases of its own. Remove them first.` },
       409,
     );
+  }
+
+  if (!holder) {
+    const problem = domainProblem(
+      await listMailDomains(db, c.env.MAIL_DOMAINS),
+      alias,
+      "alias",
+    );
+    if (problem) return c.json({ error: problem }, 400);
   }
 
   await db

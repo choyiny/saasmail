@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
+import app from "../index";
 import { handleEmail } from "../email-handler";
 import { emails } from "../db/emails.schema";
 import { inboxAliases } from "../db/inbox-aliases.schema";
+import { installState } from "../db/install-state.schema";
 import { senderIdentities } from "../db/sender-identities.schema";
 import { fetchInternalDomains } from "../lib/internal-domains";
 import {
@@ -22,6 +24,7 @@ let apiKey: string;
 beforeEach(async () => {
   await applyMigrations();
   await cleanDb();
+  await getDb().delete(installState);
   ({ apiKey } = await createTestUser({ role: "admin" }));
 });
 
@@ -198,5 +201,96 @@ describe("inbox aliases", () => {
     expect((await addAlias(SUPPORT, "z@acme.com", member.apiKey)).status).toBe(
       403,
     );
+  });
+});
+
+describe("mail domains", () => {
+  const publish = (manifest: unknown) =>
+    getDb()
+      .insert(installState)
+      .values({
+        installationId: "i",
+        ownershipNonce: "n",
+        manifestJson: JSON.stringify(manifest),
+        updatedAt: new Date(),
+      });
+  const get = async (vars: Record<string, string> = {}) => {
+    const res = await app.fetch(
+      new Request("http://localhost/api/admin/inboxes/domains", {
+        headers: { Authorization: `Bearer ${apiKey}` },
+      }),
+      { ...env, ...vars } as unknown as CloudflareBindings,
+      {
+        waitUntil() {},
+        passThroughOnException() {},
+      } as unknown as ExecutionContext,
+    );
+    return res.json();
+  };
+  const create = (email: string) =>
+    authFetch("/api/admin/inboxes", {
+      apiKey,
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+
+  it("without a list accepts any domain, even after the installer ran an older version", async () => {
+    await publish({ schemaDigest: "d" });
+    await addInbox(SUPPORT);
+    expect(await get()).toEqual({
+      managedBy: null,
+      domains: [
+        { domain: "acme.com", receives: false, sends: null, source: "inbox" },
+      ],
+    });
+    expect((await create("a@anything.io")).status).toBe(201);
+  });
+
+  it("holds new inboxes and aliases to the CLI's list", async () => {
+    await publish({
+      schemaDigest: "d",
+      domains: [
+        { domain: "brand.org", receives: true, sends: null },
+        { domain: "news.net", receives: false, sends: true },
+      ],
+    });
+    await addInbox(SUPPORT);
+    expect(await get()).toEqual({
+      managedBy: "cli",
+      domains: [
+        { domain: "acme.com", receives: false, sends: null, source: "inbox" },
+        { domain: "brand.org", receives: true, sends: null, source: "cli" },
+        { domain: "news.net", receives: false, sends: true, source: "cli" },
+      ],
+    });
+
+    const refused = await create("a@other.io");
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toEqual({
+      error:
+        "other.io is not set up on this instance. Set it up with: npx saasmail domains add other.io",
+    });
+    expect((await create("a@news.net")).status).toBe(201);
+    expect((await create("b@acme.com")).status).toBe(201);
+    expect((await addAlias(SUPPORT, ALIAS)).status).toBe(201);
+    expect((await addAlias(SUPPORT, "x@news.net")).status).toBe(400);
+  });
+
+  it("an empty CLI list is still a list", async () => {
+    await publish({ domains: [] });
+    expect(await get()).toEqual({ managedBy: "cli", domains: [] });
+    expect((await create("a@other.io")).status).toBe(400);
+  });
+
+  it("reads MAIL_DOMAINS on instances deployed by hand", async () => {
+    expect(await get({ MAIL_DOMAINS: "Acme.com, brand.org" })).toEqual({
+      managedBy: "config",
+      domains: ["acme.com", "brand.org"].map((domain) => ({
+        domain,
+        receives: true,
+        sends: null,
+        source: "config",
+      })),
+    });
   });
 });
