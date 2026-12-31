@@ -81,7 +81,7 @@ describe("AdminInboxTable aliases and domains", () => {
     ]);
     render(<AdminInboxTable />);
     fireEvent.click(await screen.findByLabelText("Select a@acme.com"));
-    fireEvent.click(screen.getByRole("button", { name: /^brand\.org/ }));
+    fireEvent.click(screen.getByText("brand.org"));
     expect(rows()).toEqual(["b@acme.com", "c@brand.org"]);
     expect(screen.queryByText("selected")).toBeNull();
     fireEvent.click(screen.getByLabelText("Select all inboxes"));
