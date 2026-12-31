@@ -103,7 +103,7 @@
     "@types/react-dom": "^18.3.6",
     "@vitejs/plugin-react-swc": "^4.3.0",
     "@vitest/runner": "^4.1.12",
-    "@vitest/snapshot": "^4.1.12",
+    "@vitest/snapshot": "^5.1.2",
     "autoprefixer": "^10.4.21",
     "drizzle-kit": "^0.31.1",
     "esbuild": "0.28.2",
@@ -117,7 +117,7 @@
     "tsx": "^4.22.3",
     "typescript": "^7.0.2",
     "vite": "^7.3.8",
-    "vitest": "^4.1.12",
+    "vitest": "^5.1.2",
     "webmcp-types": "^0.1.5",
     "wrangler": "^4.176.0"
   }
