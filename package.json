@@ -40,7 +40,8 @@
     "vite/postcss": "^8.5.23",
     "sharp": "^0.35.5",
     "@cloudflare/vitest-pool-workers/miniflare/undici": "^7.30.1",
-    "@cloudflare/vitest-pool-workers/miniflare/ws": "^8.23.0"
+    "ws": "^8.23.4",
+    "**/@esbuild-kit/core-utils/esbuild": "^0.25.4"
   },
   "dependencies": {
     "@asteasolutions/zod-to-openapi": "8.5.0",
@@ -101,8 +102,8 @@
     "@types/react": "^19.2.14",
     "@types/react-dom": "^18.3.6",
     "@vitejs/plugin-react-swc": "^4.3.0",
-    "@vitest/runner": "^4.1.11",
-    "@vitest/snapshot": "^4.1.11",
+    "@vitest/runner": "^4.1.12",
+    "@vitest/snapshot": "^4.1.12",
     "autoprefixer": "^10.4.21",
     "drizzle-kit": "^0.31.1",
     "esbuild": "0.28.2",
@@ -116,7 +117,7 @@
     "tsx": "^4.22.3",
     "typescript": "^7.0.2",
     "vite": "^7.3.8",
-    "vitest": "^4.1.11",
+    "vitest": "^4.1.12",
     "webmcp-types": "^0.1.5",
     "wrangler": "^4.176.0"
   }
