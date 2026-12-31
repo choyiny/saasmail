@@ -224,4 +224,28 @@ test.describe.serial("inboxes CRUD", () => {
     // Row should disappear.
     await expect(targetRow).not.toBeVisible();
   });
+
+  // ── 6. Alias on a second domain ─────────────────────────────────────────────
+
+  test("alias on another domain persists and adds a domain filter", async ({
+    page,
+  }) => {
+    await page.goto("/inboxes");
+    const supportRow = page.locator(
+      `[data-testid="${TEST_IDS.inboxRow}"][data-inbox-email="support@e2e.test"]`,
+    );
+    await supportRow.getByTestId(TEST_IDS.inboxAliasAdd).click();
+    const input = supportRow.getByTestId(TEST_IDS.inboxAliasInput);
+    await input.fill("hello@brand.test");
+    await input.press("Enter");
+    await expect(supportRow.getByTestId(TEST_IDS.inboxAlias)).toHaveText(
+      "hello@brand.test",
+    );
+
+    await page.reload();
+    await expect(supportRow.getByTestId(TEST_IDS.inboxAlias)).toBeVisible();
+    await page.getByRole("button", { name: /^brand\.test/ }).click();
+    await expect(page.getByTestId(TEST_IDS.inboxRow)).toHaveCount(1);
+    await expect(supportRow).toBeVisible();
+  });
 });

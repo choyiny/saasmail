@@ -379,6 +379,13 @@
       "when": 1797873225788,
       "tag": "0053_bcc",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1798748414766,
+      "tag": "0054_inbox_aliases",
+      "breakpoints": true
     }
   ]
 }

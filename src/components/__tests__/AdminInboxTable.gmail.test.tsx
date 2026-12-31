@@ -47,6 +47,8 @@ const inbox = (over: Partial<AdminInbox> & { email: string }): AdminInbox => ({
   forwardTo: null,
   forwardReplyMode: "direct",
   assignedUserIds: [],
+  aliases: [],
+  aliasOf: null,
   source: "cloudflare",
   gmailAccountId: null,
   outlookAccountId: null,

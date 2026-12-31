@@ -1035,6 +1035,10 @@ export interface AdminInbox {
   gmailAccountId: string | null;
   /** Connected mailbox id when source is "outlook"; null otherwise. */
   outlookAccountId: string | null;
+  /** Extra addresses whose mail is delivered to this inbox. */
+  aliases: string[];
+  /** The inbox this address is now an alias of; it is listed for its old mail. */
+  aliasOf: string | null;
 }
 
 export async function fetchAdminInboxes(): Promise<AdminInbox[]> {
@@ -1051,7 +1055,10 @@ export async function createInbox(data: {
   displayName?: string | null;
   displayMode?: InboxDisplayMode;
 }): Promise<
-  Omit<AdminInbox, "source" | "gmailAccountId" | "outlookAccountId">
+  Omit<
+    AdminInbox,
+    "source" | "gmailAccountId" | "outlookAccountId" | "aliases" | "aliasOf"
+  >
 > {
   return apiFetch("/api/admin/inboxes", {
     method: "POST",
@@ -1100,6 +1107,27 @@ export async function deleteInbox(
 ): Promise<{ success: boolean }> {
   return apiFetch<{ success: boolean }>(
     `/api/admin/inboxes/${encodeURIComponent(email)}`,
+    { method: "DELETE" },
+  );
+}
+
+export async function addInboxAlias(
+  email: string,
+  alias: string,
+): Promise<{ email: string; aliases: string[] }> {
+  return apiFetch(`/api/admin/inboxes/${encodeURIComponent(email)}/aliases`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ alias }),
+  });
+}
+
+export async function removeInboxAlias(
+  email: string,
+  alias: string,
+): Promise<{ email: string; aliases: string[] }> {
+  return apiFetch(
+    `/api/admin/inboxes/${encodeURIComponent(email)}/aliases/${encodeURIComponent(alias)}`,
     { method: "DELETE" },
   );
 }

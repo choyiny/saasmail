@@ -12,6 +12,51 @@ Every email from a given person — marketing campaigns, transactional notificat
 
 Run multiple inbound addresses from a single deployment. Admins configure display names per inbox (`support@`, `sales@`, etc.) and assign members to specific inboxes. Members only see email, templates, and sequences scoped to the inboxes they're allowed to access.
 
+## Several domains
+
+One instance can handle mail for any number of domains, and there is nothing to
+switch on in the app: an inbox is an address, and it can be on any domain whose
+mail reaches saasmail. To add a domain:
+
+1. **Receive on it.** Run
+   `npx saasmail install --resume --name <name> --inbound-domain example.org`,
+   which turns on Email Routing for the domain and points its catch-all at
+   saasmail. The domain must be an active zone in the same Cloudflare account.
+   To do it by hand, add the catch-all rule in that domain's **Email Routing**
+   settings. See [Setup](setup.md#email-routing-inbound).
+2. **Send from it.** Verify the domain with your
+   [email provider](email-providers.md), or pass `--send-domain example.org` if
+   you send with Cloudflare.
+3. **Create its inboxes** on the **Inboxes** page, such as `support@example.org`.
+   An address that receives mail before you create it is listed there anyway.
+
+Once your addresses span more than one domain, the **Inboxes** page shows a
+filter for each. Display name, signature, forwarding and members are set per
+inbox, so two brands can share an instance without sharing a team.
+
+## Aliases
+
+An alias is an extra address that delivers into an existing inbox. Use one when
+several addresses should reach the same people: `help@` and `support@`, or
+`support@` on two domains.
+
+On the **Inboxes** page, choose **Add alias** under an inbox's address and enter
+the extra address. Its domain must be one saasmail receives mail for, as above.
+
+- New mail to the alias arrives in the inbox and is treated as the inbox's own:
+  same members, notifications, forwarding and webhooks.
+- Replies go out from the **inbox's** address, not the alias. If customers should
+  see the other address, make it an inbox of its own instead.
+- An address feeds one inbox. If it is already set up as an inbox, delete that
+  inbox first. Mail it received before stays listed under the old address.
+- A message sent to both the inbox and its alias is stored once.
+- Removing an alias leaves delivered mail where it is. New mail to that address
+  is then listed under the address itself. Deleting an inbox removes its aliases.
+
+Aliases apply to mail that Cloudflare Email Routing delivers. For addresses on a
+connected Google or Microsoft mailbox, see
+[Several inboxes on one mailbox](gmail.md#several-inboxes-on-one-mailbox).
+
 ## Thread or chat, per inbox
 
 Different inboxes call for different UX. Set each inbox to render as **Thread** or **Chat**:

@@ -2,6 +2,7 @@ import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
 import { desc, eq, lt, and } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { blocklist } from "../db/blocklist.schema";
+import { inboxAliases } from "../db/inbox-aliases.schema";
 import { senderIdentities } from "../db/sender-identities.schema";
 import { domainOf, markBlockedSendersRead } from "../lib/blocklist";
 import { json200Response, json201Response } from "../lib/helpers";
@@ -138,11 +139,17 @@ blocklistRouter.openapi(createRouteDef, async (c) => {
     return c.json({ error: "Enter a bare domain, e.g. spammer.com." }, 400);
   }
 
-  // Self-lockout guard: never let a rule block one of our own sender identities.
+  // Self-lockout guard: never let a rule block one of our own sender identities
+  // or aliases.
   const identities = await db
     .select({ email: senderIdentities.email })
     .from(senderIdentities);
-  const ownEmails = new Set(identities.map((i) => i.email.toLowerCase()));
+  const aliases = await db
+    .select({ email: inboxAliases.alias })
+    .from(inboxAliases);
+  const ownEmails = new Set(
+    [...identities, ...aliases].map((i) => i.email.toLowerCase()),
+  );
   const ownDomains = new Set(
     Array.from(ownEmails)
       .map((e) => domainOf(e))

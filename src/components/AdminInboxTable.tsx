@@ -9,6 +9,7 @@ import {
   Loader2,
   Pen,
 } from "lucide-react";
+import InboxAliases from "@/components/InboxAliases";
 import TiptapEditor from "@/components/TiptapEditor";
 import {
   createInbox,
@@ -52,6 +53,7 @@ export default function AdminInboxTable({
   const [createError, setCreateError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [domainFilter, setDomainFilter] = useState<string | null>(null);
   // Email of the inbox currently having its signature edited (null = none open).
   const [signatureEditingFor, setSignatureEditingFor] = useState<string | null>(
     null,
@@ -135,8 +137,26 @@ export default function AdminInboxTable({
     [users],
   );
 
+  // Domains in use, with how many inboxes each has an address in. Aliases
+  // count: that is often the only thing a second domain is used for.
+  const domains = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const inbox of inboxes) {
+      for (const d of domainsOf(inbox)) counts.set(d, (counts.get(d) ?? 0) + 1);
+    }
+    return [...counts].sort(([a], [b]) => a.localeCompare(b));
+  }, [inboxes]);
+  // A filter whose last address was just removed stops applying.
+  const activeDomain =
+    domains.length > 1 && domains.some(([d]) => d === domainFilter)
+      ? domainFilter
+      : null;
+  const visible = activeDomain
+    ? inboxes.filter((i) => domainsOf(i).has(activeDomain))
+    : inboxes;
+
   const allSelected =
-    inboxes.length > 0 && inboxes.every((i) => selected.has(i.email));
+    visible.length > 0 && visible.every((i) => selected.has(i.email));
 
   function toggleSelected(email: string) {
     setSelected((prev) => {
@@ -148,7 +168,7 @@ export default function AdminInboxTable({
   }
 
   function toggleSelectAll() {
-    setSelected(allSelected ? new Set() : new Set(inboxes.map((i) => i.email)));
+    setSelected(allSelected ? new Set() : new Set(visible.map((i) => i.email)));
   }
 
   function clearSelection() {
@@ -186,6 +206,8 @@ export default function AdminInboxTable({
                 source: "cloudflare" as const,
                 gmailAccountId: null,
                 outlookAccountId: null,
+                aliases: [],
+                aliasOf: null,
               },
             ].sort((a, b) => a.email.localeCompare(b.email)),
       );
@@ -438,7 +460,14 @@ export default function AdminInboxTable({
       emails.length === 1
         ? `Delete inbox "${emails[0]}"?`
         : `Delete ${emails.length} inboxes?`;
-    if (!window.confirm(`${label} This cannot be undone.`)) return;
+    const aliasCount = inboxes
+      .filter((i) => emails.includes(i.email))
+      .reduce((n, i) => n + i.aliases.length, 0);
+    const aliasNote =
+      aliasCount === 0
+        ? ""
+        : ` ${aliasCount === 1 ? "Its alias stops" : `${aliasCount} aliases stop`} delivering too.`;
+    if (!window.confirm(`${label}${aliasNote} This cannot be undone.`)) return;
     setBulkBusy(true);
     try {
       await Promise.all(emails.map((email) => deleteInbox(email)));
@@ -514,6 +543,18 @@ export default function AdminInboxTable({
         {createError && (
           <div className="mt-2 text-xs text-destructive">{createError}</div>
         )}
+        <p className="mt-2 text-xs leading-relaxed text-text-tertiary">
+          Use any domain whose mail reaches saasmail; one instance can handle
+          several.{" "}
+          <a
+            href="https://github.com/choyiny/saasmail/blob/main/docs/inboxes.md#several-domains"
+            target="_blank"
+            rel="noreferrer"
+            className="text-text-secondary underline underline-offset-2 hover:text-text-primary"
+          >
+            How to add a domain
+          </a>
+        </p>
       </form>
 
       {/* Bulk action bar — visible when selection ≥ 1 */}
@@ -596,6 +637,38 @@ export default function AdminInboxTable({
           );
         })()}
 
+      {/* Domain filter — only once there is more than one domain */}
+      {domains.length > 1 && (
+        <div
+          role="group"
+          aria-label="Filter inboxes by domain"
+          className="flex flex-wrap gap-1.5"
+        >
+          {[[null, inboxes.length] as const, ...domains].map(([d, count]) => (
+            <button
+              key={d ?? "all"}
+              type="button"
+              data-testid="inbox-domain-filter"
+              aria-pressed={activeDomain === d}
+              onClick={() => {
+                setDomainFilter(d);
+                // Bulk actions must never reach rows the filter hides.
+                clearSelection();
+              }}
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors",
+                activeDomain === d
+                  ? "border-accent-subtle bg-accent-subtle text-accent-subtle-fg"
+                  : "border-border bg-card text-text-secondary hover:text-text-primary",
+              )}
+            >
+              {d ?? "All domains"}
+              <span className="tabular-nums opacity-70">{count}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Table */}
       {inboxes.length > 0 && (
         <div className="overflow-hidden rounded-2xl bg-card border border-border shadow-card">
@@ -611,7 +684,9 @@ export default function AdminInboxTable({
                     />
                   </th>
                   <th className="px-3 py-2.5 font-semibold">Address</th>
-                  <th className="px-3 py-2.5 font-semibold">Display name</th>
+                  <th className="min-w-[160px] px-3 py-2.5 font-semibold">
+                    Display name
+                  </th>
                   <th className="px-3 py-2.5 font-semibold">Signature</th>
                   <th className="px-3 py-2.5 font-semibold">Mode</th>
                   <th className="px-3 py-2.5 font-semibold">Source</th>
@@ -623,7 +698,7 @@ export default function AdminInboxTable({
                 </tr>
               </thead>
               <tbody>
-                {inboxes.map((inbox) => {
+                {visible.map((inbox) => {
                   const isSelected = selected.has(inbox.email);
                   return (
                     <tr
@@ -658,6 +733,21 @@ export default function AdminInboxTable({
                             {inbox.email}
                           </span>
                         </div>
+                        <InboxAliases
+                          inbox={inbox}
+                          onChange={(aliases) => {
+                            // A newly added alias may be a listed address, so
+                            // its row changes too; re-read rather than guess.
+                            setInboxes((prev) =>
+                              prev.map((r) =>
+                                r.email === inbox.email ? { ...r, aliases } : r,
+                              ),
+                            );
+                            fetchAdminInboxes()
+                              .then(setInboxes)
+                              .catch(() => {});
+                          }}
+                        />
                       </td>
 
                       {/* Display name (inline editable, blur to save) */}
@@ -836,6 +926,15 @@ export default function AdminInboxTable({
         </p>
       )}
     </div>
+  );
+}
+
+/** Every domain an inbox receives on: its own and its aliases'. */
+function domainsOf(inbox: AdminInbox): Set<string> {
+  return new Set(
+    [inbox.email, ...inbox.aliases].map((a) =>
+      a.slice(a.lastIndexOf("@") + 1).toLowerCase(),
+    ),
   );
 }
 

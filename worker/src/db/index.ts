@@ -11,6 +11,7 @@ export * from "./sequences.schema";
 export * from "./sequence-enrollments.schema";
 export * from "./sequence-emails.schema";
 export * from "./sender-identities.schema";
+export * from "./inbox-aliases.schema";
 export * from "./inbox-permissions.schema";
 export * from "./push-subscriptions.schema";
 export * from "./app-settings.schema";
